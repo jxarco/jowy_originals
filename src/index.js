@@ -650,7 +650,23 @@ const core = {
     getClientCode( platform, country, year )
     {
         const id = [ Utils.removeWhiteSpaces( platform ), country, year ].join( '_' );
-        return PLATFORM_CLIENT_CODES[id] ?? -1;
+        if ( PLATFORM_CLIENT_CODES[id] !== undefined )
+        {
+            return PLATFORM_CLIENT_CODES[id];
+        }
+
+        // Sin códigos para ese año: usar los del último año anterior que tenga (p. ej. 2027 -> 2026)
+        const numYear = parseInt( year );
+        for ( let y = numYear - 1; y >= numYear - 5; y-- )
+        {
+            const prevId = [ Utils.removeWhiteSpaces( platform ), country, y ].join( '_' );
+            if ( PLATFORM_CLIENT_CODES[prevId] !== undefined )
+            {
+                return PLATFORM_CLIENT_CODES[prevId];
+            }
+        }
+
+        return -1;
     },
 
     getAgentCode( platform, year )
