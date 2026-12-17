@@ -290,11 +290,13 @@ export class MiraklTemplateApp extends BaseApp {
 
                 for (const { name, uid } of this._trackingSyncErrors) {
                     LX.makeElement('div', '[&_span]:font-bold [&_span]:text-foreground', `No existe tracking para <span>${name}</span> (${uid})`, pTop);
-                    const possibleIndex = data.findIndex((d) => `${d[0]}` === uid);
+                    const lineColIdx = data[0].indexOf('order-line-id');
+                    const possibleIndex = data.findIndex((d) => `${d[lineColIdx]}` === `${uid}`);
                     // console.log(possibleIndex)
-                    const trackAttrName = 'ID de seguimiento';
+                    const trackAttrName = 'tracking-number';
                     pTop.addText(trackAttrName, '', (v) => {
                         const colIdx = this.lastSeurTrackingsColumnData.indexOf(trackAttrName);
+                        if (possibleIndex < 0 || colIdx < 0) return;
                         data[possibleIndex][colIdx] = v;
                     });
                     pTop.addSeparator();

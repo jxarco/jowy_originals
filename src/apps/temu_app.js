@@ -93,7 +93,7 @@ const TRACKING_DATA = [
         const name = row[CLIENT_NAME_ATTR].toUpperCase();
         const tentry = tdata.find((d) => (d['Destinatario'] ?? "").toUpperCase() === name);
         if (!tentry) {
-            app._trackingSyncErrors.push({ name, uid: `${row[ORDER_ATTR]}` });
+            app._trackingSyncErrors.push({ name, uid: `${row[ORDER_ATTR]}_${row[ART_ID_ATTR]}` });
             const status = core.trackStatusColors['Incidencia'];
             let iconStr = status.icon ? LX.makeIcon(status.icon, { svgClass: 'md text-white!' }).innerHTML : '';
             return `${LX.badge(iconStr, 'text-xs font-bold border-none ', {
@@ -284,11 +284,12 @@ export class TemuApp extends BaseApp {
 
                 for (const { name, uid } of this._trackingSyncErrors) {
                     LX.makeElement('div', '[&_span]:font-bold [&_span]:text-foreground', `No existe tracking para <span>${name}</span> (${uid})`, pTop);
-                    const possibleIndex = data.findIndex((d) => `${d[0]}` === uid);
+                    const possibleIndex = data.findIndex((d) => `${d[0]}_${d[1]}` === uid);
                     // console.log(possibleIndex)
-                    const trackAttrName = 'ID de seguimiento';
+                    const trackAttrName = 'número de seguimiento';
                     pTop.addText(trackAttrName, '', (v) => {
                         const colIdx = this.lastSeurTrackingsColumnData.indexOf(trackAttrName);
+                        if (possibleIndex < 0 || colIdx < 0) return;
                         data[possibleIndex][colIdx] = v;
                     });
                     pTop.addSeparator();

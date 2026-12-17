@@ -549,7 +549,7 @@ export class CblTrackingApp extends BaseApp
         orderNumber = parseInt( orderNumber );
         // orderNumber = 4529;
 
-        const hasOrderNumber = !Number.isNaN( orderNumber );
+        let hasOrderNumber = !Number.isNaN( orderNumber );
         const status = core.trackStatusColors['Incidencia'] ?? {};
         let iconStr = LX.makeIcon( 'CircleAlert', { svgClass: 'md text-inherit!' } ).innerHTML;
         const noOrderStr = `${

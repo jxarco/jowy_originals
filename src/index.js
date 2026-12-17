@@ -188,6 +188,7 @@ const core = {
                     p.attach( LX.makeElement( 'span', 'flex text-muted-foreground font-medium p-4 break-normal', `
                         - Arreglados albaranes de TEMU.<br>
                         - Actualizados mappins de productos 17/12.<br>
+                        - Arreglada la corrección manual de trackings (Decathlon, Mirakl y Temu) y un error en Seguimiento Web.<br>
                     ` ) );
                 }, { modal: true, position: [ 'calc(50% - 200px)', '250px' ], size: [ '400px', null ], draggable: false }, );
             }, 10);
