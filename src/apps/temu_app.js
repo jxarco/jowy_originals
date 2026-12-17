@@ -162,7 +162,7 @@ export class TemuApp extends BaseApp {
         tabs.add('IVA/Albarán', albaranContainer, {
             xselected: true, onSelect: (event, name) => {
                 albaranArea.root.innerHTML = '';
-                albaranArea.attach(this.core.createDropZone(this.area, (fileData) => this.showAlbaranRelatedInfo(fileData, ATTR_PARAMS), 'listados de envíos'));
+                albaranArea.attach(this.core.createDropZone(this.area, (fileData) => this.showAlbaranRelatedInfo(fileData, ATTR_PARAMS), 'listados de envíos', this.startRow));
                 this.onTabSelect(name);
             }
         });

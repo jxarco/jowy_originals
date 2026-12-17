@@ -186,8 +186,8 @@ const core = {
             setTimeout( () => {
                 return new LX.Dialog( `Cambios v${Constants.VERSION}`, ( p ) => {
                     p.attach( LX.makeElement( 'span', 'flex text-muted-foreground font-medium p-4 break-normal', `
-                        - Nueva aplicación para TEMU.<br>
-                        - Nuevo botón para copiar listado de trackings (TikTok).<br>
+                        - Arreglados albaranes de TEMU.<br>
+                        - Actualizados mappins de productos 17/12.<br>
                     ` ) );
                 }, { modal: true, position: [ 'calc(50% - 200px)', '250px' ], size: [ '400px', null ], draggable: false }, );
             }, 10);
@@ -783,7 +783,7 @@ const core = {
         return r;
     },
 
-    createDropZone( area, callback, string )
+    createDropZone( area, callback, string, startRow )
     {
         const dropZone = LX.makeContainer( [ null, 'auto' ], 'flex flex-col items-center rounded-xl text-center border-color gap-4 px-12 py-12 cursor-pointer', `
             <div class="flex flex-row gap-2 items-center">
@@ -808,7 +808,7 @@ const core = {
                 setTimeout( async () => {
                     for ( const file of files )
                     {
-                        await this.onLoadFile( file, innerCallback );
+                        await this.onLoadFile( file, innerCallback, startRow );
                     }
                     if ( callback ) callback( allDataRows );
                     fileInput.value = '';
@@ -849,7 +849,7 @@ const core = {
             setTimeout( async () => {
                 for ( const file of files )
                 {
-                    await this.onLoadFile( file, innerCallback );
+                    await this.onLoadFile( file, innerCallback, startRow );
                 }
                 if ( callback ) callback( allDataRows );
             }, 100 );

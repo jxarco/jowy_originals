@@ -1,6 +1,6 @@
 export const Constants = {
-    OLD_VERSION: '1.6',
-    VERSION: '1.7',
+    OLD_VERSION: '1.7',
+    VERSION: '1.8',
     UTILITY_BUTTONS_PANEL_CLASSNAME: 'bg-none bg-card border-none p-2 flex flex-row gap-2',
     TAB_CONTAINER_CLASSNAME: 'flex flex-col relative bg-card p-1 rounded-lg overflow-hidden',
     TAB_AREA_CLASSNAME: 'bg-inherit rounded-lg'
@@ -51,7 +51,7 @@ export const PLATFORM_TRANSPORT_COST_PCT = {
     'Decathlon_PORTUGAL': 0.215,
     'Carrefour_ESPAÑA': 0.216,
     'TikTok_ESPAÑA': 0.29,
-    'TEMU_ESPAÑA': 0.1,
+    'Temu_ESPAÑA': 0.1,
     'PlanetaHuerto_ESPAÑA': 0.1,
     'PlanetaHuerto_PORTUGAL': 0.27,
     'MediaMarkt_ESPAÑA': 0.19,
@@ -111,7 +111,7 @@ export const PLATFORM_AGENT_CODES = {
     'Carrefour': '10',
     'Worten': '11',
     'Miravia': '12',
-    'TEMU': '15',
+    'Temu': '15',
     'LeroyMerlin': '17',
     'TikTok': '19',
     'PlanetaHuerto': '20',
