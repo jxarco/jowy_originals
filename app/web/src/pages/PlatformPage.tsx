@@ -1,5 +1,6 @@
 import { getPlatform, isPlatformId, PLATFORM_CONFIGS } from '@jowy/shared'
 import { useParams } from 'react-router-dom'
+import { PageHeader } from '@/components/PageHeader'
 import { Pending } from '@/components/Pending'
 import { PlatformWorkspace } from '@/components/platform/PlatformWorkspace'
 import { useMaster } from '@/lib/master'
@@ -14,7 +15,12 @@ export function PlatformPage() {
   const config = PLATFORM_CONFIGS[id]
 
   if (!config) {
-    return <Pending description={`${platform.title} todavía no está portada. Mientras tanto, usa la app actual.`} />
+    return (
+      <>
+        <PageHeader title={platform.title} />
+        <Pending description={`${platform.title} todavía no está portada. Mientras tanto, usa la app actual.`} />
+      </>
+    )
   }
   if (master.status === 'loading') return <p className="text-sm text-muted-foreground">Cargando productos…</p>
   if (master.status === 'error') return <p className="text-sm text-destructive">❌ {master.error}</p>

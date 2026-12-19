@@ -1,20 +1,20 @@
 import { type OutputFile, readFirstSheetRows, type ReadOptions, type Row } from '@jowy/shared'
 
-/** Lee uno o varios xlsx y junta sus filas (como al arrastrar varios ficheros en la app actual). */
-export async function readXlsxFiles(files: File[], options: ReadOptions): Promise<{ rows: Row[]; names: string[] }> {
-  const rows: Row[] = []
+/** Lee varios xlsx, cada uno por separado. */
+export async function readXlsxFiles(files: File[], options: ReadOptions): Promise<{ name: string; rows: Row[] }[]> {
+  const out: { name: string; rows: Row[] }[] = []
   for (const file of files) {
-    const name = file.name.toLowerCase()
-    if (!name.endsWith('.xlsx') && !name.endsWith('.xlsm')) {
+    const lower = file.name.toLowerCase()
+    if (!lower.endsWith('.xlsx') && !lower.endsWith('.xlsm')) {
       throw new Error(`"${file.name}" no es un .xlsx`)
     }
     try {
-      rows.push(...readFirstSheetRows(await file.arrayBuffer(), options))
+      out.push({ name: file.name, rows: readFirstSheetRows(await file.arrayBuffer(), options) })
     } catch (e) {
       throw new Error(`No se pudo leer "${file.name}": ${e instanceof Error ? e.message : String(e)}`)
     }
   }
-  return { rows, names: files.map((f) => f.name) }
+  return out
 }
 
 export function downloadFile(file: OutputFile) {

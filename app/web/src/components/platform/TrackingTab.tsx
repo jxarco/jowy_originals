@@ -10,18 +10,26 @@ import { ClipboardCopy, FileDown, TriangleAlert } from 'lucide-react'
 import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
-import { FileDrop } from '@/components/FileDrop'
+import { EmptyDrop } from '@/components/EmptyDrop'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { copyToClipboard, downloadFile, readXlsxFiles } from '@/lib/files'
-import { usePlatformState } from '@/lib/workspace'
+import { copyToClipboard, downloadFile } from '@/lib/files'
+import { enabledRows, usePlatformState } from '@/lib/workspace'
 
 // Pestaña Seguimiento: se arrastra el listado de trackings del transportista y sale el fichero para la plataforma.
 // Los pedidos sin tracking se pueden rellenar a mano (un solo botón de exportar, ver B3).
 
-export function TrackingTab({ config, prepared }: { config: PlatformConfig; prepared: PreparedRows | null }) {
-  const [state, update] = usePlatformState(config.id)
-  const trackingRows = state.tracking?.rows ?? null
+export function TrackingTab({
+  config,
+  prepared,
+  onFiles,
+}: {
+  config: PlatformConfig
+  prepared: PreparedRows | null
+  onFiles: (files: File[]) => void
+}) {
+  const { state, update } = usePlatformState(config.id)
+  const trackingRows = useMemo(() => enabledRows(state.files.tracking), [state.files.tracking])
   const fixes = state.trackingFixes
   const setFixes = (fn: (f: Record<number, string>) => Record<number, string>) =>
     update((s) => ({ trackingFixes: fn(s.trackingFixes) }))
@@ -37,17 +45,7 @@ export function TrackingTab({ config, prepared }: { config: PlatformConfig; prep
     return <p className="text-sm text-muted-foreground">Carga primero los pedidos en la pestaña Pedidos.</p>
   }
 
-  const loadFiles = async (files: File[]) => {
-    try {
-      const { rows, names } = await readXlsxFiles(files, { raw: config.read.raw })
-      update({ tracking: { rows, names }, trackingFixes: {} })
-      toast.success(`Trackings cargados: ${names.join(', ')}`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  if (!result || !data) return <FileDrop label="un listado de trackings" onFiles={loadFiles} />
+  if (!result || !data) return <EmptyDrop label="el listado de trackings del transportista" onFiles={onFiles} />
 
   const pending = result.errors.filter((e) => !fixes[e.row])
 
@@ -58,9 +56,6 @@ export function TrackingTab({ config, prepared }: { config: PlatformConfig; prep
           {data.length - 1} envíos · {result.errors.length ? `${pending.length} sin tracking` : 'todos con tracking'}
         </p>
         <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="ghost" onClick={() => update({ tracking: undefined, trackingFixes: {} })}>
-            Cargar otro listado
-          </Button>
           {t.copy && (
             <Button
               variant="outline"

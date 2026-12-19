@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
+import { PageHeader } from '@/components/PageHeader'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { TOOL_GROUPS } from '@/lib/tools'
 
 export function HomePage() {
   return (
     <div className="space-y-8">
-      <p className="text-muted-foreground">Elige una de las herramientas para empezar.</p>
+      <PageHeader title="Inicio" meta={<p className="text-muted-foreground">Elige una de las herramientas para empezar.</p>} />
       {TOOL_GROUPS.map((group) => (
         <section key={group.label} className="space-y-3">
           <h2 className="text-sm font-medium text-muted-foreground">{group.label}</h2>

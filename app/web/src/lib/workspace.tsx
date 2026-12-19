@@ -4,27 +4,39 @@ import { createContext, type ReactNode, useCallback, useContext, useState } from
 // Estado de cada plataforma (ficheros cargados, pestaña, nº de albarán...). Vive mientras la pestaña del navegador
 // esté abierta: al cambiar de herramienta y volver, todo sigue como estaba (igual que en la app actual).
 
-export interface LoadedFiles {
+export interface LoadedFile {
+  name: string
   rows: Row[]
-  names: string[]
+  /** Si se usa o no (se puede desmarcar sin quitarlo). */
+  enabled: boolean
+}
+
+/** Grupos de ficheros: pedidos (Pedidos, Stock, etiquetas y, por defecto, IVA/Albarán), trackings y albarán aparte. */
+export type FileGroup = 'orders' | 'tracking' | 'albaran'
+
+export const FILE_GROUP_LABELS: Record<FileGroup, string> = {
+  orders: 'Pedidos',
+  tracking: 'Seguimiento',
+  albaran: 'IVA/Albarán',
 }
 
 export interface PlatformState {
   tab: string
-  /** Export de pedidos (Pedidos, Listado Stock, etiquetas y, por defecto, IVA/Albarán). */
-  orders?: LoadedFiles
-  /** Listado de trackings del transportista. */
-  tracking?: LoadedFiles
+  files: Record<FileGroup, LoadedFile[]>
   /** Trackings escritos a mano (fila → tracking). */
   trackingFixes: Record<number, string>
-  /** Ficheros distintos para IVA/Albarán. Si no hay, se usan los pedidos. */
-  albaran?: LoadedFiles
   albNumber: string
   /** Fecha del albarán (ms). */
   albDate: number
 }
 
-const initialState = (): PlatformState => ({ tab: 'pedidos', trackingFixes: {}, albNumber: '', albDate: Date.now() })
+const initialState = (): PlatformState => ({
+  tab: 'pedidos',
+  files: { orders: [], tracking: [], albaran: [] },
+  trackingFixes: {},
+  albNumber: '',
+  albDate: Date.now(),
+})
 
 type Patch = Partial<PlatformState> | ((s: PlatformState) => Partial<PlatformState>)
 
@@ -50,8 +62,41 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   return <StoreContext.Provider value={{ get, update }}>{children}</StoreContext.Provider>
 }
 
-export function usePlatformState(id: string): [PlatformState, (patch: Patch) => void] {
+export interface PlatformStore {
+  state: PlatformState
+  update: (patch: Patch) => void
+  /** Añade ficheros a un grupo (si ya hay uno con el mismo nombre, lo sustituye). */
+  addFiles: (group: FileGroup, files: { name: string; rows: Row[] }[]) => void
+  toggleFile: (group: FileGroup, name: string) => void
+  removeFile: (group: FileGroup, name: string) => void
+}
+
+export function usePlatformState(id: string): PlatformStore {
   const store = useContext(StoreContext)
   if (!store) throw new Error('usePlatformState fuera de WorkspaceProvider')
-  return [store.get(id), (patch) => store.update(id, patch)]
+  const update = (patch: Patch) => store.update(id, patch)
+
+  // Si cambian los pedidos o los trackings, los trackings escritos a mano ya no valen
+  const resetsFixes = (group: FileGroup) => (group === 'albaran' ? {} : { trackingFixes: {} })
+  const setGroup = (group: FileGroup, fn: (files: LoadedFile[]) => LoadedFile[]) =>
+    update((s) => ({ files: { ...s.files, [group]: fn(s.files[group]) }, ...resetsFixes(group) }))
+
+  return {
+    state: store.get(id),
+    update,
+    addFiles: (group, added) =>
+      setGroup(group, (files) => [
+        ...files.filter((f) => !added.some((a) => a.name === f.name)),
+        ...added.map((a) => ({ ...a, enabled: true })),
+      ]),
+    toggleFile: (group, name) =>
+      setGroup(group, (files) => files.map((f) => (f.name === name ? { ...f, enabled: !f.enabled } : f))),
+    removeFile: (group, name) => setGroup(group, (files) => files.filter((f) => f.name !== name)),
+  }
+}
+
+/** Filas de los ficheros marcados, en el orden en que se cargaron. null si no hay ninguno marcado. */
+export function enabledRows(files: LoadedFile[]): Row[] | null {
+  const enabled = files.filter((f) => f.enabled)
+  return enabled.length ? enabled.flatMap((f) => f.rows) : null
 }
