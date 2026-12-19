@@ -1,6 +1,6 @@
 import { calculateShipping, carriersFor, type MasterData, type Product, type Tariffs } from '@jowy/shared'
 
-// Ayudas para el catálogo y la ficha de producto (datos de data/products.xlsx y las tarifas).
+// Ayudas para el catálogo y la ficha de producto (datos de app/data/products.xlsx y las tarifas).
 
 export const productPath = (sku: string) => `/productos/${encodeURIComponent(sku)}`
 export const transportPath = (sku: string) => `/otros/transporte?sku=${encodeURIComponent(sku)}`

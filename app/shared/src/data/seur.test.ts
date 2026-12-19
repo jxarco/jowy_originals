@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import * as XLSX from 'xlsx'
 import { describe, expect, it } from 'vitest'
-import { parseTariffWorkbook } from '../calculator'
-import { DEFAULT_SEUR_COLUMNS, isSeurTitleWorkbook, parseSeurTitleWorkbook, writeSeurTitleWorkbook } from './seur'
+import { writeTariffWorkbook } from './workbook'
+import { DEFAULT_SEUR_COLUMNS, isSeurTitleWorkbook, parseSeurTitleWorkbook, parseSeurWorkbook, writeSeurTitleWorkbook } from './seur'
 
 // La tarifa de SEUR de 2026 tal como sale en el PDF (dos tablas, precios como texto "3,4 €", última fila con el
-// €/kg en el texto), comparada con data/seur.xlsx, que tiene los mismos precios por zona.
+// €/kg en el texto), comparada con app/data/seur.xlsx (sacado del mismo PDF).
 
-const seurXlsx = readFileSync(fileURLToPath(new URL('../../../../data/seur.xlsx', import.meta.url)))
+const seurXlsx = readFileSync(fileURLToPath(new URL('../../../data/seur.xlsx', import.meta.url)))
+const seur = parseSeurWorkbook(seurXlsx, DEFAULT_SEUR_COLUMNS)
 const KG = ['Hasta 1 kg', 'Hasta 3 kg', 'Hasta 5 kg', 'Hasta 7 kg', 'Hasta 10 kg', 'Hasta 15 kg', 'Hasta 20 kg', 'Hasta 25 kg', 'Hasta 30 kg', 'Hasta 40 kg', 'Hasta 60 kg']
 const LAST = 'Hasta 99.999,999 kg'
 
@@ -52,16 +53,20 @@ function workbook(rows: unknown[][]): Uint8Array {
 const pdf2026 = workbook([...table(TABLE1), [], ...table(TABLE2), [], ['Reembolso 2.20% Mínimo 2.49 € Máximo 122.22 €']])
 
 describe('tarifa de SEUR por títulos', () => {
-  it('el PDF de 2026 da lo mismo que data/seur.xlsx', () => {
+  it('el PDF de 2026 da lo mismo que app/data/seur.xlsx', () => {
     expect(isSeurTitleWorkbook(pdf2026)).toBe(true)
-    expect(isSeurTitleWorkbook(seurXlsx)).toBe(false)
+    expect(isSeurTitleWorkbook(seurXlsx)).toBe(true)
+    // Algunos precios a mano, por zona (PDF 2026)
+    expect([seur[1]!['1'], seur[4]!['60'], seur[5]!['max'], seur[6]!['40'], seur[7]!['1']]).toEqual([3.4, 42.14, 0.52, 106.16, 15.3])
     const r = parseSeurTitleWorkbook(pdf2026, DEFAULT_SEUR_COLUMNS)
     expect(r.issues).toEqual([])
-    expect(r.prices).toEqual(parseTariffWorkbook('SEUR', seurXlsx))
+    expect(r.prices).toEqual(seur)
   })
 
   it('descargar y volver a subir no cambia nada', () => {
-    const prices = parseTariffWorkbook('SEUR', seurXlsx)
+    const prices = seur
+    // El formato antiguo por zonas (columnas 1 a 7) no se toma por uno de títulos
+    expect(isSeurTitleWorkbook(writeTariffWorkbook('SEUR', prices))).toBe(false)
     const out = writeSeurTitleWorkbook(prices, DEFAULT_SEUR_COLUMNS)
     expect(isSeurTitleWorkbook(out)).toBe(true)
     const r = parseSeurTitleWorkbook(out, DEFAULT_SEUR_COLUMNS)
@@ -72,7 +77,7 @@ describe('tarifa de SEUR por títulos', () => {
   it('una sola tabla con todas las columnas, sin tildes ni mayúsculas', () => {
     const cols = [...TABLE1, ...TABLE2].map(([t, p, l]) => [t.toUpperCase().replace('Í', 'I'), p, l] as Col)
     const r = parseSeurTitleWorkbook(workbook(table(cols)), DEFAULT_SEUR_COLUMNS)
-    expect(r.prices).toEqual(parseTariffWorkbook('SEUR', seurXlsx))
+    expect(r.prices).toEqual(seur)
   })
 
   it('título que no está en la relación: error y se dice cuál', () => {
@@ -82,7 +87,7 @@ describe('tarifa de SEUR por títulos', () => {
     expect(r.unknown).toEqual(['Largo Baleares'])
     // Asignada a la zona 5, ya se lee
     const ok = parseSeurTitleWorkbook(workbook([...table(cols), ...table(TABLE2)]), [...DEFAULT_SEUR_COLUMNS, { title: 'Largo Baleares', zone: 5 }])
-    expect(ok.prices).toEqual(parseTariffWorkbook('SEUR', seurXlsx))
+    expect(ok.prices).toEqual(seur)
   })
 
   it('columnas de la misma zona con precios distintos: aviso; zona sin columna: error', () => {

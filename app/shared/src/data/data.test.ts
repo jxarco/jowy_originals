@@ -6,6 +6,8 @@ import { CALC_CARRIERS, parseTariffWorkbook } from '../calculator'
 import { parseProductsWorkbook, unknownSkus } from '../master'
 import {
   applyOverrides,
+  DEFAULT_SEUR_COLUMNS,
+  parseSeurWorkbook,
   contentOf,
   datasetFromFiles,
   diffCount,
@@ -23,7 +25,7 @@ import {
 } from './index'
 
 // Ficheros de data/ (versionados, sin datos personales)
-const file = (name: string) => readFileSync(fileURLToPath(new URL(`../../../../data/${name}`, import.meta.url)))
+const file = (name: string) => readFileSync(fileURLToPath(new URL(`../../../data/${name}`, import.meta.url)))
 const products = file('products.xlsx')
 const tariffs = { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx') }
 const ds = datasetFromFiles({ products, tariffs }, { createdAt: '2026-12-19T00:00:00.000Z', author: null, note: null })
@@ -31,7 +33,8 @@ const ds = datasetFromFiles({ products, tariffs }, { createdAt: '2026-12-19T00:0
 describe('datos maestros', () => {
   it('da lo mismo que leer los xlsx directamente', () => {
     expect(toMasterData(ds)).toEqual(parseProductsWorkbook(products))
-    for (const c of CALC_CARRIERS) expect(toTariffs(ds)[c]).toEqual(parseTariffWorkbook(c, tariffs[c]))
+    for (const c of CALC_CARRIERS)
+      expect(toTariffs(ds)[c]).toEqual(c === 'SEUR' ? parseSeurWorkbook(tariffs.SEUR, DEFAULT_SEUR_COLUMNS) : parseTariffWorkbook(c, tariffs[c]))
   })
 
   it('la versión es una huella del contenido', () => {

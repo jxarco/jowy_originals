@@ -2,7 +2,7 @@
 
 Herramientas de trabajo diario de INOUT ORIENT ATTRACTION SL (marcas **Jowy**, **HxG/HomeXGym** y **Bathby**): pedidos de las tiendas web y de los marketplaces, listados de stock, etiquetas de transporte, seguimiento, IVA y albaranes para contabilidad, calculadora de transporte, catálogo de productos, estadísticas y manual de uso.
 
-Es la reescritura en **TypeScript + React + shadcn/ui** de la app que está en la raíz del repo. Las dos conviven: la app de la raíz sigue en producción y esta se valida herramienta a herramienta antes de sustituirla. Las dos leen los mismos ficheros de datos (`data/` en la raíz).
+Es la reescritura en **TypeScript + React + shadcn/ui** de la app que está en la raíz del repo. Las dos conviven: la app de la raíz sigue en producción y esta se valida herramienta a herramienta antes de sustituirla. Cada una tiene sus ficheros de datos: la de la raíz, `data/`; esta, `app/data/`.
 
 Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte y cómo se despliega.
 
@@ -49,7 +49,7 @@ npm run build      # build de producción en web/dist
 
 Antes de dar por bueno un cambio se pasan los cuatro: `test`, `typecheck`, `lint` y `build`.
 
-El puerto es fijo (5174, `strictPort`) para no chocar con otros proyectos en 5173. Vite tiene permiso para leer la raíz del repo (`server.fs.allow`) porque los datos maestros están en `../data/`.
+El puerto es fijo (5174, `strictPort`) para no chocar con otros proyectos en 5173. Vite tiene permiso para leer `app/` entera (`server.fs.allow`) porque los datos maestros están en `app/data/`, fuera de `web/`.
 
 ### Variables de entorno
 
@@ -69,6 +69,7 @@ Si están, las tiendas web se conectan solas al abrirlas. Si no, la app pide las
 
 ```
 app/
+├── data/                   Datos maestros de esta versión (products.xlsx, cbl.xlsx, seur.xlsx por columnas del PDF, salvat.xlsx). Se versionan.
 ├── shared/                 Lógica pura, sin interfaz. Con tests.
 │   └── src/
 │       ├── platforms.ts        Lista de plataformas (ids, transportista, países)
@@ -99,7 +100,7 @@ app/
 
 Fuera de `app/`, en la raíz del repo:
 
-- `data/`: datos maestros compartidos con la app actual (`products.xlsx`, `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`). Se versionan y no tienen datos personales.
+- `data/`: datos de la app actual. Esta versión no los lee: tiene los suyos en `app/data/`, que salieron de ahí (el mismo contenido, salvo `seur.xlsx`, que aquí va con las columnas del PDF). Los cambios de una no llegan a la otra.
 - `export_tests/`: exports reales de las plataformas para los tests golden. **Tienen datos personales**: están en `.gitignore` y no se suben nunca.
 - `src/`, `index.html`, `build/`: la app actual (LexGUI). Esta versión no la toca.
 
@@ -264,7 +265,7 @@ Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wc
 
 ## 8. Datos maestros
 
-Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. Hoy salen de los xlsx de `data/`. Están preparados para guardarse en el servidor (R2), donde cada versión es un único fichero.
+Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. Hoy salen de los xlsx de `app/data/`. Están preparados para guardarse en el servidor (R2), donde cada versión es un único fichero.
 
 ### 8.1 Formato (`shared/src/data/dataset.ts`)
 
@@ -287,9 +288,9 @@ Un `Dataset` es un JSON con:
 
 La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get` y `restore`. Hoy la fuente es `localSource`:
 
-- **Base:** los xlsx de `data/`. Se descargan como ficheros estáticos del propio build.
+- **Base:** los xlsx de `app/data/`. Se descargan como ficheros estáticos del propio build.
 - **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
-- **Ficheros del repo más nuevos:** si `data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
+- **Ficheros del repo más nuevos:** si `app/data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
 - **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
 
 Con el servidor, la fuente será `worker` (§8.9).
@@ -336,7 +337,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 
 **Guardar** (`saveDraft`):
 
-- **Hoy:** guarda una versión nueva en el navegador y descarga `datos_<fecha>.zip` con los ficheros de `data/` que cambian respecto al repo, para subirlos.
+- **Hoy:** guarda una versión nueva en el navegador y descarga `datos_<fecha>.zip` con los ficheros de `app/data/` que cambian respecto al repo, para subirlos.
 - **Con el servidor:** guardará la versión para todos, sin descarga.
 
 ### 8.6 Pantallas de edición
@@ -346,7 +347,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 | Alta, cambio y baja de productos | Catálogo ("Nuevo producto") y ficha ("Editar"). Cambiar el SKU crea el nuevo y quita el viejo. |
 | Mapa de SKUs | Ajustes → Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
 | Mensajes | Ajustes → Datos → Mensajes. |
-| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
+| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
 | Perfil de empresa | Ajustes → Datos → Perfil de empresa (§9). |
 | Historial | Ajustes → Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
 
@@ -355,7 +356,7 @@ Ajustes → Datos → Resumen enseña:
 - la versión actual y su origen;
 - el contenido (cuántos productos, mapas y mensajes hay);
 - la comprobación completa de los datos;
-- tres acciones: "Recargar", "Descargar ficheros para data/" y "Volver a los datos del repo".
+- tres acciones: "Recargar", "Descargar ficheros para app/data/" y "Volver a los datos del repo".
 
 ### 8.7 Escritura de los xlsx (`shared/src/data/workbook.ts`, `files.ts`)
 
@@ -373,11 +374,11 @@ Por eso **no se regenera**. `patchProductsWorkbook` parte del fichero original y
 
 El resto queda igual, y lo comprueba un test.
 
-`writeTariffWorkbook` escribe las tarifas con el formato de `data/` (`KG` o `Kilos` y una columna por zona). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`.
+`writeTariffWorkbook` escribe las tarifas de CBL y SALVAT con el formato de `app/data/` (`KG` y una columna por zona); SEUR se escribe con `writeSeurTitleWorkbook` (§8.8). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`. SEUR también sale si solo cambia la relación de columnas.
 
 ### 8.8 Tarifa de SEUR por columnas del PDF (`shared/src/data/seur.ts`)
 
-El PDF de SEUR no numera las zonas: cada columna lleva un título, varias columnas pueden ser la misma tarifa y los títulos cambian de un año a otro (en 2024/25 había "Largo Baleares" y "Provinciales"; en 2026, "Medio Baleares" y no hay "Provinciales"). Por dentro la tarifa sigue siendo por zonas (`seur.xlsx`, columnas 1 a 7); lo que cambia es el fichero que se sube y se descarga.
+El PDF de SEUR no numera las zonas: cada columna lleva un título, varias columnas pueden ser la misma tarifa y los títulos cambian de un año a otro (en 2024/25 había "Largo Baleares" y "Provinciales"; en 2026, "Medio Baleares" y no hay "Provinciales"). Por dentro la tarifa es por zonas, que es lo que usa la calculadora; pero el formato por zonas no se sube ni se descarga: `app/data/seur.xlsx`, la subida y la descarga van siempre con las columnas del PDF.
 
 **Relación título → zona:** `profile.seurColumns` (`SeurColumn[]`: `title`, `zone`; `zone: null` = la columna no se usa). Se guarda con los datos, así que tiene versiones y diff como el resto. Los perfiles guardados antes de existir no la tienen: se lee siempre con `seurColumnsOf`, que da `DEFAULT_SEUR_COLUMNS` (el PDF de 2026). Los títulos se comparan sin tildes, mayúsculas ni espacios de más (`normTitle`).
 
@@ -399,9 +400,7 @@ El PDF de SEUR no numera las zonas: cada columna lleva un título, varias column
 - **Errores:** título que no está en la relación (la pantalla deja elegir su zona en el momento, y se guarda en el perfil), título repetido, zona sin ninguna columna, precio que no es un número.
 - **Aviso:** dos columnas de la misma zona con precios distintos. Se usa la primera.
 
-`isSeurTitleWorkbook` distingue este formato del de `seur.xlsx` (cabecera con columnas 1 a 7), que se sigue aceptando. La descarga (`writeSeurTitleWorkbook`, `tarifa_seur.xlsx`) escribe una sola tabla con las columnas que tienen zona, en el orden de la relación, con formato de moneda. Un test comprueba que el PDF de 2026 da lo mismo que `data/seur.xlsx`, y que descargar y volver a subir no cambia nada.
-
-Los ficheros para `data/` siguen saliendo con el formato por zonas (`seur.xlsx`), que es el que lee la app antigua.
+Al arrancar se lee `app/data/seur.xlsx` con `parseSeurWorkbook` (si no se puede leer, da error con el motivo). Al subir, un Excel sin títulos (`isSeurTitleWorkbook`; p. ej. el `seur.xlsx` por zonas de la app actual) se rechaza y se pide usar el que se descarga. La descarga (`writeSeurTitleWorkbook`, `seur.xlsx`) escribe una sola tabla con las columnas que tienen zona, en el orden de la relación, con formato de moneda. Un test comprueba que el PDF de 2026 da lo mismo que `app/data/seur.xlsx`, y que descargar y volver a subir no cambia nada.
 
 ### 8.9 Flujo con el servidor (previsto)
 
@@ -409,11 +408,11 @@ Es el funcionamiento acordado para cuando exista el Worker con R2 (§17). La int
 
 **Quién es la verdad en cada momento:**
 
-| Momento | Fuente de verdad | Papel de los xlsx de `data/` |
+| Momento | Fuente de verdad | Papel de los xlsx de `app/data/` |
 |---|---|---|
-| Hoy (fuente `local`) | Los xlsx de `data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
-| Arranque del servidor | Una sola vez, la primera versión de R2 se crea a partir de los xlsx de `data/` (`datasetFromFiles`), con nota "Importado de data/". | Origen de la primera versión. |
-| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia para la app antigua: se generan con "Descargar ficheros para data/" y se suben al repo cuando haga falta. La app nueva no los lee. |
+| Hoy (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
+| Arranque del servidor | Una sola vez, la primera versión de R2 se crea a partir de los xlsx de `app/data/` (`datasetFromFiles`), con nota "Importado de app/data/". | Origen de la primera versión. |
+| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar ficheros para app/data/". La app no los lee. |
 
 Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.
 
@@ -450,8 +449,8 @@ No se descarga ningún ZIP: el resto de personas reciben la versión nueva la pr
 | Entra | Sale |
 |---|---|
 | Formularios de la app (productos, mapa, mensajes, perfil) | Versión nueva en R2 |
-| xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`), con el formato de `data/` | xlsx de tarifa actual, para editarla |
-| — | xlsx de `data/` y `perfil.json`, para la app antigua y el repo |
+| xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`), con el formato de `app/data/` | xlsx de tarifa actual, para editarla |
+| — | xlsx de `app/data/` y `perfil.json`, como copia |
 
 ---
 
@@ -654,6 +653,6 @@ Para conectar los datos maestros al Worker basta con una `MasterSource` de tipo 
 
 - **Estilo de código:** TypeScript (`strict` en shared; `noUnusedLocals`, `noUnusedParameters` y `erasableSyntaxOnly` en web, así que nada de propiedades en el constructor). Se comprueba con oxlint.
 - **Idioma:** comentarios y textos de la interfaz en español; identificadores en inglés.
-- **Datos maestros:** los xlsx de `data/` los cambia la empresa. Desde la app, a través de §8, nunca a mano en el código.
+- **Datos maestros:** los xlsx de `app/data/` los cambia la empresa. Desde la app, a través de §8, nunca a mano en el código.
 - **Paridad:** cualquier diferencia de comportamiento con la app actual se decide y se documenta. Lo que afecta a IVA, LAL o ALB se valida con un export real antes de darlo por bueno.
 - **No quitar funciones:** la reescritura no quita ninguna función de la app actual: solo añade.

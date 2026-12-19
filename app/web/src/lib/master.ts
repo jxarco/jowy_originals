@@ -1,7 +1,7 @@
 import type { MasterData } from '@jowy/shared'
 import { loadMasterData, useMasterData } from '@/lib/master-data'
 
-// Productos, mapa de SKUs y mensajes. Salen de los datos maestros (master-data.ts): los ficheros de data/ o la
+// Productos, mapa de SKUs y mensajes. Salen de los datos maestros (master-data.ts): los ficheros de app/data/ o la
 // última versión guardada.
 
 export function loadMaster(): Promise<MasterData> {

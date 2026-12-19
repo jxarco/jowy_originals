@@ -172,7 +172,7 @@ export function useDraftMaster(): { master: MasterData | null; pending: (area: '
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-/** Ficheros de data/ que cambian respecto al repo, en un ZIP (para sustituirlos mientras no exista R2). */
+/** Ficheros de app/data/ que cambian respecto al repo, en un ZIP (para sustituirlos mientras no exista R2). */
 export async function downloadDataFiles(content: DatasetContent): Promise<number> {
   const repo = await loadRepoData()
   const files = changedDataFiles(repo.productsBytes, contentOf(repo.dataset), content)

@@ -2,12 +2,13 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { type CalcCarrier, type CalcCountry, type Tariffs, calculateShipping, cityZone, packagingOptions, parseTariffWorkbook } from './calculator'
+import { DEFAULT_SEUR_COLUMNS, parseSeurWorkbook } from './data/seur'
 import { REPO_ROOT, loadMaster } from './golden/helpers'
 
 const tariffs: Tariffs = {
-  CBL: parseTariffWorkbook('CBL', readFileSync(path.join(REPO_ROOT, 'data/cbl.xlsx'))),
-  SEUR: parseTariffWorkbook('SEUR', readFileSync(path.join(REPO_ROOT, 'data/seur.xlsx'))),
-  SALVAT: parseTariffWorkbook('SALVAT', readFileSync(path.join(REPO_ROOT, 'data/salvat.xlsx'))),
+  CBL: parseTariffWorkbook('CBL', readFileSync(path.join(REPO_ROOT, 'app/data/cbl.xlsx'))),
+  SEUR: parseSeurWorkbook(readFileSync(path.join(REPO_ROOT, 'app/data/seur.xlsx')), DEFAULT_SEUR_COLUMNS),
+  SALVAT: parseTariffWorkbook('SALVAT', readFileSync(path.join(REPO_ROOT, 'app/data/salvat.xlsx'))),
 }
 
 interface FixtureCase {

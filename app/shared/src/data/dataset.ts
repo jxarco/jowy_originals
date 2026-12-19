@@ -6,7 +6,7 @@ import type { AcMessage, MasterData, Product, SkuMapEntry } from '../master'
 import type { PlatformId } from '../platforms'
 import { ALWAYS_CBL, CBL_RULES } from '../transport'
 import { readWorkbook, sheetRows } from '../xlsx'
-import { DEFAULT_SEUR_COLUMNS, type SeurColumn } from './seur'
+import { DEFAULT_SEUR_COLUMNS, parseSeurWorkbook, type SeurColumn } from './seur'
 
 // Datos maestros en un formato único (JSON), con versión. Es lo que se guardará en R2: un solo fichero que la app
 // descarga una vez. Se construye desde los xlsx de data/ y se convierte a lo que usa el resto de la app (MasterData,
@@ -192,10 +192,13 @@ export interface SourceFiles {
   tariffs: Record<CalcCarrier, ArrayBuffer | Uint8Array>
 }
 
-/** Dataset a partir de los xlsx de data/ y el perfil del código. */
+/** Dataset a partir de los xlsx de app/data/ y el perfil del código. SEUR va con las columnas del PDF. */
 export function datasetFromFiles(files: SourceFiles, meta: Omit<DatasetVersion, 'id'>): Dataset {
-  const tariffs = Object.fromEntries(CALC_CARRIERS.map((c) => [c, parseTariffWorkbook(c, files.tariffs[c])])) as Record<CalcCarrier, ZonePrices>
-  return makeDataset({ ...recordsFromProductsWorkbook(files.products), tariffs, profile: defaultProfile() }, meta)
+  const profile = defaultProfile()
+  const tariffs = Object.fromEntries(
+    CALC_CARRIERS.map((c) => [c, c === 'SEUR' ? parseSeurWorkbook(files.tariffs.SEUR, profile.seurColumns!) : parseTariffWorkbook(c, files.tariffs[c])]),
+  ) as Record<CalcCarrier, ZonePrices>
+  return makeDataset({ ...recordsFromProductsWorkbook(files.products), tariffs, profile }, meta)
 }
 
 // ── Lo que usa el resto de la app ────────────────────────────────────────────────────────────────────

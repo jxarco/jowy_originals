@@ -5,7 +5,8 @@ import type { CompanyProfile } from './dataset'
 // Tarifa de SEUR con las columnas del PDF. SEUR no numera las zonas: cada columna lleva un título ("Area BCN",
 // "Corto España Peninsular"…), varias columnas pueden ser la misma tarifa, y los títulos cambian de un año a otro.
 // Así que el Excel que se sube copia la tabla del PDF tal cual, y una relación título → zona (guardada con los
-// datos, en el perfil) dice a qué zona va cada columna. Por dentro la tarifa sigue siendo por zonas (seur.xlsx).
+// datos, en el perfil) dice a qué zona va cada columna. app/data/seur.xlsx tiene este mismo formato. Por dentro la
+// tarifa es por zonas (lo que usa la calculadora); el formato por zonas no se sube ni se descarga.
 
 /** Una columna del PDF de SEUR y la zona de seur.xlsx a la que va. `zone: null` = columna que no se usa. */
 export interface SeurColumn {
@@ -97,7 +98,7 @@ const firstSheet = (data: ArrayBuffer | Uint8Array): unknown[][] => {
 
 const isKilosHeader = (row: unknown[]) => normTitle(String(row[0] ?? '')) === 'kilos'
 
-/** ¿Es una tarifa con los títulos del PDF? (Si no, es el formato de seur.xlsx: columnas 1 a 7.) */
+/** ¿Es una tarifa con los títulos del PDF? (Si no, puede ser el formato antiguo por zonas, columnas 1 a 7, que ya no se acepta.) */
 export function isSeurTitleWorkbook(data: ArrayBuffer | Uint8Array): boolean {
   const header = firstSheet(data).find(isKilosHeader)
   if (!header) return false
@@ -199,6 +200,13 @@ export function parseSeurTitleWorkbook(data: ArrayBuffer | Uint8Array, columns: 
   const ordered: ZonePrices = {}
   for (let z = 1; z <= SEUR_ZONES; z++) if (prices[z]) ordered[z] = prices[z]!
   return { prices: ok ? ordered : null, issues, unknown, titles }
+}
+
+/** Tarifa de SEUR por títulos, o error con el motivo (para leer app/data/seur.xlsx). */
+export function parseSeurWorkbook(data: ArrayBuffer | Uint8Array, columns: SeurColumn[]): ZonePrices {
+  const r = parseSeurTitleWorkbook(data, columns)
+  if (!r.prices) throw new Error(`seur.xlsx no se puede leer: ${r.issues.filter((i) => i.level === 'error').map((i) => i.message).join(' ')}`)
+  return r.prices
 }
 
 const kgLabel = (b: string) => (b === 'max' ? '€/kg' : `Hasta ${b} kg`)

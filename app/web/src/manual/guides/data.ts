@@ -188,7 +188,7 @@ export const dataGuide: Guide = {
         {
           type: 'list',
           items: [
-            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `tarifa_seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
+            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
             '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y las mismas columnas. En SEUR, ver más abajo.',
             '**3. Subirla** con **Subir tarifa nueva** en la tarjeta del transportista.',
             '**4. Revisar** qué precios cambian (antes → después y en %). Si sale algo raro, como precios que bajan sin motivo, seguramente el Excel no era el bueno.',
@@ -287,17 +287,17 @@ export const dataGuide: Guide = {
           type: 'list',
           items: [
             'guarda la versión **solo en este navegador** (el resto de personas no la ven);',
-            'descarga un ZIP (`datos_<fecha>.zip`) con los Excel de `data/` que han cambiado. Ese ZIP se pasa a quien mantiene la app para que lo suba, y así llega a todo el mundo y a la app antigua.',
+            'descarga un ZIP (`datos_<fecha>.zip`) con los Excel de `app/data/` que han cambiado. Ese ZIP se pasa a quien mantiene la app para que lo suba, y así llega a todo el mundo.',
           ],
         },
         {
           type: 'action',
           icon: Download,
-          title: 'Descargar ficheros para data/',
+          title: 'Descargar ficheros para app/data/',
           blocks: [
             {
               type: 'p',
-              text: 'En **Ajustes → Datos → Resumen**. Vuelve a descargar los Excel de la versión actual, por si se ha perdido el ZIP. Con el servidor seguirá sirviendo para tener al día la app antigua.',
+              text: 'En **Ajustes → Datos → Resumen**. Vuelve a descargar los Excel de la versión actual, por si se ha perdido el ZIP.',
             },
           ],
         },

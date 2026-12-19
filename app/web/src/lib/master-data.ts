@@ -15,15 +15,15 @@ import {
 } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
 import { idbGet, idbSet } from '@/lib/idb'
-// Mismos ficheros que usa la app actual: al actualizar data/*.xlsx se actualizan las dos
-import cblUrl from '../../../../data/cbl.xlsx?url'
-import productsUrl from '../../../../data/products.xlsx?url'
-import salvatUrl from '../../../../data/salvat.xlsx?url'
-import seurUrl from '../../../../data/seur.xlsx?url'
+// Ficheros de app/data/ (los de la app nueva; la app actual tiene los suyos en data/). seur.xlsx va con las columnas del PDF.
+import cblUrl from '../../../data/cbl.xlsx?url'
+import productsUrl from '../../../data/products.xlsx?url'
+import salvatUrl from '../../../data/salvat.xlsx?url'
+import seurUrl from '../../../data/seur.xlsx?url'
 
 // Datos maestros (productos, mapa de SKUs, mensajes, tarifas y perfil de empresa): de dónde salen y su estado.
 //
-// La app los pide a una "fuente". Hoy es `local`: la base son los xlsx de data/ (los mismos que la app actual) y las
+// La app los pide a una "fuente". Hoy es `local`: la base son los xlsx de app/data/ y las
 // versiones guardadas se quedan en este navegador (IndexedDB). Con Cloudflare será `worker`: las mismas llamadas
 // contra el Worker, que guarda cada versión en R2. El resto de la app no cambia.
 //
@@ -65,7 +65,7 @@ export function loadRepoData(): Promise<RepoData> {
     fetchBytes(salvatUrl, 'salvat.xlsx'),
   ]).then(([products, CBL, SEUR, SALVAT]) => ({
     productsBytes: products,
-    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Ficheros de data/ del repo' }),
+    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Ficheros de app/data/ del repo' }),
   }))
   repoPromise.catch(() => (repoPromise = null))
   return repoPromise

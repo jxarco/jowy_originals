@@ -2,6 +2,7 @@
 *.xls
 *.csv
 !data/*
+!app/data/*
 node_modules/
 CLAUDE.md
 .claude/

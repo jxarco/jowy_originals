@@ -15,7 +15,7 @@ export const hasGoldenDir = () => existsSync(GOLDEN_DIR)
 export const missingGolden = (...names: string[]) => names.filter((n) => !existsSync(golden(n)))
 
 export function loadMaster(): MasterData {
-  return parseProductsWorkbook(readFileSync(path.join(REPO_ROOT, 'data/products.xlsx')))
+  return parseProductsWorkbook(readFileSync(path.join(REPO_ROOT, 'app/data/products.xlsx')))
 }
 
 export const readBytes = (file: string) => new Uint8Array(readFileSync(file))

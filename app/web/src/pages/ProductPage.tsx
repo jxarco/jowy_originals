@@ -23,7 +23,7 @@ import { useSkuPrefs } from '@/lib/sku-prefs'
 import { useTariffs } from '@/lib/tariffs'
 import { cn } from '@/lib/utils'
 
-// Ficha de producto: lo que hay en data/ (medidas, mapa de SKUs, tarifas) y sus ventas (de ejemplo hasta D1).
+// Ficha de producto: lo que hay en app/data/ (medidas, mapa de SKUs, tarifas) y sus ventas (de ejemplo hasta D1).
 
 const num = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 3 })
 
@@ -53,7 +53,7 @@ export function ProductPage() {
               <Package />
             </EmptyMedia>
             <EmptyTitle>No existe el producto {sku}</EmptyTitle>
-            <EmptyDescription>No está en data/products.xlsx.</EmptyDescription>
+            <EmptyDescription>No está en app/data/products.xlsx.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
@@ -151,7 +151,7 @@ function DataCard({ product: p }: { product: Product }) {
     <Card>
       <CardHeader>
         <CardTitle>Datos</CardTitle>
-        <CardDescription>De data/products.xlsx, por unidad.</CardDescription>
+        <CardDescription>De app/data/products.xlsx, por unidad.</CardDescription>
         {p.EXCLUIR && (
           <CardAction>
             <Badge variant="outline">Excluido</Badge>

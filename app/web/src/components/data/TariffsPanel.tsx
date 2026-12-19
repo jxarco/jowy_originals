@@ -30,8 +30,6 @@ import { SeurColumnsList, ZoneSelect } from './SeurColumns'
 // Tarifas: subir el xlsx nuevo de un transportista, ver qué precios cambian y pasarlo al borrador.
 
 const FILE: Record<CalcCarrier, string> = { CBL: 'cbl.xlsx', SEUR: 'seur.xlsx', SALVAT: 'salvat.xlsx' }
-/** Lo que se descarga para editar. SEUR va con las columnas del PDF, no por zonas. */
-const DOWNLOAD: Record<CalcCarrier, string> = { CBL: 'cbl.xlsx', SEUR: 'tarifa_seur.xlsx', SALVAT: 'salvat.xlsx' }
 const ABOUT: Record<CalcCarrier, string> = { CBL: 'Península y Portugal (palés y sacas)', SEUR: 'Paquetería', SALVAT: 'Francia' }
 
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
@@ -51,7 +49,11 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
 
   const read = useMemo(() => {
     if (!upload) return null
-    if (carrier === 'SEUR' && isSeurTitleWorkbook(upload)) {
+    if (carrier === 'SEUR') {
+      if (!isSeurTitleWorkbook(upload)) {
+        const message = 'Este Excel no tiene las columnas del PDF (fila "Kilos" con los títulos). Descarga seur.xlsx aquí, cambia los precios en ese y súbelo.'
+        return { prices: null, issues: [{ level: 'error', area: 'tariffs', key: carrier, message }] as Issue[], unknown: [] as string[] }
+      }
       const r = parseSeurTitleWorkbook(upload, seurColumns)
       const issues: Issue[] = r.issues.map((i) => ({ level: i.level, area: 'tariffs', key: carrier, message: i.message }))
       return { prices: r.prices, issues, unknown: r.unknown }
@@ -71,7 +73,7 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
   const diff = candidate ? diffDatasets(next, candidate) : null
   const download = () =>
     downloadFile({
-      filename: DOWNLOAD[carrier],
+      filename: FILE[carrier],
       bytes: carrier === 'SEUR' ? writeSeurTitleWorkbook(next.tariffs.SEUR, seurColumns) : writeTariffWorkbook(carrier, next.tariffs[carrier]),
     })
 
@@ -88,7 +90,7 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
         <div className="flex flex-wrap gap-2">
           <FilePickerButton label="Subir tarifa nueva" onFiles={onFiles} />
           <Button variant="ghost" onClick={download}>
-            <Download /> {DOWNLOAD[carrier]}
+            <Download /> {FILE[carrier]}
           </Button>
         </div>
         {pending && !upload && (
@@ -134,7 +136,7 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
         <p className="text-xs text-muted-foreground">
           Ejemplo: zona 1, {s.first} kg = {eur.format(next.tariffs[carrier][1]?.[s.first ?? ''] ?? 0)}.{' '}
           {carrier === 'SEUR'
-            ? 'El xlsx lleva la tabla del PDF tal cual: los títulos de columna en la fila "Kilos" y las filas "Hasta N kg". Cada título va a su zona según la lista de abajo. También vale el formato de seur.xlsx (columnas 1 a 7).'
+            ? 'El xlsx lleva la tabla del PDF tal cual: los títulos de columna en la fila "Kilos" y las filas "Hasta N kg". Cada título va a su zona según la lista de abajo.'
             : `El xlsx tiene que tener el mismo formato que ${FILE[carrier]} (una fila por tramo de kg y una columna por zona).`}
         </p>
         {carrier === 'SEUR' && <SeurColumnsList profile={next.profile} />}

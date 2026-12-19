@@ -91,17 +91,17 @@ function Summary() {
       )}
       {data.repoChanged && (
         <Banner icon={TriangleAlert} tone="warn">
-          Los ficheros de data/ del repo han cambiado desde la última versión guardada en este navegador. Si ya se subieron tus cambios, vuelve a los del repo.
+          Los ficheros de app/data/ del repo han cambiado desde la última versión guardada en este navegador. Si ya se subieron tus cambios, vuelve a los del repo.
         </Banner>
       )}
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle>Versión actual</CardTitle>
-            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor: base en data/ del repo y versiones en este navegador.' : 'Servidor (R2).'}</CardDescription>
+            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor: base en app/data/ del repo y versiones en este navegador.' : 'Servidor (R2).'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <Row label="Origen">{fromRepo ? 'Ficheros de data/ del repo' : `Guardada por ${v.author}`}</Row>
+            <Row label="Origen">{fromRepo ? 'Ficheros de app/data/ del repo' : `Guardada por ${v.author}`}</Row>
             {!fromRepo && <Row label="Fecha">{new Date(v.createdAt).toLocaleString('es-ES')}</Row>}
             {v.note && <Row label="Nota">{v.note}</Row>}
             <Row label="Id">
@@ -155,7 +155,7 @@ function Summary() {
                 if (!n) toast.info('La versión actual es igual que la del repo: no hay ficheros que cambiar.')
               }}
             >
-              <Download /> Descargar ficheros para data/
+              <Download /> Descargar ficheros para app/data/
             </Button>
             {masterSource.kind === 'local' && (
               <Button

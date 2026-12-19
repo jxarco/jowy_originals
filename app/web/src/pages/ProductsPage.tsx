@@ -12,7 +12,7 @@ import { NewProductButton } from '@/components/data/NewProductButton'
 import { productPath } from '@/lib/products'
 import { useSkuPrefs } from '@/lib/sku-prefs'
 
-// Catálogo: todos los productos de data/products.xlsx. Cada uno abre su ficha.
+// Catálogo: todos los productos de app/data/products.xlsx. Cada uno abre su ficha.
 
 // La primera, sin título: la estrella de favorito. FAVORITO (oculta) queda para el filtro
 const HEADER = ['', 'PRODUCTO', 'FAMILIA', 'MEDIDAS (cm)', 'PESO (kg)', 'UDS./BULTO', 'TRANSPORTE', 'FAVORITO']
@@ -48,7 +48,7 @@ export function ProductsPage() {
         icon={Boxes}
         meta={
           <p className="text-muted-foreground">
-            Catálogo de data/products.xlsx{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.
+            Catálogo de app/data/products.xlsx{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.
           </p>
         }
         right={<NewProductButton />}
