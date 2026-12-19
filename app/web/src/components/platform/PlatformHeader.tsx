@@ -44,7 +44,7 @@ export function PlatformHeader({
 
   const right =
     groups.length > 0 ? (
-      <div className="flex items-start justify-end gap-3">
+      <div className="flex items-center justify-end gap-3">
         <div className="space-y-0.5 text-right text-sm">
           {groups.map((g) => {
             const used = files[g].filter((f) => f.enabled)
