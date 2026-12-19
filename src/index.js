@@ -1106,9 +1106,5 @@ if( localStorage.getItem( 'jowy_centerPage' ) === null ) localStorage.setItem( '
     });
 }
 
-// const url = "https://scrape.abstractapi.com/v1/?api_key=2a401a83e18b45b7bba20beddcb9ad6e&url=https://news.ycombinator.com"
-// Utils.request({ url, success: (d) => {
-//     console.log(d)
-// } });
 
 window.core = core;

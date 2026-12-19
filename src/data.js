@@ -6,7 +6,7 @@ const Data = {
     zoneRules: {
         'España': [
             { 'prefix': '04', city: 'ALMERÍA', zone: [ [ 6 ], [ 3 ] ] },
-            { 'prefix': '11', city: 'CÄDIZ', zone: [ [ 6 ], [ 3 ] ] },
+            { 'prefix': '11', city: 'CÁDIZ', zone: [ [ 6 ], [ 3 ] ] },
             { 'prefix': '14', city: 'CORDOBA', zone: [ [ 6 ], [ 3 ] ] },
             { 'prefix': '18', city: 'GRANADA', zone: [ [ 6 ], [ 3 ] ] },
             { 'prefix': '21', city: 'HUELVA', zone: [ [ 6 ], [ 3 ] ] },
@@ -110,7 +110,7 @@ const Data = {
             { 'prefix': [ '67' ], city: 'FRANCIA Z41', zone: [ [], [], [ 41 ] ] },
             { 'prefix': [ '69' ], city: 'FRANCIA Z42', zone: [ [], [], [ 42 ] ] },
             { 'prefix': [ '70' ], city: 'FRANCIA Z43', zone: [ [], [], [ 43 ] ] },
-            { 'prefix': [ '75', '91', '92', ' 93', '94' ], city: 'FRANCIA Z44', zone: [ [], [], [ 44 ] ] },
+            { 'prefix': [ '75', '91', '92', '93', '94' ], city: 'FRANCIA Z44', zone: [ [], [], [ 44 ] ] },
             { 'prefix': [ '77', '78', '95' ], city: 'FRANCIA Z45', zone: [ [], [], [ 45 ] ] },
             { 'prefix': [ '82' ], city: 'FRANCIA Z46', zone: [ [], [], [ 46 ] ] },
             { 'prefix': [ '83' ], city: 'FRANCIA Z47', zone: [ [], [], [ 47 ] ] },
