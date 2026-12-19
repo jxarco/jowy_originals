@@ -1,0 +1,260 @@
+import { AGENT_CODES, CLIENT_CODES, MISSING_TRANSPORT_PCT, TRANSPORT_COST_PCT } from '../accounting/codes'
+import { getClientCode } from '../clientCodes'
+import { COUNTRY_IVA, type Country } from '../countries'
+import { packComponents } from '../master'
+import { formatDateDMY, getWeekNumber } from '../util/dates'
+import { round, toTitleCase } from '../util/format'
+import type { AoA, Row } from '../xlsx'
+import { packUnitsOf, type PreparedRows } from './prepare'
+import type { PlatformConfig } from './types'
+
+// IVA, LAL y ALB para contabilidad (BaseApp.showAlbaranRelatedInfo + exportIVA/getLALData/getALBData).
+// Es el código más delicado de la app: cualquier cambio aquí cambia lo que se declara. Ver docs/PREGUNTAS_Y_BUGS.md.
+
+export interface AlbaranOptions {
+  /** Fecha de creación del albarán: da la semana, el año (códigos de cliente) y la columna Fecha del ALB. */
+  date: Date
+  /** Nº del primer albarán. Cada país usa el siguiente (por su posición en la lista de países). */
+  albNumber: number
+}
+
+export interface CountryIncome {
+  /** Suma de PVP × cantidad. */
+  gross: number
+  /** Suma del LAL (neto) × IVA. Debe coincidir con el bruto. */
+  netPlusIva: number
+}
+
+export interface AlbaranResult {
+  week: number
+  /** Filas del IVA (sin la columna PAÍS) por país, con cabecera. */
+  iva: Record<string, AoA>
+  /** LAL por país, listo para exportar (con las columnas vacías que espera contabilidad). */
+  lal: Record<string, AoA>
+  /** ALB por país, listo para exportar. */
+  alb: Record<string, AoA>
+  income: Record<string, CountryIncome>
+  warnings: string[]
+}
+
+export class AlbaranError extends Error {}
+
+const IVA_HEADER = ['NÚMERO PEDIDO', 'FECHA PEDIDO', 'REF', 'CANTIDAD', 'PRECIO SIN IVA', 'IVA', 'PVP']
+
+// Columnas del LAL tal como las espera el programa de contabilidad ('' = columna vacía). La primera, País, no se exporta.
+const LAL_HEADER = [
+  'Serie', 'Número', 'Posición', 'Artículo', 'Descripción', 'Cantidad', '', '', '', 'Precio', 'Base', 'T',
+  '', '', '', '', '', '', '', '', '', '', '', '', '', 'I', '', '', '', '', '', 'Total', 'CantidadR',
+]
+
+const ALB_HEADER = [
+  'Serie', 'Número', '', 'Fecha', 'Estado', 'Alm', 'Agente', '', 'Cliente', 'Cliente', '', '', '', '', '',
+  'IVA', 'Recargo', '', 'Neto', ...Array<string>(26).fill(''), 'Base', '', '', 'IVA', '', '', 'Cuota',
+  ...Array<string>(10).fill(''), 'Total', 'Pago', 'Portes', ...Array<string>(10).fill(''),
+  'Cobrado', 'Traspaso', 'Impreso', 'Transporte',
+]
+
+/** Rellena una fila de valores en las posiciones no vacías de la cabecera. */
+function spread(header: string[], values: unknown[]): unknown[] {
+  let i = 0
+  return header.map((h) => (h === '' ? '' : values[i++]))
+}
+
+interface LalItem {
+  'Artículo': string
+  'Descripción': string
+  Cantidad: number
+  Total: number
+  'País': string
+}
+
+export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, options: AlbaranOptions): AlbaranResult {
+  const c = config.columns
+  const { rows, ctx } = prepared
+  const warnings: string[] = []
+  const countries = config.countries
+  const ivaOf = (country: string) => COUNTRY_IVA[country as Country]
+
+  const dateStr = formatDateDMY(options.date)
+  const week = getWeekNumber(options.date)
+  const year = options.date.getFullYear()
+
+  const qntOf = (row: Row) => Number.parseInt(row[c.quantity])
+  const priceWithoutIva = (row: Row) => {
+    const iva = ivaOf(row[c.country])
+    if (!iva) warnings.push(`Falta IVA para el país ${row[c.country]}: se usa 21%.`)
+    return round((qntOf(row) * Number.parseFloat(row[c.price])) / (iva ?? 1.21))
+  }
+
+  // Ingresos brutos por país
+  const gross: Record<string, number> = {}
+  for (const country of countries) {
+    gross[country] = round(
+      rows.reduce((acc, row) => (row[c.country] !== country ? acc : acc + qntOf(row) * Number.parseFloat(row[c.price])), 0),
+    )
+  }
+
+  // IVA: una fila por línea
+  const ivaRows = rows.map((row) => {
+    const q = qntOf(row)
+    const sinIva = priceWithoutIva(row)
+    const value = (v: unknown) => v ?? '?'
+    return [
+      value(row[c.country]),
+      value(row[c.order]),
+      value(row[c.orderDate]),
+      value(row[c.sku]),
+      q * packUnitsOf(ctx, row[c.oldSku]),
+      sinIva,
+      round(q * Number.parseFloat(row[c.price]) - sinIva),
+      round(Number.parseFloat(row[c.price] ?? '?') * q),
+    ]
+  })
+
+  // LAL: por artículo y país, descontando el % de transporte de la plataforma
+  const items = new Map<string, LalItem>()
+  const transportPerBrand: Record<string, number> = {}
+  for (const row of rows) {
+    const sku = row[c.sku]
+    const country = row[c.country]
+    let pctCheck = 0
+    for (const component of packComponents(ctx.master, sku)) {
+      const totalQuantity = qntOf(row) * packUnitsOf(ctx, row[c.oldSku])
+      const pct = component.price
+      pctCheck += pct
+      const sinIva = priceWithoutIva(row) * pct
+      const transportPct = TRANSPORT_COST_PCT[config.id]?.[country as Country] ?? MISSING_TRANSPORT_PCT
+      // El % del componente se aplica dos veces (B4): se mantiene igual que la app actual
+      const transport = sinIva * transportPct * pct
+      const productTotal = sinIva - transport
+
+      const key = `${component.sku}_${country}`
+      const item = items.get(key)
+      if (!item) {
+        items.set(key, {
+          'Artículo': component.sku,
+          'Descripción': ctx.master.products[component.sku]?.['DESCRIPCIÓN'] ?? '',
+          Cantidad: totalQuantity,
+          Total: productTotal,
+          'País': country,
+        })
+      } else {
+        item.Cantidad += totalQuantity
+        item.Total += productTotal
+      }
+
+      const brand = component.sku.substring(0, component.sku.indexOf('-'))
+      const brandKey = `${brand}_${country}`
+      transportPerBrand[brandKey] = (transportPerBrand[brandKey] ?? 0) + transport
+    }
+    // Comparación exacta (B5): se mantiene igual que la app actual
+    if (pctCheck !== 1.0) {
+      throw new AlbaranError(`Han ocurrido problemas calculando el Total bruto (reparto de precio del pack ${sku}).`)
+    }
+  }
+
+  const lalItems: LalItem[] = [...items.values()]
+  const netPlusIva: Record<string, number> = {}
+  for (const country of countries) {
+    const t = (brand: string) => transportPerBrand[`${brand}_${country}`] ?? 0
+    lalItems.push(
+      { 'Artículo': 'P01', 'Descripción': 'Transporte Jowy', Cantidad: 1, Total: t('JW'), 'País': country },
+      { 'Artículo': 'P02', 'Descripción': 'Transporte HxG', Cantidad: 1, Total: t('HG'), 'País': country },
+      { 'Artículo': 'P03', 'Descripción': 'Transporte Fucklook', Cantidad: 1, Total: t('FL'), 'País': country },
+      { 'Artículo': 'P04', 'Descripción': 'Transporte Bathby', Cantidad: 1, Total: t('BY'), 'País': country },
+    )
+    netPlusIva[country] = round(
+      lalItems.reduce((acc, it) => (it['País'] !== country ? acc : acc + it.Total), 0) * (ivaOf(country) ?? Number.NaN),
+    )
+    // El último transporte absorbe el descuadre por redondeo para que el total cuadre con el bruto
+    const last = lalItems.at(-1)!
+    last.Total = round(last.Total + (gross[country]! - netPlusIva[country]!))
+  }
+
+  const lalRows = lalItems
+    .filter((it) => it.Total > 0)
+    .map((it) => [
+      it['País'],
+      '1',
+      -1,
+      -1,
+      it['Artículo'],
+      it['Descripción'],
+      it.Cantidad,
+      round(it.Total / it.Cantidad),
+      round(it.Total),
+      0,
+      0,
+      round(it.Total),
+      it.Cantidad,
+    ])
+
+  // ALB: una cabecera por país
+  const albRows = countries.map((country) => {
+    const total = gross[country]!
+    const iva = ivaOf(country)!
+    return [
+      country,
+      '1',
+      -1,
+      dateStr,
+      0,
+      'LLA',
+      AGENT_CODES[config.id] ?? -1,
+      getClientCode(CLIENT_CODES, config.id, country, year) ?? -1,
+      `Ventas ${toTitleCase(config.name)} ${country} Semana ${week}`,
+      0,
+      0,
+      round(total / iva),
+      round(total / iva),
+      round((iva - 1) * 100),
+      round((total / iva) * (iva - 1)),
+      total,
+      'TR',
+      0,
+      0,
+      0,
+      'N',
+      9,
+    ]
+  })
+
+  const iva: Record<string, AoA> = {}
+  const lal: Record<string, AoA> = {}
+  const alb: Record<string, AoA> = {}
+  const income: Record<string, CountryIncome> = {}
+
+  countries.forEach((country, offset) => {
+    const number = options.albNumber + offset
+    iva[country] = [IVA_HEADER, ...ivaRows.filter((r) => r[0] === country).map((r) => r.slice(1))] as AoA
+    lal[country] = [
+      LAL_HEADER,
+      ...lalRows
+        .filter((r) => r[0] === country)
+        .map((r, index) => {
+          const m = r.slice(1)
+          m[1] = number
+          m[2] = index + 1
+          return spread(LAL_HEADER, m)
+        }),
+    ] as AoA
+    alb[country] = [
+      ALB_HEADER,
+      ...albRows
+        .filter((r) => r[0] === country)
+        .map((r) => {
+          const m = r.slice(1)
+          m[1] = number
+          return spread(ALB_HEADER, m)
+        }),
+    ] as AoA
+    income[country] = { gross: gross[country]!, netPlusIva: netPlusIva[country]! }
+  })
+
+  return { week, iva, lal, alb, income, warnings: [...new Set(warnings)] }
+}
+
+/** Países con líneas en el LAL: son los que van al ZIP de albaranes (los demás se saltan, como en la app actual). */
+export function countriesWithAlbaran(result: AlbaranResult): string[] {
+  return Object.keys(result.lal).filter((country) => (result.lal[country]?.length ?? 0) > 1)
+}

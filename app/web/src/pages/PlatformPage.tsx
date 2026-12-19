@@ -1,23 +1,18 @@
-import { getPlatform, isPlatformId } from '@jowy/shared'
+import { getPlatform, isPlatformId, PLATFORM_CONFIGS } from '@jowy/shared'
 import { useParams } from 'react-router-dom'
 import { Pending } from '@/components/Pending'
+import { PlatformWorkspace } from '@/components/platform/PlatformWorkspace'
 import { Badge } from '@/components/ui/badge'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useMaster } from '@/lib/master'
 import { NotFoundPage } from '@/pages/NotFoundPage'
-
-// Página genérica de plataforma: las mismas 4 pestañas para todas, montadas a partir de su configuración.
 
 export function PlatformPage() {
   const { id = '' } = useParams()
+  const master = useMaster()
   if (!isPlatformId(id)) return <NotFoundPage />
 
   const platform = getPlatform(id)
-  const tabs = [
-    { value: 'pedidos', label: 'Pedidos' },
-    { value: 'stock', label: 'Listado Stock' },
-    ...(platform.carrier ? [{ value: 'seguimiento', label: 'Seguimiento' }] : []),
-    { value: 'albaran', label: 'IVA/Albarán' },
-  ]
+  const config = PLATFORM_CONFIGS[id]
 
   return (
     <div className="space-y-4">
@@ -30,20 +25,15 @@ export function PlatformPage() {
         ))}
       </div>
 
-      <Tabs defaultValue="pedidos">
-        <TabsList>
-          {tabs.map((t) => (
-            <TabsTrigger key={t.value} value={t.value}>
-              {t.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {tabs.map((t) => (
-          <TabsContent key={t.value} value={t.value} className="pt-4">
-            <Pending description={`${t.label} de ${platform.title}.`} />
-          </TabsContent>
-        ))}
-      </Tabs>
+      {!config ? (
+        <Pending description={`${platform.title} todavía no está portada. Mientras tanto, usa la app actual.`} />
+      ) : master.status === 'loading' ? (
+        <p className="text-sm text-muted-foreground">Cargando productos…</p>
+      ) : master.status === 'error' ? (
+        <p className="text-sm text-destructive">❌ {master.error}</p>
+      ) : (
+        <PlatformWorkspace key={id} config={config} master={master.master} />
+      )}
     </div>
   )
 }

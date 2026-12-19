@@ -1,0 +1,42 @@
+import JSZip from 'jszip'
+import { formatFileDate } from '../util/dates'
+import { removeWhiteSpaces } from '../util/format'
+import { type AoA, writeSingleSheet, writeWorkbook } from '../xlsx'
+import { type AlbaranResult, countriesWithAlbaran } from './albaran'
+import type { PlatformConfig } from './types'
+
+// Ficheros que se descargan, con los mismos nombres que la app actual.
+
+export interface OutputFile {
+  filename: string
+  bytes: Uint8Array
+}
+
+export function labelsFile(config: PlatformConfig, data: AoA, today: Date): OutputFile {
+  const carrier = config.labels?.carrier ?? 'SEUR'
+  return { filename: `ETIQUETAS_${carrier}_${config.name}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
+}
+
+export function ivaFile(config: PlatformConfig, result: AlbaranResult): OutputFile {
+  const sheets = config.countries.map((country) => ({ name: country, data: result.iva[country] ?? [] }))
+  return { filename: `IVA_${removeWhiteSpaces(config.name)}_SEMANA_${result.week}.xlsx`, bytes: writeWorkbook(sheets) }
+}
+
+export function lalFile(result: AlbaranResult, country: string): OutputFile {
+  return { filename: 'LAL.xlsx', bytes: writeSingleSheet(result.lal[country] ?? []) }
+}
+
+export function albFile(result: AlbaranResult, country: string): OutputFile {
+  return { filename: 'ALB.xlsx', bytes: writeSingleSheet(result.alb[country] ?? []) }
+}
+
+/** ALBARANES.zip: una carpeta por país con LAL.xlsx y ALB.xlsx (se saltan los países sin líneas). */
+export async function albaranesZip(result: AlbaranResult): Promise<OutputFile> {
+  const zip = new JSZip()
+  for (const country of countriesWithAlbaran(result)) {
+    const folder = zip.folder(country)!
+    folder.file('LAL.xlsx', lalFile(result, country).bytes)
+    folder.file('ALB.xlsx', albFile(result, country).bytes)
+  }
+  return { filename: 'ALBARANES.zip', bytes: await zip.generateAsync({ type: 'uint8array' }) }
+}

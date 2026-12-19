@@ -2,7 +2,7 @@ import type { Country } from './countries'
 import type { PlatformId } from './platforms'
 
 /** Códigos de cliente de contabilidad: plataforma → país → año → código. */
-export type ClientCodeTable = Partial<Record<PlatformId, Partial<Record<Country, Record<number, number>>>>>
+export type ClientCodeTable = Partial<Record<PlatformId, Partial<Record<Country, Record<number, string>>>>>
 
 /** Cuántos años hacia atrás se buscan códigos si el año pedido no tiene. */
 const MAX_YEARS_BACK = 5
@@ -17,7 +17,7 @@ export function getClientCode(
   platform: PlatformId,
   country: Country,
   year: number,
-): number | undefined {
+): string | undefined {
   const byYear = table[platform]?.[country]
   if (!byYear) return undefined
 
