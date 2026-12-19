@@ -31,7 +31,7 @@ export function buildStockList(prepared: PreparedRows, config: PlatformConfig, f
       sku: row[c.sku] ?? '',
       unidades: Number.parseInt(row[c.quantity]) * packUnitsOf(ctx, row[c.oldSku]),
       transporte: typeof config.stock.transport === 'function' ? config.stock.transport(row) : config.stock.transport,
-      plataforma: config.stock.platform,
+      plataforma: typeof config.stock.platform === 'function' ? config.stock.platform(row) : config.stock.platform,
       pais: row[c.country] ?? '',
       observaciones: row['Observaciones'] ?? '',
     }

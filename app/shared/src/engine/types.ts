@@ -69,7 +69,7 @@ export interface PlatformConfig {
   /** Columnas de la pestaña Pedidos. */
   orders: ColumnDef[]
   /** Transporte del listado de stock: fijo o calculado por fila. */
-  stock: { transport: string | ((row: Row) => string); platform: string }
+  stock: { transport: string | ((row: Row) => string); platform: string | ((row: Row) => string) }
   tracking?: {
     carrier: string
     columns: ColumnDef[]
