@@ -10,7 +10,7 @@ import {
   carriersFor,
   cityZone,
 } from '@jowy/shared'
-import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
+import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, Star, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
@@ -26,8 +26,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Toggle } from '@/components/ui/toggle'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { useMaster } from '@/lib/master'
+import { addRecent, quickSkus, toggleFavorite, useSkuPrefs } from '@/lib/sku-prefs'
 import { useTariffs } from '@/lib/tariffs'
 import { cn } from '@/lib/utils'
 
@@ -347,51 +349,101 @@ function DimField({ label, unit, value, onChange }: { label: string; unit: strin
 function SkuPicker({ master, value, onChange }: { master: MasterData; value: string; onChange: (sku: string) => void }) {
   const [open, setOpen] = useState(false)
   const products = useMemo(() => Object.values(master.products), [master])
+  const prefs = useSkuPrefs()
   const current = master.products[value]
+  const isFav = prefs.favorites.includes(value)
+  const quick = quickSkus(prefs, (s) => s in master.products)
+  const quickSet = new Set(quick.map((q) => q.sku))
+
+  // Cada SKU elegido (aquí o desde el buscador Ctrl+K) pasa a recientes
+  useEffect(() => {
+    if (value in master.products) addRecent(value)
+  }, [value, master])
+
+  const item = (code: string, favorite: boolean) => {
+    const p = master.products[code]
+    return (
+      <CommandItem
+        key={code}
+        value={`${code} ${p?.['DESCRIPCIÓN'] ?? ''}`}
+        onSelect={() => {
+          onChange(code)
+          setOpen(false)
+        }}
+        className="group/item"
+      >
+        <Check className={cn('size-4', code === value ? 'opacity-100' : 'opacity-0')} />
+        <span className="font-medium whitespace-nowrap">{code}</span>
+        <span className="truncate text-muted-foreground">{p?.['DESCRIPCIÓN']}</span>
+        <FavStar
+          sku={code}
+          on={favorite}
+          className={cn('ml-auto size-6', !favorite && 'opacity-0 group-hover/item:opacity-100 group-data-selected/item:opacity-100')}
+        />
+      </CommandItem>
+    )
+  }
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button variant="outline" className="w-full justify-between font-normal">
-            <span className="truncate">
-              {current ? (
-                <>
-                  <span className="font-medium">{value}</span>
-                  {current['DESCRIPCIÓN'] && <span className="text-muted-foreground"> · {current['DESCRIPCIÓN']}</span>}
-                </>
-              ) : (
-                <span className="text-muted-foreground">Buscar referencia…</span>
+    <div className="relative">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button variant="outline" className="w-full justify-between pr-2 font-normal">
+              <span className="truncate">
+                {current ? (
+                  <>
+                    <span className="font-medium">{value}</span>
+                    {current['DESCRIPCIÓN'] && <span className="text-muted-foreground"> · {current['DESCRIPCIÓN']}</span>}
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">Buscar referencia…</span>
+                )}
+              </span>
+              {/* Hueco para la estrella, que va fuera del botón (no se puede anidar un botón en otro) */}
+              <span className="flex shrink-0 items-center gap-1">
+                <span className="size-7" />
+                <ChevronsUpDown className="opacity-50" />
+              </span>
+            </Button>
+          }
+        />
+        <PopoverContent className="w-(--anchor-width) min-w-80 p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Código o descripción…" />
+            <CommandList>
+              <CommandEmpty>Sin resultados.</CommandEmpty>
+              {quick.length > 0 && (
+                <CommandGroup heading="Favoritos y recientes">{quick.map((q) => item(q.sku, q.favorite))}</CommandGroup>
               )}
-            </span>
-            <ChevronsUpDown className="opacity-50" />
-          </Button>
-        }
-      />
-      <PopoverContent className="w-(--anchor-width) min-w-80 p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Código o descripción…" />
-          <CommandList>
-            <CommandEmpty>Sin resultados.</CommandEmpty>
-            <CommandGroup>
-              {products.map((p) => (
-                <CommandItem
-                  key={p['CÓDIGO']}
-                  value={`${p['CÓDIGO']} ${p['DESCRIPCIÓN'] ?? ''}`}
-                  onSelect={() => {
-                    onChange(p['CÓDIGO'])
-                    setOpen(false)
-                  }}
-                >
-                  <Check className={cn('size-4', p['CÓDIGO'] === value ? 'opacity-100' : 'opacity-0')} />
-                  <span className="font-medium">{p['CÓDIGO']}</span>
-                  <span className="truncate text-muted-foreground">{p['DESCRIPCIÓN']}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+              <CommandGroup heading={quick.length ? 'Todos' : undefined}>
+                {products.filter((p) => !quickSet.has(p['CÓDIGO'])).map((p) => item(p['CÓDIGO'], prefs.favorites.includes(p['CÓDIGO'])))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+      {current && <FavStar sku={value} on={isFav} className="absolute top-1/2 right-8 size-7 -translate-y-1/2" />}
+    </div>
+  )
+}
+
+/** Estrella para marcar un SKU como favorito (como la de la barra de direcciones de Chrome). */
+function FavStar({ sku, on, className }: { sku: string; on: boolean; className?: string }) {
+  return (
+    <Toggle
+      size="sm"
+      pressed={on}
+      onPressedChange={() => toggleFavorite(sku)}
+      // Dentro de la lista: que no elija el SKU al pulsar la estrella
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      aria-label={on ? `Quitar ${sku} de favoritos` : `Marcar ${sku} como favorito`}
+      title={on ? 'Quitar de favoritos' : 'Marcar como favorito'}
+      className={cn('min-w-0 p-0 hover:bg-transparent aria-pressed:bg-transparent data-[state=on]:bg-transparent', className)}
+    >
+      <Star className={cn('size-4', on ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground')} />
+    </Toggle>
   )
 }
 
