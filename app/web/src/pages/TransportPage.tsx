@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useMaster } from '@/lib/master'
 import { useTariffs } from '@/lib/tariffs'
 import { cn } from '@/lib/utils'
@@ -88,6 +89,19 @@ export function TransportPage() {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   }, [state])
+
+  // ?sku=… (desde el buscador Ctrl+K): elige ese producto y limpia la URL
+  const [params, setParams] = useSearchParams()
+  const skuParam = params.get('sku')
+  const location = useLocation()
+  const [seenNav, setSeenNav] = useState<string | null>(null)
+  if (skuParam && seenNav !== location.key) {
+    setSeenNav(location.key)
+    setState((s) => ({ ...s, mode: 'catalog', sku: skuParam }))
+  }
+  useEffect(() => {
+    if (skuParam) setParams({}, { replace: true })
+  }, [skuParam, setParams])
 
   const error = master.status === 'error' ? master.error : tariffs.status === 'error' ? tariffs.error : null
   const ready = master.status === 'ready' && tariffs.status === 'ready'
