@@ -52,16 +52,18 @@ export function AppSidebar() {
                     >
                       <span className="relative flex">
                         <tool.icon className="size-4" />
-                        {/* Punto "en uso": la plataforma tiene ficheros cargados (visible también con el menú plegado) */}
+                        {/* Con el menú plegado no hay sitio a la derecha: el punto va sobre el icono */}
                         {inUse.has(tool.path) && (
-                          <span
-                            className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-sidebar"
-                            aria-label="En uso"
-                          />
+                          <span className="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full bg-muted-foreground ring-2 ring-sidebar group-data-[collapsible=icon]:block" />
                         )}
                       </span>
                       <span>{tool.title}</span>
-                      {inUse.has(tool.path) && <span className="sr-only">(en uso)</span>}
+                      {/* Punto "en uso" (como el de "sin guardar" de un editor): la plataforma tiene ficheros cargados */}
+                      {inUse.has(tool.path) && (
+                        <span className="ml-auto size-2 shrink-0 rounded-full bg-muted-foreground" title="Ficheros cargados">
+                          <span className="sr-only">(en uso)</span>
+                        </span>
+                      )}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}
