@@ -14,12 +14,12 @@ export interface OutputFile {
 
 export function labelsFile(config: PlatformConfig, data: AoA, today: Date): OutputFile {
   const carrier = config.labels?.carrier ?? 'SEUR'
-  return { filename: `ETIQUETAS_${carrier}_${config.name}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
+  return { filename: `ETIQUETAS_${carrier}_${removeWhiteSpaces(config.name)}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
 }
 
 export function trackingFile(config: PlatformConfig, data: AoA, today: Date): OutputFile {
   const carrier = config.tracking?.carrier ?? 'SEUR'
-  return { filename: `NUMERODEGUIA_${carrier}_${config.name}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
+  return { filename: `NUMERODEGUIA_${carrier}_${removeWhiteSpaces(config.name)}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
 }
 
 export function ivaFile(config: PlatformConfig, result: AlbaranResult): OutputFile {

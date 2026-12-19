@@ -22,7 +22,9 @@ const TAB_FOR_GROUP: Record<FileGroup, string> = { orders: 'pedidos', tracking: 
 const GROUP_TAB_LABEL: Record<FileGroup, string> = { orders: 'Pedidos', tracking: 'Seguimiento', albaran: 'IVA/Albarán' }
 
 const title = (id: PlatformId) => getPlatform(id).title
-const list = (ids: PlatformId[]) => ids.map(title).join(', ')
+/** Los marketplaces Mirakl tienen el mismo export: si son varios, se dice "un marketplace Mirakl" en vez de la lista. */
+const list = (ids: PlatformId[]) =>
+  ids.length > 1 && ids.every((p) => getPlatform(p).group === 'mirakl') ? 'un marketplace Mirakl' : ids.map(title).join(', ')
 
 /** A dónde iría el fichero si no es de aquí; null si cuadra con la plataforma y el grupo (o no se reconoce). */
 function misplaced(
@@ -55,7 +57,7 @@ function misplaced(
   if (group === 'tracking') {
     return {
       message: `parece un export de pedidos de ${list(platforms)}, no un listado de seguimiento`,
-      target: { id: here ? id : platforms[0]!, group: 'orders' },
+      target: here || platforms.length === 1 ? { id: here ? id : platforms[0]!, group: 'orders' } : undefined,
     }
   }
   if (here) return null

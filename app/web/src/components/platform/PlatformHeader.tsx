@@ -1,4 +1,4 @@
-import { countryCode, getPlatform, type PlatformConfig } from '@jowy/shared'
+import { countryCode, GOLDEN_VERIFIED, getPlatform, type PlatformConfig } from '@jowy/shared'
 import { FileSpreadsheet, FolderOpen, TriangleAlert, X } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
 import { PageHeader } from '@/components/PageHeader'
@@ -109,6 +109,16 @@ export function PlatformHeader({
                 {countryCode(c)}
               </Badge>
             ))}
+            {!GOLDEN_VERIFIED.includes(config.id) && (
+              <Badge
+                variant="outline"
+                className="border-amber-500/50 text-amber-600 dark:text-amber-400"
+                title="Portada igual que en la app actual, pero sin comprobar todavía con exports reales. Revisa los ficheros antes de subirlos."
+              >
+                <TriangleAlert />
+                Sin probar con exports reales
+              </Badge>
+            )}
           </div>
         }
         meta={meta}
