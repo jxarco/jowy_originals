@@ -13,9 +13,11 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { TOOL_GROUPS } from '@/lib/tools'
+import { usePlatformsInUse } from '@/lib/workspace'
 
 export function AppSidebar() {
   const { pathname } = useLocation()
+  const inUse = new Set(usePlatformsInUse().map((id) => `/plataformas/${id}`))
 
   return (
     <Sidebar collapsible="icon">
@@ -48,8 +50,18 @@ export function AppSidebar() {
                       isActive={pathname === tool.path}
                       tooltip={tool.title}
                     >
-                      <tool.icon />
+                      <span className="relative flex">
+                        <tool.icon className="size-4" />
+                        {/* Punto "en uso": la plataforma tiene ficheros cargados (visible también con el menú plegado) */}
+                        {inUse.has(tool.path) && (
+                          <span
+                            className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-emerald-500 ring-2 ring-sidebar"
+                            aria-label="En uso"
+                          />
+                        )}
+                      </span>
                       <span>{tool.title}</span>
+                      {inUse.has(tool.path) && <span className="sr-only">(en uso)</span>}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ))}

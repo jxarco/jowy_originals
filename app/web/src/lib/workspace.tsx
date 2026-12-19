@@ -42,6 +42,8 @@ type Patch = Partial<PlatformState> | ((s: PlatformState) => Partial<PlatformSta
 
 interface Store {
   get: (id: string) => PlatformState
+  /** Ids de plataforma con algún fichero cargado. */
+  inUse: string[]
   update: (id: string, patch: Patch) => void
 }
 
@@ -59,7 +61,9 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  return <StoreContext.Provider value={{ get, update }}>{children}</StoreContext.Provider>
+  const inUse = Object.keys(states).filter((id) => Object.values(states[id]!.files).some((f) => f.length > 0))
+
+  return <StoreContext.Provider value={{ get, update, inUse }}>{children}</StoreContext.Provider>
 }
 
 export interface PlatformStore {
@@ -99,4 +103,10 @@ export function usePlatformState(id: string): PlatformStore {
 export function enabledRows(files: LoadedFile[]): Row[] | null {
   const enabled = files.filter((f) => f.enabled)
   return enabled.length ? enabled.flatMap((f) => f.rows) : null
+}
+
+/** Plataformas con ficheros cargados (para marcarlas como "en uso" en el menú). */
+export function usePlatformsInUse(): string[] {
+  const store = useContext(StoreContext)
+  return store?.inUse ?? []
 }
