@@ -1,5 +1,5 @@
 import type { Row } from '@jowy/shared'
-import { createContext, type ReactNode, useCallback, useContext, useState } from 'react'
+import { createContext, type ReactNode, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react'
 
 // Estado de cada plataforma (ficheros cargados, pestaña, nº de albarán...). Vive mientras la pestaña del navegador
 // esté abierta: al cambiar de herramienta y volver, todo sigue como estaba (igual que en la app actual).
@@ -42,6 +42,8 @@ type Patch = Partial<PlatformState> | ((s: PlatformState) => Partial<PlatformSta
 
 interface Store {
   get: (id: string) => PlatformState
+  /** Estado más reciente (para código que corre fuera del render, p. ej. al pulsar un aviso). */
+  peek: (id: string) => PlatformState
   /** Ids de plataforma con algún fichero cargado. */
   inUse: string[]
   update: (id: string, patch: Patch) => void
@@ -53,6 +55,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [states, setStates] = useState<Record<string, PlatformState>>({})
 
   const get = useCallback((id: string) => states[id] ?? initialState(), [states])
+  const latest = useRef(states)
+  useLayoutEffect(() => {
+    latest.current = states
+  }, [states])
+  const peek = useCallback((id: string) => latest.current[id] ?? initialState(), [])
   const update = useCallback((id: string, patch: Patch) => {
     setStates((all) => {
       const current = all[id] ?? initialState()
@@ -63,7 +70,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const inUse = Object.keys(states).filter((id) => Object.values(states[id]!.files).some((f) => f.length > 0))
 
-  return <StoreContext.Provider value={{ get, update, inUse }}>{children}</StoreContext.Provider>
+  return <StoreContext.Provider value={{ get, peek, update, inUse }}>{children}</StoreContext.Provider>
 }
 
 export interface PlatformStore {
@@ -73,6 +80,28 @@ export interface PlatformStore {
   addFiles: (group: FileGroup, files: { name: string; rows: Row[] }[]) => void
   toggleFile: (group: FileGroup, name: string) => void
   removeFile: (group: FileGroup, name: string) => void
+}
+
+/** Cambio de estado que añade ficheros a un grupo (si ya hay uno con el mismo nombre, lo sustituye). */
+export function withAddedFiles(group: FileGroup, added: { name: string; rows: Row[] }[]) {
+  return (s: PlatformState): Partial<PlatformState> => ({
+    files: {
+      ...s.files,
+      [group]: [
+        ...s.files[group].filter((f) => !added.some((a) => a.name === f.name)),
+        ...added.map((a) => ({ ...a, enabled: true })),
+      ],
+    },
+    // Si cambian los pedidos o los trackings, los trackings escritos a mano ya no valen
+    ...(group === 'albaran' ? {} : { trackingFixes: {} }),
+  })
+}
+
+/** Acceso al estado de todas las plataformas (para cargar ficheros en otra que no es la de la página). */
+export function useWorkspace() {
+  const store = useContext(StoreContext)
+  if (!store) throw new Error('useWorkspace fuera de WorkspaceProvider')
+  return { peek: store.peek, update: store.update }
 }
 
 export function usePlatformState(id: string): PlatformStore {
@@ -88,11 +117,7 @@ export function usePlatformState(id: string): PlatformStore {
   return {
     state: store.get(id),
     update,
-    addFiles: (group, added) =>
-      setGroup(group, (files) => [
-        ...files.filter((f) => !added.some((a) => a.name === f.name)),
-        ...added.map((a) => ({ ...a, enabled: true })),
-      ]),
+    addFiles: (group, added) => store.update(id, withAddedFiles(group, added)),
     toggleFile: (group, name) =>
       setGroup(group, (files) => files.map((f) => (f.name === name ? { ...f, enabled: !f.enabled } : f))),
     removeFile: (group, name) => setGroup(group, (files) => files.filter((f) => f.name !== name)),

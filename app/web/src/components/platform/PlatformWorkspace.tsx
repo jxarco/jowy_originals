@@ -20,8 +20,9 @@ import { FilePickerButton } from '@/components/FilePicker'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFileDrop } from '@/lib/drop'
-import { copyToClipboard, downloadFile, readXlsxFiles } from '@/lib/files'
-import { enabledRows, type FileGroup, fileSignature, usePlatformState } from '@/lib/workspace'
+import { copyToClipboard, downloadFile } from '@/lib/files'
+import { useFileLoader } from '@/lib/loader'
+import { enabledRows, type FileGroup, usePlatformState } from '@/lib/workspace'
 import { AlbaranTab } from './AlbaranTab'
 import { LabelsMissingDialog, type MissingFix } from './LabelsMissingDialog'
 import { PlatformHeader } from './PlatformHeader'
@@ -51,41 +52,9 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
     [prepared, config],
   )
 
-  const loadFiles = (group: FileGroup) => async (files: File[]) => {
-    try {
-      const read = await readXlsxFiles(files, group === 'tracking' ? { raw: config.read.raw } : config.read)
-      for (const f of read.filter((f) => f.rows.length === 0)) {
-        toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
-      }
-      // Duplicados: un fichero con las mismas filas que otro ya cargado (o que otro de esta tanda) no se añade.
-      // Mismo nombre con otro contenido: se sustituye, como hasta ahora, pero se avisa.
-      const current = state.files[group]
-      const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
-      const loaded: typeof read = []
-      for (const f of read.filter((f) => f.rows.length > 0)) {
-        const sig = fileSignature(f.rows)
-        const twin = seen.get(sig)
-        if (twin !== undefined) {
-          toast.warning(
-            twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`,
-          )
-          continue
-        }
-        if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
-        seen.set(sig, f.name)
-        loaded.push(f)
-      }
-      if (!loaded.length) return
-      store.addFiles(group, loaded)
-      if (group === 'orders') {
-        const warnings = prepareRows(loaded.flatMap((f) => f.rows), config, master, 'pedidos').warnings
-        warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
-      }
-      toast.success(`Cargado: ${loaded.map((f) => f.name).join(', ')}`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e))
-    }
-  }
+  // Carga común: detecta si el fichero es de otra plataforma, duplicados, avisos (lib/loader)
+  const load = useFileLoader()
+  const loadFiles = (group: FileGroup) => (files: File[]) => load(config.id, group, files)
 
   const target = DROP_TARGET[tab]
   useFileDrop(target ? { label: target.label, onFiles: loadFiles(target.group) } : null)
