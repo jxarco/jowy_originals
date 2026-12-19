@@ -11,7 +11,7 @@ export const webGuide: Guide = {
   paths: ['/web/seguimiento', '/web/pedidos'],
   chapters: [
     {
-      title: 'Seguimiento y facturas',
+      title: 'Gestión de pedidos',
       intro: [
         {
           type: 'p',
@@ -134,15 +134,15 @@ export const webGuide: Guide = {
       ],
     },
     {
-      title: 'Pedidos',
+      title: 'Pedidos pendientes',
       intro: [
         {
           type: 'p',
-          text: 'Pedidos saca los pedidos pendientes directamente de WooCommerce, y su función principal es facilitar el **registro de esos pedidos en el Excel interno de Control de Stock**, que es la referencia diaria del almacén. Cada fila se puede copiar y pegar en el Excel.',
+          text: 'Pedidos pendientes saca los pedidos sin enviar directamente de WooCommerce, y su función principal es facilitar el **registro de esos pedidos en el Excel interno de Control de Stock**, que es la referencia diaria del almacén. Cada fila se puede copiar y pegar en el Excel.',
         },
         {
           type: 'p',
-          text: 'Igual que **Seguimiento y facturas**, se conecta a WooCommerce con las claves de cada compañía (**Clave de cliente** y **Clave secreta**).',
+          text: 'Se usa menos: sirve para consultar algo concreto. Igual que **Gestión de pedidos**, se conecta a WooCommerce con las claves de cada compañía (**Clave de cliente** y **Clave secreta**).',
         },
       ],
     },

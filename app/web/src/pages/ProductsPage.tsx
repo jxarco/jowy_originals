@@ -1,5 +1,5 @@
 import { skuFamily, transportForItem } from '@jowy/shared'
-import { Package } from 'lucide-react'
+import { Boxes } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DataTable } from '@/components/data-table/data-table'
@@ -41,7 +41,7 @@ export function ProductsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Productos"
-        icon={Package}
+        icon={Boxes}
         meta={
           <p className="text-muted-foreground">
             Catálogo de data/products.xlsx{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.

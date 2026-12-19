@@ -14,7 +14,7 @@ import {
 import { Command } from '@/components/ui/command'
 import { loadMaster } from '@/lib/master'
 import { productPath, transportPath } from '@/lib/products'
-import { isPorted, TOOL_GROUPS } from '@/lib/tools'
+import { isPorted, TOOL_SECTIONS } from '@/lib/tools'
 import type { MasterData } from '@jowy/shared'
 
 // Buscador rápido (Ctrl+K / ⌘K): herramientas, plataformas y SKUs. Un SKU abre su ficha (Ctrl+Enter, la calculadora).
@@ -87,7 +87,7 @@ export function CommandPalette() {
           <CommandInput placeholder="Herramienta, plataforma o SKU…" value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>Sin resultados.</CommandEmpty>
-            {TOOL_GROUPS.map((g) => {
+            {TOOL_SECTIONS.map((g) => {
               const tools = g.tools.filter((t) => isPorted(t.path))
               if (!tools.length) return null
               return (

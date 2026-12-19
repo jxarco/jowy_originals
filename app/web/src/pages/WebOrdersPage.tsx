@@ -43,7 +43,7 @@ export function WebOrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Web (${WOO_STORES[store].name}): Pedidos`}
+        title={`Web (${WOO_STORES[store].name}): Pedidos pendientes`}
         icon={WooCommerceIcon}
         titleExtra={<ReadOnlyNote />}
         meta={

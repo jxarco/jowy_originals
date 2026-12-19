@@ -2,6 +2,7 @@ import { PLATFORM_CONFIGS, PLATFORMS } from '@jowy/shared'
 import type { ComponentType } from 'react'
 import {
   BookOpen,
+  Boxes,
   Calculator,
   Coffee,
   Earth,
@@ -25,7 +26,7 @@ import {
   WortenIcon,
 } from '@/components/icons/brand-icons'
 
-// Herramientas de la app (mismo menú que la versión actual). El menú lateral se genera a partir de aquí.
+// Herramientas de la app. El menú lateral, Inicio y el buscador se generan a partir de aquí.
 
 export interface Tool {
   path: string
@@ -38,6 +39,8 @@ export interface Tool {
 export interface ToolGroup {
   label: string
   tools: Tool[]
+  /** Desplegable al final del grupo (Mirakl dentro de Marketplaces). */
+  sub?: { label: string; icon: ComponentType<{ className?: string }>; tools: Tool[] }
 }
 
 // Iconos de marca de la app actual. Planeta Huerto, un planeta; Miravia no tenía y va con uno genérico
@@ -63,37 +66,55 @@ const platformTool = (p: (typeof PLATFORMS)[number]): Tool => ({
   icon: PLATFORM_ICONS[p.id] ?? (p.group === 'mirakl' ? Store : ShoppingBag),
 })
 
+const MARKETPLACE_ORDER = ['shein', 'tiktok', 'temu', 'miravia']
+const marketplaces = MARKETPLACE_ORDER.map((id) => PLATFORMS.find((p) => p.id === id)!).map(platformTool)
+
+// Menú ordenado por el trabajo de cada día: tiendas web y marketplaces arriba, herramientas sueltas, y el análisis
+// abajo. Mirakl va desplegable dentro de Marketplaces. La API de Decathlon (DecathlonMirakl) ya no tiene entrada
+// propia: cuando se porte, será una pestaña API dentro de Decathlon.
 export const TOOL_GROUPS: ToolGroup[] = [
+  {
+    label: 'Tiendas web',
+    tools: [
+      { path: '/web/seguimiento', title: 'Gestión de pedidos', description: 'Listado de envíos, mensajes de seguimiento, facturas y estados de WooCommerce.', icon: PackageSearch },
+      { path: '/web/pedidos', title: 'Pedidos pendientes', description: 'Consultar los pedidos pendientes de las tiendas web.', icon: WooCommerceIcon },
+    ],
+  },
+  {
+    label: 'Marketplaces',
+    tools: marketplaces,
+    sub: { label: 'Mirakl', icon: Store, tools: PLATFORMS.filter((p) => p.group === 'mirakl').map(platformTool) },
+  },
+  {
+    label: 'Herramientas',
+    tools: [
+      { path: '/productos', title: 'Productos', description: 'Catálogo con la ficha de cada producto: medidas, plataformas, transporte y ventas.', icon: Boxes },
+      { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
+      { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
+      { path: '/otros/mensajes-ac', title: 'Mensajes AC', description: 'Respuestas tipo de atención al cliente.', icon: MessageSquare },
+    ],
+  },
   {
     label: 'Análisis',
     tools: [
       { path: '/dashboard', title: 'Dashboard', description: 'Ventas de tiendas web y plataformas: cifras, evolución y productos.', icon: LayoutDashboard },
-      { path: '/productos', title: 'Productos', description: 'Catálogo con la ficha de cada producto: medidas, plataformas, transporte y ventas.', icon: Package },
-    ],
-  },
-  {
-    label: 'Web',
-    tools: [
-      { path: '/web/seguimiento', title: 'Seguimiento/Facturas', description: 'Listado de envíos, mensajes de seguimiento, facturas y estados de WooCommerce.', icon: PackageSearch },
-      { path: '/web/pedidos', title: 'Pedidos', description: 'Pedidos pendientes de las tiendas web.', icon: WooCommerceIcon },
-    ],
-  },
-  { label: 'Plataformas', tools: PLATFORMS.filter((p) => p.group === 'marketplace').map(platformTool) },
-  { label: 'Mirakl', tools: PLATFORMS.filter((p) => p.group === 'mirakl').map(platformTool) },
-  {
-    label: 'Otros',
-    tools: [
-      { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
-      { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
-      { path: '/otros/mensajes-ac', title: 'Mensajes AC', description: 'Respuestas tipo de atención al cliente.', icon: MessageSquare },
-      { path: '/otros/decathlon-api', title: 'DecathlonMirakl', description: 'Pedidos de Decathlon por la API de Mirakl.', icon: DecathlonIcon },
-      { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
-      { path: '/chill', title: 'Chill', description: 'Un respiro.', icon: Coffee },
     ],
   },
 ]
 
-export const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools)
+/** Pie de la barra lateral (junto a Ajustes). */
+export const FOOTER_TOOLS: Tool[] = [
+  { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
+  { path: '/chill', title: 'Chill', description: 'Un respiro.', icon: Coffee },
+]
+
+/** Grupos planos (el desplegable como grupo propio y el pie como "Más"), para Inicio y el buscador. */
+export const TOOL_SECTIONS: ToolGroup[] = [
+  ...TOOL_GROUPS.flatMap((g) => (g.sub ? [{ label: g.label, tools: g.tools }, { label: g.sub.label, tools: g.sub.tools }] : [g])),
+  { label: 'Más', tools: FOOTER_TOOLS },
+]
+
+export const ALL_TOOLS = TOOL_SECTIONS.flatMap((g) => g.tools)
 
 export function findTool(pathname: string): Tool | undefined {
   return ALL_TOOLS.find((t) => t.path === pathname)
