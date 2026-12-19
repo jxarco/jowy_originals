@@ -19,6 +19,7 @@ export function PlatformHeader({
   orderCount,
   center,
   actions,
+  addButton,
 }: {
   config: PlatformConfig
   store: PlatformStore
@@ -26,6 +27,8 @@ export function PlatformHeader({
   /** Pestañas y botones de la plataforma (ver PageHeader). */
   center?: ReactNode
   actions?: ReactNode
+  /** Botón pequeño de añadir ficheros, junto a la carpeta. */
+  addButton?: ReactNode
 }) {
   const platform = getPlatform(config.id)
   const panel = useSidePanel()
@@ -51,8 +54,7 @@ export function PlatformHeader({
     </div>
   )
 
-  const right =
-    groups.length > 0 ? (
+  const right = (
       <div className="flex items-center justify-end gap-3">
         <div className="space-y-0.5 text-right text-sm">
           {groups.map((g) => {
@@ -78,6 +80,9 @@ export function PlatformHeader({
             )
           })}
         </div>
+        <div className="flex gap-2">
+          {addButton}
+        {groups.length > 0 && (
         <Button
           variant={panel.open ? 'secondary' : 'outline'}
           size="icon"
@@ -88,8 +93,10 @@ export function PlatformHeader({
         >
           <FolderOpen />
         </Button>
+        )}
+        </div>
       </div>
-    ) : null
+  )
 
   return (
     <>

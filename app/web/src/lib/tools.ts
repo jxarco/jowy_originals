@@ -1,4 +1,4 @@
-import { PLATFORMS } from '@jowy/shared'
+import { PLATFORM_CONFIGS, PLATFORMS } from '@jowy/shared'
 import {
   BookOpen,
   Calculator,
@@ -63,4 +63,14 @@ export const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools)
 
 export function findTool(pathname: string): Tool | undefined {
   return ALL_TOOLS.find((t) => t.path === pathname)
+}
+
+/** Seguimiento probado con un listado real (golden). En el resto la pestaña sale desactivada hasta probarlo. */
+export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
+
+/** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
+export function isPorted(path: string): boolean {
+  if (path === '/' || path === '/ajustes') return true
+  const id = path.startsWith('/plataformas/') ? path.slice('/plataformas/'.length) : null
+  return !!id && id in PLATFORM_CONFIGS
 }

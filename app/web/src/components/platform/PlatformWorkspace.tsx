@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, downloadFile } from '@/lib/files'
 import { useFileLoader } from '@/lib/loader'
+import { TRACKING_VERIFIED } from '@/lib/tools'
 import { enabledRows, type FileGroup, usePlatformState } from '@/lib/workspace'
 import { AlbaranTab } from './AlbaranTab'
 import { LabelsMissingDialog, type MissingFix } from './LabelsMissingDialog'
@@ -95,7 +96,10 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const tabs = [
     { value: 'pedidos', label: 'Pedidos' },
     { value: 'stock', label: 'Listado Stock' },
-    ...(config.tracking ? [{ value: 'seguimiento', label: 'Seguimiento' }] : []),
+    // Seguimiento sin probar con un listado real: se ve, pero desactivado (lib/tools TRACKING_VERIFIED)
+    ...(config.tracking
+      ? [{ value: 'seguimiento', label: 'Seguimiento', disabled: !TRACKING_VERIFIED.includes(config.id) }]
+      : []),
     { value: 'albaran', label: 'IVA/Albarán' },
   ]
   const hasFiles = Object.values(state.files).some((f) => f.length > 0)
@@ -107,10 +111,16 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
           config={config}
           store={store}
           orderCount={prepared?.rows.length ?? null}
+        addButton={target && <FilePickerButton iconOnly label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
           center={
             <TabsList>
               {tabs.map((t) => (
-                <TabsTrigger key={t.value} value={t.value}>
+                <TabsTrigger
+                  key={t.value}
+                  value={t.value}
+                  disabled={"disabled" in t && t.disabled}
+                  title={"disabled" in t && t.disabled ? "Pendiente de probar con un listado real" : undefined}
+                >
                   {t.label}
                 </TabsTrigger>
               ))}
@@ -123,12 +133,11 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
                   <Trash2 /> Limpiar todo
                 </Button>
               )}
-              {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
               {/* Separa los ficheros de las acciones de la pestaña */}
               {(tab === 'stock' || (config.labels && tab === 'pedidos')) && (
                 // Separador y botones de la pestaña van juntos: si no caben, bajan de línea a la vez
                 <div className="flex items-center gap-2">
-                  <span aria-hidden className="mx-1 h-5 w-px bg-muted-foreground/40" />
+                  {hasFiles && <span aria-hidden className="mx-1 h-5 w-px bg-muted-foreground/40" />}
                   {tab === 'stock' && (
                     <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
                       <ClipboardCopy /> Copiar listado stock

@@ -1,3 +1,4 @@
+import { isPorted } from '@/lib/tools'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import {
@@ -49,6 +50,10 @@ export function AppSidebar() {
                       render={<NavLink to={tool.path} />}
                       isActive={pathname === tool.path}
                       tooltip={tool.title}
+                      // Sin portar todavía: se ve, pero no se puede abrir
+                      aria-disabled={!isPorted(tool.path) || undefined}
+                      tabIndex={isPorted(tool.path) ? undefined : -1}
+                      className={isPorted(tool.path) ? undefined : "pointer-events-none opacity-40"}
                     >
                       <span className="relative flex">
                         <tool.icon className="size-4" />
