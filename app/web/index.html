@@ -10,6 +10,8 @@
         var t = localStorage.getItem('jowy.theme')
         var dark = t && t !== 'system' ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
         if (dark) document.documentElement.classList.add('dark')
+        var a = localStorage.getItem('jowy.accent')
+        if (a) document.documentElement.dataset.accent = a
       })()
     </script>
   </head>

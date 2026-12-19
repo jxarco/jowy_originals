@@ -177,3 +177,115 @@
 [data-sonner-toast]:has([data-button]) [data-button]:first-of-type {
   margin-left: auto !important;
 }
+
+/* Color del tema (Ajustes): mismo listado que la app actual. Sin data-accent = neutro (el de shadcn). */
+:root[data-accent="amber"] {
+  --primary: var(--color-amber-600);
+  --primary-foreground: oklch(0.205 0 0);
+  --ring: var(--color-amber-500);
+  --sidebar-primary: var(--color-amber-600);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+}
+:root.dark[data-accent="amber"] {
+  --primary: var(--color-amber-500);
+  --sidebar-primary: var(--color-amber-500);
+}
+:root[data-accent="blue"] {
+  --primary: var(--color-blue-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-blue-500);
+  --sidebar-primary: var(--color-blue-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="blue"] {
+  --primary: var(--color-blue-500);
+  --sidebar-primary: var(--color-blue-500);
+}
+:root[data-accent="green"] {
+  --primary: var(--color-green-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-green-500);
+  --sidebar-primary: var(--color-green-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="green"] {
+  --primary: var(--color-green-500);
+  --sidebar-primary: var(--color-green-500);
+}
+:root[data-accent="orange"] {
+  --primary: var(--color-orange-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-orange-500);
+  --sidebar-primary: var(--color-orange-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="orange"] {
+  --primary: var(--color-orange-500);
+  --sidebar-primary: var(--color-orange-500);
+}
+:root[data-accent="purple"] {
+  --primary: var(--color-purple-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-purple-500);
+  --sidebar-primary: var(--color-purple-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="purple"] {
+  --primary: var(--color-purple-500);
+  --sidebar-primary: var(--color-purple-500);
+}
+:root[data-accent="red"] {
+  --primary: var(--color-red-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-red-500);
+  --sidebar-primary: var(--color-red-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="red"] {
+  --primary: var(--color-red-500);
+  --sidebar-primary: var(--color-red-500);
+}
+:root[data-accent="rose"] {
+  --primary: var(--color-rose-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-rose-500);
+  --sidebar-primary: var(--color-rose-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="rose"] {
+  --primary: var(--color-rose-500);
+  --sidebar-primary: var(--color-rose-500);
+}
+:root[data-accent="teal"] {
+  --primary: var(--color-teal-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-teal-500);
+  --sidebar-primary: var(--color-teal-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="teal"] {
+  --primary: var(--color-teal-500);
+  --sidebar-primary: var(--color-teal-500);
+}
+:root[data-accent="violet"] {
+  --primary: var(--color-violet-600);
+  --primary-foreground: oklch(0.985 0 0);
+  --ring: var(--color-violet-500);
+  --sidebar-primary: var(--color-violet-600);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+}
+:root.dark[data-accent="violet"] {
+  --primary: var(--color-violet-500);
+  --sidebar-primary: var(--color-violet-500);
+}
+:root[data-accent="yellow"] {
+  --primary: var(--color-yellow-600);
+  --primary-foreground: oklch(0.205 0 0);
+  --ring: var(--color-yellow-500);
+  --sidebar-primary: var(--color-yellow-600);
+  --sidebar-primary-foreground: oklch(0.205 0 0);
+}
+:root.dark[data-accent="yellow"] {
+  --primary: var(--color-yellow-500);
+  --sidebar-primary: var(--color-yellow-500);
+}

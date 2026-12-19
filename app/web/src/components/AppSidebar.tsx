@@ -54,13 +54,13 @@ export function AppSidebar() {
                         <tool.icon className="size-4" />
                         {/* Con el menú plegado no hay sitio a la derecha: el punto va sobre el icono */}
                         {inUse.has(tool.path) && (
-                          <span className="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full bg-muted-foreground ring-2 ring-sidebar group-data-[collapsible=icon]:block" />
+                          <span className="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full bg-primary ring-2 ring-sidebar group-data-[collapsible=icon]:block" />
                         )}
                       </span>
                       <span>{tool.title}</span>
                       {/* Punto "en uso" (como el de "sin guardar" de un editor): la plataforma tiene ficheros cargados */}
                       {inUse.has(tool.path) && (
-                        <span className="ml-auto size-2 shrink-0 rounded-full bg-muted-foreground" title="Ficheros cargados">
+                        <span className="ml-auto size-2 shrink-0 rounded-full bg-primary" title="Ficheros cargados">
                           <span className="sr-only">(en uso)</span>
                         </span>
                       )}
