@@ -56,11 +56,3 @@ export function helpLinkForPath(pathname: string): { guide: Guide; to: string } 
 /** Enlace a un capítulo (el primero, sin ancla). */
 export const chapterLink = (g: Guide, chapter: number) => `${guidePath(g)}${chapter > 0 ? `#${chapterAnchor(chapter)}` : ''}`
 
-/** Id antiguo de guía que ahora es un capítulo de otra (/manual/shein → Shein, TikTok y Temu, capítulo Shein). */
-export function guideAlias(id: string): string | undefined {
-  for (const g of GUIDES) {
-    const chapter = g.aliases?.[id]
-    if (chapter !== undefined) return chapterLink(g, chapter)
-  }
-  return undefined
-}

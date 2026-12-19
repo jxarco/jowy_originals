@@ -6,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Button } from '@/components/ui/button'
 import { SidePanelContent } from '@/lib/side-panel'
 import { cn } from '@/lib/utils'
-import { type Block, chapterAnchor, chapterLink, findGuide, GUIDE_GROUPS, type Guide, guideAlias, MANUAL_STOPS } from '@/manual'
+import { type Block, chapterAnchor, chapterLink, findGuide, GUIDE_GROUPS, type Guide, MANUAL_STOPS } from '@/manual'
 
 // Manual de uso: una página por guía (/manual/:guia, capítulos con ancla #capitulo-N). El texto está en src/manual/guides.
 // Índice en el panel derecho (ancho fijo, abierto/cerrado propio y recordado) y Anterior / Siguiente arriba, de capítulo
@@ -93,7 +93,7 @@ function Blocks({ blocks }: { blocks: Block[] }): ReactNode {
 export function ManualPage() {
   const { guide: id } = useParams()
   const guide = findGuide(id ?? 'general')
-  if (!guide) return <Navigate to={guideAlias(id ?? '') ?? '/manual'} replace />
+  if (!guide) return <Navigate to="/manual" replace />
   return <GuideView guide={guide} />
 }
 

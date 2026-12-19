@@ -1,15 +1,13 @@
 import { Copy, Pencil, Plus } from 'lucide-react'
 import type { Guide } from '../types'
 
-// Respuestas rápidas (antes Mensajes AC): no tenía guía en la app actual.
+// Respuestas rápidas: no tenía guía en la app actual (allí, Mensajes AC).
 
 export const messagesGuide: Guide = {
   id: 'respuestas',
   label: 'Respuestas rápidas',
   title: 'Mensajes de atención al cliente',
   paths: ['/otros/respuestas'],
-  // Enlace de antes
-  aliases: { mensajes: 0 },
   chapters: [
     {
       title: 'Buscar y copiar una respuesta',

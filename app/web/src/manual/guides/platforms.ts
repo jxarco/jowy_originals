@@ -174,8 +174,6 @@ export const exportPlatformsGuide: Guide = {
   paths: EXPORT_PLATFORMS.map((id) => `/plataformas/${id}`),
   // El "?" de cada plataforma abre su capítulo
   pathChapters: Object.fromEntries(EXPORT_PLATFORMS.map((id, i) => [`/plataformas/${id}`, i + 1])),
-  // Enlaces de antes (/manual/shein...): van al capítulo de la plataforma
-  aliases: Object.fromEntries(EXPORT_PLATFORMS.map((id, i) => [id, i + 1])),
   chapters: [commonChapter(), ...EXPORT_PLATFORMS.map(platformChapter)],
 }
 

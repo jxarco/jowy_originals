@@ -133,7 +133,7 @@ El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola 
 | Marketplaces › Mirakl | Decathlon, Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten, MediaMarkt | `/plataformas/:id` | `PlatformPage` |
 | Herramientas | Productos (catálogo) | `/productos`, `/productos/:sku` | `ProductsPage`, `ProductPage` |
 | | Transporte | `/otros/transporte` | `TransportPage` |
-| | Respuestas rápidas (antes Mensajes AC) | `/otros/respuestas` (`/otros/mensajes-ac` redirige) | `AcMessagesPage` |
+| | Respuestas rápidas | `/otros/respuestas` | `AcMessagesPage` |
 | | Packer SEUR | `/otros/packer-seur` | sin portar (`ToolPage`) |
 | Análisis | Dashboard | `/dashboard` | `DashboardPage` (se carga aparte) |
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
@@ -516,7 +516,7 @@ La paridad con la app actual se comprueba con `shared/src/golden/calculator.fixt
 
 ### 11.1 Respuestas rápidas
 
-Antes "Mensajes AC". Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; `/otros/mensajes-ac` redirige). Respuestas tipo de atención al cliente: la hoja MENSAJES de `products.xlsx`.
+Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes AC). Respuestas tipo de atención al cliente: la hoja MENSAJES de `products.xlsx`.
 
 - **Lista**, a la izquierda: buscador por título y texto (sin acentos) y filtro por tipo con su número. Cada mensaje enseña las dos primeras líneas.
 - **Mensaje elegido**, a la derecha: el texto entero tal cual se pegará (saltos de línea y emojis), la imagen si tiene, y los botones **Copiar** y **Editar**.
@@ -565,7 +565,7 @@ Una guía con `draft: true` sale como "En construcción".
 - **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. El botón dice en una línea el capítulo al que va; la guía, si cambia, sale al pasar el ratón. Así se puede recorrer el manual con el índice cerrado.
 - Un capítulo que se llama igual que su guía no repite el título.
 
-Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía; con `pathChapters`, el capítulo de esa herramienta. `aliases` lleva ids antiguos (`/manual/shein`) al capítulo que los sustituye. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía "Shein, TikTok y Temu" (`exportPlatformsGuide`, `/manual/plataformas`) tiene un capítulo con lo común y uno por plataforma con lo suyo (web, transportista, nombres de fichero), sacado de la configuración.
+Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía; con `pathChapters`, el capítulo de esa herramienta. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía "Shein, TikTok y Temu" (`exportPlatformsGuide`, `/manual/plataformas`) tiene un capítulo con lo común y uno por plataforma con lo suyo (web, transportista, nombres de fichero), sacado de la configuración.
 
 ---
 
