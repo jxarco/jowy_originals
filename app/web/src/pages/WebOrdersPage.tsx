@@ -59,7 +59,7 @@ export function WebOrdersPage() {
             <TabsList>
               {WOO_STORE_IDS.map((id) => (
                 <TabsTrigger key={id} value={id}>
-                  <StoreLogo store={id} className="h-5" />
+                  <StoreLogo store={id} />
                   <span className="sr-only">{WOO_STORES[id].name}</span>
                 </TabsTrigger>
               ))}

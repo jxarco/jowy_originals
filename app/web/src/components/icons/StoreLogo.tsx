@@ -1,25 +1,27 @@
 import type { WooStoreId } from '@jowy/shared'
-import bathbyDark from '../../../../../data/bathby_dark.png?url'
-import bathbyLight from '../../../../../data/bathby_light.png?url'
-import hxgDark from '../../../../../data/hxg_dark.png?url'
-import hxgLight from '../../../../../data/hxg_light.png?url'
-import jowyDark from '../../../../../data/jowy_dark.png?url'
-import jowyLight from '../../../../../data/jowy_light.png?url'
+import bathbyDark from '@/assets/logos/bathby_dark.png'
+import bathbyLight from '@/assets/logos/bathby_light.png'
+import hxgDark from '@/assets/logos/hxg_dark.png'
+import hxgLight from '@/assets/logos/hxg_light.png'
+import jowyDark from '@/assets/logos/jowy_dark.png'
+import jowyLight from '@/assets/logos/jowy_light.png'
 import { cn } from '@/lib/utils'
 
-// Logos de las tiendas (los de data/ que usa la app actual), con versión para tema claro y oscuro.
-const LOGOS: Record<WooStoreId, { light: string; dark: string }> = {
-  jowy: { light: jowyLight, dark: jowyDark },
-  hxg: { light: hxgLight, dark: hxgDark },
-  bathby: { light: bathbyLight, dark: bathbyDark },
+// Logos de las tiendas en horizontal, para tema claro y oscuro. Salen de los de data/ (los de la app actual):
+// recortados al contenido y, en Jowy, sin el círculo, solo las letras. La altura se ajusta por marca para que las
+// letras se vean del mismo tamaño (la X de HxG sobresale de las letras).
+const LOGOS: Record<WooStoreId, { light: string; dark: string; size: string }> = {
+  jowy: { light: jowyLight, dark: jowyDark, size: 'h-5' },
+  hxg: { light: hxgLight, dark: hxgDark, size: 'h-5' },
+  bathby: { light: bathbyLight, dark: bathbyDark, size: 'h-4' },
 }
 
 export function StoreLogo({ store, className }: { store: WooStoreId; className?: string }) {
   const l = LOGOS[store]
   return (
     <>
-      <img src={l.light} alt="" aria-hidden="true" className={cn('h-4 w-auto object-contain dark:hidden', className)} />
-      <img src={l.dark} alt="" aria-hidden="true" className={cn('hidden h-4 w-auto object-contain dark:block', className)} />
+      <img src={l.light} alt="" aria-hidden="true" className={cn('w-auto object-contain dark:hidden', l.size, className)} />
+      <img src={l.dark} alt="" aria-hidden="true" className={cn('hidden w-auto object-contain dark:block', l.size, className)} />
     </>
   )
 }

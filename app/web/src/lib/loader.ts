@@ -4,6 +4,7 @@ import {
   detectFile,
   getPlatform,
   PLATFORM_CONFIGS,
+  type PlatformConfig,
   type PlatformId,
   prepareRows,
 } from '@jowy/shared'
@@ -16,7 +17,8 @@ import { type FileGroup, fileSignature, useWorkspace, withAddedFiles } from '@/l
 
 // Carga de ficheros en una plataforma, desde cualquier sitio. Antes de cargar mira de qué es cada fichero
 // (shared/detect): si parece de otra plataforma o de otro tipo, no lo carga y avisa con dos salidas:
-// llevarlo a donde toca o cargarlo aquí igualmente. Si es de esta plataforma pero de otra pestaña, se carga en esa pestaña. Lo que no se reconoce se carga como siempre.
+// llevarlo a donde toca o cargarlo aquí igualmente. Si es de esta plataforma pero de otra pestaña, se carga en esa
+// pestaña (y se cambia a ella si todo lo soltado es de ese tipo). Lo que no se reconoce se carga como siempre.
 // Es la base de una futura zona de carga única que reparta cada fichero a su plataforma.
 
 const TAB_FOR_GROUP: Record<FileGroup, string> = { orders: 'pedidos', tracking: 'seguimiento', albaran: 'albaran' }
@@ -79,29 +81,27 @@ export function useFileLoader() {
       return
     }
     try {
-      // 1. Ficheros que no son de aquí: se apartan y se avisa
-      const accepted: File[] = []
+      // 1. Cada fichero, a su tipo. Si es de esta plataforma pero de otra pestaña (p. ej. un listado de seguimiento
+      // soltado en Pedidos), se carga en esa pestaña. Los de otra plataforma se apartan y se avisa.
+      const byGroup = new Map<FileGroup, File[]>()
+      const add = (g: FileGroup, f: File) => byGroup.set(g, [...(byGroup.get(g) ?? []), f])
       for (const file of files) {
         const where = checkPlatform ? misplaced(detectFile(await file.arrayBuffer()), id, group) : null
         if (!where) {
-          accepted.push(file)
+          add(group, file)
           continue
         }
         const target = where.target
-        // Misma plataforma, otra pestaña (p. ej. un listado de seguimiento soltado en Pedidos): está claro a dónde va,
-        // así que se carga allí y se cambia de pestaña. Si esa pestaña está desactivada, solo se avisa.
         if (target && target.id === id) {
-          const tabOff = target.group === 'tracking' && (!config.tracking || !TRACKING_VERIFIED.includes(id))
-          if (tabOff) {
+          // Si esa pestaña está desactivada, solo se avisa
+          if (target.group === 'tracking' && (!config.tracking || !TRACKING_VERIFIED.includes(id))) {
             toast.warning(`Este fichero ${where.message}, pero el Seguimiento de ${title(id)} todavía no está disponible aquí.`, {
               description: file.name,
               cancel: { label: 'Cargar aquí', onClick: () => void load(id, group, [file], false) },
             })
             continue
           }
-          toast.info(`Este fichero ${where.message}: se carga en ${GROUP_TAB_LABEL[target.group]}.`, { description: file.name })
-          update(id, { tab: TAB_FOR_GROUP[target.group] })
-          void load(id, target.group, [file])
+          add(target.group, file)
           continue
         }
         toast.warning(`Este fichero ${where.message}.`, {
@@ -118,44 +118,51 @@ export function useFileLoader() {
           cancel: { label: 'Cargar aquí', onClick: () => void load(id, group, [file], false) },
         })
       }
-      if (!accepted.length) return
+      if (!byGroup.size) return
 
-      // 2. Leer con las opciones de la plataforma
-      const read = await readXlsxFiles(accepted, group === 'tracking' ? { raw: config.read.raw } : config.read)
-      for (const f of read.filter((f) => f.rows.length === 0)) {
-        toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
-      }
+      // 2. Si todo es de un solo tipo y no es el de esta pestaña, se cambia a su pestaña para verlo.
+      // Con varios tipos a la vez (pedidos y seguimiento de golpe) se queda donde está.
+      const groups = [...byGroup.keys()]
+      if (groups.length === 1 && groups[0] !== group) update(id, { tab: TAB_FOR_GROUP[groups[0]!] })
 
-      // 3. Duplicados: un fichero con las mismas filas que otro ya cargado (o que otro de esta tanda) no se añade.
-      // Mismo nombre con otro contenido: se sustituye, como hasta ahora, pero se avisa.
-      const current = peek(id).files[group]
-      const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
-      const loaded: typeof read = []
-      for (const f of read.filter((f) => f.rows.length > 0)) {
-        const sig = fileSignature(f.rows)
-        const twin = seen.get(sig)
-        if (twin !== undefined) {
-          toast.warning(
-            twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`,
-          )
-          continue
-        }
-        if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
-        seen.set(sig, f.name)
-        loaded.push(f)
-      }
-      if (!loaded.length) return
-
-      update(id, withAddedFiles(group, loaded))
-      if (group === 'orders') {
-        const master = await loadMaster()
-        const warnings = prepareRows(loaded.flatMap((f) => f.rows), config, master, 'pedidos').warnings
-        warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
-      }
-      toast.success(`Cargado en ${title(id)}: ${loaded.map((f) => f.name).join(', ')}`)
+      for (const [g, groupFiles] of byGroup) await addFiles(id, config, g, groupFiles)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e))
     }
+  }
+
+  /** Lee los ficheros de un tipo, descarta duplicados y los añade a la plataforma. */
+  const addFiles = async (id: PlatformId, config: PlatformConfig, group: FileGroup, files: File[]) => {
+    const read = await readXlsxFiles(files, group === 'tracking' ? { raw: config.read.raw } : config.read)
+    for (const f of read.filter((f) => f.rows.length === 0)) {
+      toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
+    }
+
+    // Duplicados: un fichero con las mismas filas que otro ya cargado (o que otro de esta tanda) no se añade.
+    // Mismo nombre con otro contenido: se sustituye, como hasta ahora, pero se avisa.
+    const current = peek(id).files[group]
+    const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
+    const loaded: typeof read = []
+    for (const f of read.filter((f) => f.rows.length > 0)) {
+      const sig = fileSignature(f.rows)
+      const twin = seen.get(sig)
+      if (twin !== undefined) {
+        toast.warning(twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`)
+        continue
+      }
+      if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
+      seen.set(sig, f.name)
+      loaded.push(f)
+    }
+    if (!loaded.length) return
+
+    update(id, withAddedFiles(group, loaded))
+    if (group === 'orders') {
+      const master = await loadMaster()
+      const warnings = prepareRows(loaded.flatMap((f) => f.rows), config, master, 'pedidos').warnings
+      warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
+    }
+    toast.success(`Cargado en ${title(id)} · ${GROUP_TAB_LABEL[group]}: ${loaded.map((f) => f.name).join(', ')}`)
   }
 
   return load

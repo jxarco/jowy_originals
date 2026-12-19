@@ -4,6 +4,7 @@ import {
   BookOpen,
   Calculator,
   Coffee,
+  Earth,
   MessageSquare,
   Package,
   PackageSearch,
@@ -38,7 +39,7 @@ export interface ToolGroup {
   tools: Tool[]
 }
 
-// Iconos de marca de la app actual; Miravia y Planeta Huerto no tenían y van con uno genérico
+// Iconos de marca de la app actual. Planeta Huerto, un planeta; Miravia no tenía y va con uno genérico
 const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   'shein': SheinIcon,
   'tiktok': TikTokIcon,
@@ -49,6 +50,7 @@ const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
   'sprinter': SprinterIcon,
   'worten': WortenIcon,
   'mediamarkt': MediaMarktIcon,
+  'planeta-huerto': Earth,
 }
 
 const platformTool = (p: (typeof PLATFORMS)[number]): Tool => ({

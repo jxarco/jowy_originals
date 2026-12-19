@@ -370,15 +370,16 @@ function SkuPicker({ master, value, onChange }: { master: MasterData; value: str
           onChange(code)
           setOpen(false)
         }}
-        className="group/item"
+        // Sin el check final de CommandItem (ya lleva el suyo delante): así la estrella queda al final
+        className="group/item [&>svg:last-child]:hidden"
       >
         <Check className={cn('size-4', code === value ? 'opacity-100' : 'opacity-0')} />
         <span className="font-medium whitespace-nowrap">{code}</span>
-        <span className="truncate text-muted-foreground">{p?.['DESCRIPCIÓN']}</span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">{p?.['DESCRIPCIÓN']}</span>
         <FavStar
           sku={code}
           on={favorite}
-          className={cn('ml-auto size-6', !favorite && 'opacity-0 group-hover/item:opacity-100 group-data-selected/item:opacity-100')}
+          className={cn('size-6 shrink-0', !favorite && 'opacity-0 group-hover/item:opacity-100 group-data-selected/item:opacity-100')}
         />
       </CommandItem>
     )

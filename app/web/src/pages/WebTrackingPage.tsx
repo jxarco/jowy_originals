@@ -103,7 +103,7 @@ export function WebTrackingPage() {
                   <TabsTrigger key={t.id} value={t.id}>
                     {t.id !== 'otros' ? (
                       <>
-                        <StoreLogo store={t.id} className="h-5" />
+                        <StoreLogo store={t.id} />
                         <span className="sr-only">{t.name}</span>
                       </>
                     ) : (

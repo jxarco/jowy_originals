@@ -87,6 +87,14 @@ export function AppSidebar() {
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        {/* Con el menú plegado no cabe: se oculta */}
+        <p className="px-2 pb-1 text-[11px] leading-tight text-muted-foreground group-data-[collapsible=icon]:hidden">
+          {new Date().getFullYear()}.{' '}
+          <a href="https://github.com/jxarco" target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
+            @jxarco
+          </a>{' '}
+          x INOUT ORIENT ATTRACTION SL.
+        </p>
       </SidebarFooter>
     </Sidebar>
   )
