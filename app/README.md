@@ -1,23 +1,578 @@
-# Jowy Originals: versión nueva (en desarrollo)
+# Jowy Originals: herramientas internas (versión nueva)
 
-Reescritura de la app de la raíz del repo en TypeScript + React + shadcn/ui. La app actual sigue funcionando sin cambios hasta que esta esté validada. El plan está en `../docs/FEATURES.md`.
+Herramientas de trabajo diario de INOUT ORIENT ATTRACTION SL (marcas **Jowy**, **HxG/HomeXGym** y **Bathby**): pedidos de las tiendas web y de los marketplaces, listados de stock, etiquetas de transporte, seguimiento, IVA y albaranes para contabilidad, calculadora de transporte, catálogo de productos, estadísticas y manual de uso.
 
-## Estructura
+Es la reescritura en **TypeScript + React + shadcn/ui** de la app que está en la raíz del repo. Las dos conviven: la app de la raíz sigue en producción y esta se valida herramienta a herramienta antes de sustituirla. Las dos leen los mismos ficheros de datos (`data/` en la raíz).
 
-- `shared/`: lógica pura, sin interfaz: parseo, normalización, reglas y cálculos. Con tests (vitest).
-- `web/`: interfaz (Vite + React + shadcn/ui + Tailwind 4 + react-router).
+Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte y cómo se despliega.
 
-## Comandos (desde `app/`)
+---
+
+## Índice
+
+1. [Puesta en marcha](#1-puesta-en-marcha)
+2. [Estructura](#2-estructura)
+3. [Arquitectura](#3-arquitectura)
+4. [Herramientas y rutas](#4-herramientas-y-rutas)
+5. [Marketplaces (plataformas con export)](#5-marketplaces-plataformas-con-export)
+6. [Carga de ficheros](#6-carga-de-ficheros)
+7. [Tiendas web (WooCommerce)](#7-tiendas-web-woocommerce)
+8. [Datos maestros](#8-datos-maestros)
+9. [Perfil de empresa](#9-perfil-de-empresa)
+10. [Catálogo y ficha de producto](#10-catálogo-y-ficha-de-producto)
+11. [Calculadora de transporte](#11-calculadora-de-transporte)
+12. [Dashboard](#12-dashboard)
+13. [Manual](#13-manual)
+14. [Interfaz](#14-interfaz)
+15. [Almacenamiento en el navegador](#15-almacenamiento-en-el-navegador)
+16. [Tests](#16-tests)
+17. [Despliegue y backend](#17-despliegue-y-backend)
+18. [Seguridad y datos personales](#18-seguridad-y-datos-personales)
+19. [Convenciones](#19-convenciones)
+
+---
+
+## 1. Puesta en marcha
+
+Requisitos: Node 22 (probado con 22.15) y npm.
+
+Todo se lanza desde `app/`:
 
 ```sh
 npm install
-npm run dev        # http://localhost:5174
-npm test           # tests de shared
-npm run typecheck
-npm run lint
-npm run build      # genera web/dist
+npm run dev        # servidor de desarrollo en http://localhost:5174
+npm test           # tests de shared (vitest)
+npm run typecheck  # TypeScript en shared y web
+npm run lint       # oxlint en web
+npm run build      # build de producción en web/dist
 ```
 
-## Despliegue
+Antes de dar por bueno un cambio se pasan los cuatro: `test`, `typecheck`, `lint` y `build`.
 
-Pendiente: Cloudflare Pages con el directorio raíz `app/web` (el build se lanza con `npm run build`), en el dominio de la empresa.
+El puerto es fijo (5174, `strictPort`) para no chocar con otros proyectos en 5173. Vite tiene permiso para leer la raíz del repo (`server.fs.allow`) porque los datos maestros están en `../data/`.
+
+### Variables de entorno
+
+Solo en desarrollo, en `web/.env.development.local` (ignorado por git y **nunca** incluido en el build):
+
+| Variable | Para qué |
+|---|---|
+| `VITE_WOO_JOWY_CK`, `VITE_WOO_JOWY_CS` | Claves de la API de WooCommerce de Jowy (cliente y secreta). |
+| `VITE_WOO_HXG_CK`, `VITE_WOO_HXG_CS` | Las de HxG. |
+| `VITE_WOO_BATHBY_CK`, `VITE_WOO_BATHBY_CS` | Las de Bathby. |
+
+Si están, las tiendas web se conectan solas al abrirlas. Si no, la app pide las claves en un formulario. Los tipos están en `web/src/vite-env.d.ts`.
+
+---
+
+## 2. Estructura
+
+```
+app/
+├── shared/                 Lógica pura, sin interfaz. Con tests.
+│   └── src/
+│       ├── platforms.ts        Lista de plataformas (ids, transportista, países)
+│       ├── platforms/          Configuración de cada marketplace (Shein, TikTok, Temu, Miravia, Mirakl)
+│       ├── engine/             Motor común de las plataformas (preparar, tablas, stock, etiquetas, seguimiento, albarán, ficheros)
+│       ├── detect.ts           Qué plataforma y qué tipo de fichero es un xlsx (por cabeceras)
+│       ├── master.ts           Lectura de products.xlsx (productos, mapa de SKUs, mensajes) y mapeo de SKUs
+│       ├── data/               Datos maestros como dataset versionado (formato, comprobación, diff, borrador, escritura de xlsx)
+│       ├── calculator.ts       Calculadora de transporte (tarifas, zonas por CP, bultos)
+│       ├── transport.ts        Qué transportista lleva cada SKU (reglas de CBL)
+│       ├── accounting/codes.ts Códigos de cliente y agente, % de transporte (contabilidad)
+│       ├── clientCodes.ts      Código de cliente por plataforma, país y año
+│       ├── countries.ts        Países y sus alias en los exports
+│       ├── normalize.ts        Normalización de CP, nombres y direcciones
+│       ├── woo/                Cliente de WooCommerce (solo lectura), pedidos, listado de envíos, mensajes de seguimiento
+│       ├── stats/              Agregaciones del Dashboard
+│       ├── xlsx.ts             Lectura y escritura de xlsx (SheetJS)
+│       ├── util/               Fechas y formato
+│       └── golden/             Tests golden contra exports reales
+└── web/                    Interfaz: Vite + React 19 + shadcn/ui (base-nova) + Tailwind 4 + react-router 7
+    └── src/
+        ├── App.tsx             Rutas
+        ├── pages/              Una página por pantalla
+        ├── components/         Piezas de la interfaz (ui/ = shadcn)
+        ├── lib/                Estado, fuentes de datos y utilidades de la interfaz
+        └── manual/             Texto del manual (como datos)
+```
+
+Fuera de `app/`, en la raíz del repo:
+
+- `data/`: datos maestros compartidos con la app actual (`products.xlsx`, `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`). Se versionan y no tienen datos personales.
+- `export_tests/`: exports reales de las plataformas para los tests golden. **Tienen datos personales**: están en `.gitignore` y no se suben nunca.
+- `src/`, `index.html`, `build/`: la app actual (LexGUI). Esta versión no la toca.
+
+---
+
+## 3. Arquitectura
+
+Toda la lógica que no es interfaz vive en `shared`: funciones puras (entrada → salida), sin React ni navegador, para poder probarlas con tests y reutilizarlas en el backend. `web` solo pinta, guarda el estado de la sesión y descarga ficheros.
+
+Principios que se siguen en todo el código:
+
+- **Paridad con la app actual.** Cada herramienta portada da los mismos ficheros que la actual. Se comprueba con tests golden sobre exports reales. Si la actual tiene una rareza, se copia y se documenta en el código.
+- **Configuración declarativa.** Las plataformas no son clases copiadas unas de otras: cada una es un objeto de configuración (columnas, transformaciones, hooks) y el motor común hace el resto.
+- **Ids explícitos.** Las plataformas se identifican por id (`shein`, `leroy-merlin`…), nunca por su título. Los códigos de contabilidad se buscan por id.
+- **Nada bloquea por el backend.** Lo básico (cargar exports, etiquetas, seguimiento, IVA/albaranes, calculadora) funciona sin servidor. Lo que necesita servidor se apaga con un aviso si no está.
+- **Solo lectura donde aún no se ha probado escribir.** WooCommerce se lee pero no se escribe: facturar, notas y cambios de estado salen desactivados.
+- **Ordenar y filtrar no cambia los datos.** Los ficheros se generan siempre a partir de los datos originales, no de lo que se ve en la tabla.
+
+---
+
+## 4. Herramientas y rutas
+
+El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola lista: `web/src/lib/tools.ts` (`TOOL_GROUPS`, `FOOTER_TOOLS`). Las herramientas sin portar salen en el menú pero desactivadas.
+
+| Grupo | Herramienta | Ruta | Página |
+|---|---|---|---|
+| Tiendas web | Gestión de pedidos | `/web/seguimiento` | `WebTrackingPage` |
+| | Pedidos pendientes | `/web/pedidos` | `WebOrdersPage` |
+| Marketplaces | Shein, TikTok, Temu, Miravia | `/plataformas/:id` | `PlatformPage` |
+| Marketplaces › Mirakl | Decathlon, Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten, MediaMarkt | `/plataformas/:id` | `PlatformPage` |
+| Herramientas | Productos (catálogo) | `/productos`, `/productos/:sku` | `ProductsPage`, `ProductPage` |
+| | Transporte | `/otros/transporte` | `TransportPage` |
+| | Packer SEUR, Mensajes AC | `/otros/…` | sin portar (`ToolPage`) |
+| Análisis | Dashboard | `/dashboard` | `DashboardPage` (se carga aparte) |
+| Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
+| | Ajustes | `/ajustes` | `SettingsPage` |
+| | Datos | `/ajustes/datos`, `/ajustes/datos/:pestaña` | `DataPage` |
+| | Chill | `/chill` | sin portar |
+
+- **Sin portar:** `isPorted()` decide qué se puede abrir. Una herramienta está portada si tiene página propia (`TOOL_PAGES`) o, si es una plataforma, configuración en `PLATFORM_CONFIGS`.
+- **Desplegable Mirakl:** se abre solo si estás en una de esas plataformas o si alguna tiene ficheros cargados. Si no, se queda como lo dejaste (`jowy.sidebarSubOpen`). Con la barra plegada, sus plataformas salen como iconos sueltos.
+
+---
+
+## 5. Marketplaces (plataformas con export)
+
+Shein, TikTok, Temu, Miravia, Decathlon y los marketplaces Mirakl (Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten, MediaMarkt) funcionan igual: se arrastra el export de pedidos de la plataforma y la app saca de él todo lo demás.
+
+### 5.1 Plataformas
+
+| Id | Plataforma | Grupo | Transportista | Países | Verificada con exports reales |
+|---|---|---|---|---|---|
+| `shein` | Shein | marketplace | SEUR | ES, PT | Sí |
+| `tiktok` | TikTok | marketplace | CTT | ES | Sí (también el seguimiento) |
+| `temu` | Temu | marketplace | CTT | ES | Sí |
+| `miravia` | Miravia | marketplace | (sin etiquetas) | ES, PT, FR, IT | No |
+| `decathlon` | Decathlon | mirakl | SEUR | ES, PT | No |
+| `carrefour`, `leroy-merlin`, `sprinter`, `planeta-huerto`, `worten`, `mediamarkt` | Mirakl | mirakl | SEUR | ES, PT, FR | No |
+
+- **Sin verificar:** las plataformas que no están en `GOLDEN_VERIFIED` (`shared/src/platforms/index.ts`) llevan un aviso "Sin probar con exports reales" en la cabecera.
+- **Seguimiento:** la pestaña solo se activa en las que están en `TRACKING_VERIFIED` (`web/src/lib/tools.ts`).
+- **Miravia** no genera etiquetas ni seguimiento, porque los gestiona la propia plataforma.
+
+### 5.2 Pestañas de cada plataforma
+
+| Pestaña | Qué hace | Fichero que genera |
+|---|---|---|
+| **Pedidos** | Tabla con los pedidos del export, ya normalizados. | `ETIQUETAS_<TRANSPORTISTA>_<Plataforma>_<FECHA>.xlsx`, para generar las etiquetas en la web del transportista. |
+| **Listado Stock** | Una fila por SKU y país, lista para copiar al Excel de Control de Stock. Marca "Mismo pedido" cuando un pedido tiene varias líneas. | Texto copiable (TSV). |
+| **Seguimiento** | Se arrastra el listado del transportista y se cruza con los pedidos, por nombre de destinatario. | `NUMERODEGUIA_<TRANSPORTISTA>_<Plataforma>_<FECHA>.xlsx`, para subir los números de seguimiento a la plataforma. |
+| **IVA/Albarán** | Se arrastran uno o varios exports (día, semana o mes) y se calculan IVA, LAL y ALB. | `IVA_<Plataforma>_SEMANA_<N>.xlsx` y `ALBARANES.zip` (una carpeta por país con `LAL.xlsx` y `ALB.xlsx`). |
+
+- **Etiquetas con datos que faltan:** antes de exportar se comprueba que estén todos los campos obligatorios. Si falta alguno, un diálogo deja completarlo o exportar igualmente.
+- **SKUs desconocidos:** si el export trae SKUs que no están en el catálogo ni en el mapa de SKUs, las pestañas Pedidos y Stock enseñan un aviso con un botón por SKU para **añadirlo al mapa** ahí mismo (ver §8.6). No bloquea nada: esos SKUs salen tal cual, como en la app actual.
+
+### 5.3 Motor (`shared/src/engine/`)
+
+Cada plataforma es un `PlatformConfig` (`engine/types.ts`):
+
+- `columns`: los nombres de las columnas del export (SKU, pedido, país, CP, teléfono, precio, fecha, cantidad…).
+- Las definiciones de columnas de salida de cada tabla (`orders`, etiquetas, seguimiento), como `[origen, nombre, transformación]`. Son las mismas que las de la app actual.
+- Hooks: `preparePedidos` / `prepareAlbaran` (filtrar o combinar filas), `onRow` (normalizar por fila).
+- `tracking` (opcional): cómo reconocer y cruzar el listado de seguimiento.
+- Datos de lectura: fila de cabecera y si se leen los valores sin formato.
+
+El flujo:
+
+1. `prepareRows`: copia las filas, aplica el hook, mapea cada SKU de plataforma al interno (`mapSku`, con las unidades del pack), normaliza país, CP, teléfono y precio, y ejecuta `onRow`.
+2. `buildTable`: la tabla de pedidos.
+3. `buildStockList`: el listado de stock.
+4. `findMissingLabelFields` / `buildLabels`: las etiquetas.
+5. `buildTracking`: el cruce con el listado de seguimiento.
+6. `buildAlbaran`: IVA, LAL y ALB. Es la parte fiscal más delicada: cualquier cambio se valida con un export real.
+7. `files.ts`: los ficheros con los nombres de la app actual.
+
+### 5.4 Añadir una plataforma
+
+1. Añadir el id a `PLATFORM_IDS` y su entrada a `PLATFORMS` (`shared/src/platforms.ts`).
+2. Crear su configuración en `shared/src/platforms/` copiando la más parecida: Shein para SEUR, TikTok o Temu para CTT. Si usa el formato estándar de Mirakl, basta con una línea más en `platforms/mirakl.ts`.
+3. Registrarla en `PLATFORM_CONFIGS`.
+4. Añadir sus códigos de contabilidad en `accounting/codes.ts`: % de transporte, códigos de cliente por año y código de agente.
+5. Añadir su icono en `PLATFORM_ICONS` (`web/src/lib/tools.ts`).
+6. Añadir su export real a `detect.test.ts` y, con exports reales, un test golden. Después, añadirla a `GOLDEN_VERIFIED`.
+
+---
+
+## 6. Carga de ficheros
+
+`web/src/lib/loader.ts` (`useFileLoader`) es común a todas las plataformas.
+
+- **Detección:** cada xlsx se identifica por sus cabeceras (`shared/src/detect.ts`), que dicen de qué plataforma y de qué tipo es (pedidos, seguimiento). Las firmas salen solas de cada configuración.
+- **Mismo tipo, otra pestaña:** si sueltas en Pedidos un listado de seguimiento de la misma plataforma, se carga en su pestaña. La app cambia a esa pestaña solo si todos los ficheros soltados son del mismo tipo.
+- **Otra plataforma:** se avisa, con las opciones "Llevar a X" y "Cargar aquí".
+- **Duplicados:** un fichero ya cargado se rechaza.
+- **Estado:** los ficheros cargados viven en memoria (`lib/workspace.tsx`), por plataforma, mientras la pestaña del navegador esté abierta. El menú marca con un punto las plataformas que tienen ficheros.
+- **Formas de cargar:** se puede arrastrar sobre cualquier parte de la pantalla (`lib/drop.tsx`) o usar los botones de elegir fichero.
+
+---
+
+## 7. Tiendas web (WooCommerce)
+
+Código en `shared/src/woo/` y en `web/src/pages/WebOrdersPage.tsx` y `WebTrackingPage.tsx`.
+
+### 7.1 Tiendas
+
+`WOO_STORES` (`woo/stores.ts`) guarda, de cada tienda:
+
+- la URL de la API y de wp-admin;
+- la primera cifra de la referencia en el listado de envíos (2 Jowy, 3 HxG, 4 Bathby);
+- el prefijo de factura (`2-`, `3-`, `4-`).
+
+### 7.2 Cliente
+
+`WooClient` (`woo/client.ts`) usa la API REST `wc/v3`, con las claves como parámetros de la URL, y **solo hace peticiones GET**: `ping`, `ordersByFilter` (por fechas y estado) y `ordersByIds`. Pagina de 100 en 100 hasta `X-WP-TotalPages`.
+
+Las claves se piden por tienda en un formulario y se guardan en este navegador (`<tienda>_wooc_ck` / `_cs`). En desarrollo pueden salir de `.env.development.local`. La conexión se gestiona en `web/src/lib/woo.ts`.
+
+### 7.3 Pedidos pendientes
+
+Pedidos "Procesando" y "En espera" de los últimos N días (`jowy.webOrdersDays`), con una fila por producto. Cada fila se puede copiar al Excel de stock (8 columnas, `webOrderLineTsv`).
+
+El transportista sale de `webTransport`:
+
+| Pedido | Transportista |
+|---|---|
+| Sin líneas de envío | `ERROR_TRANSPORTE` |
+| Recogida en tienda | `PENDIENTE DE RECOGIDA` |
+| Más de 2 unidades de JW-D, o cualquier JW-RT o HG-AD | CBL |
+| El resto | SEUR |
+
+### 7.4 Gestión de pedidos
+
+1. Se carga el listado de envíos de CBL o SEUR.
+2. `splitShipments` lo reparte por tienda según la primera cifra de `REFERENCIA`. Lo que no es de ninguna tienda va a "Otros", como lista informativa.
+3. Cada envío se cruza con su pedido de WooCommerce, porque `REFERENCIA` es `xxx/NUMPEDIDO`.
+
+Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wcpdf_invoice_number`, `_wcpdf_invoice_date`…) y el mensaje de seguimiento. Los mensajes salen de 3 plantillas HTML por marca (`trackingMessage`), las mismas que la app actual, y se muestran aislados en un iframe sin permisos.
+
+"Abrir pedidos" abre los seleccionados en wp-admin, y pide confirmación si son varios. **Facturar, enviar notas y cambiar estados** salen desactivados en esta versión.
+
+---
+
+## 8. Datos maestros
+
+Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. Hoy salen de los xlsx de `data/`. Están preparados para guardarse en el servidor (R2), donde cada versión es un único fichero.
+
+### 8.1 Formato (`shared/src/data/dataset.ts`)
+
+Un `Dataset` es un JSON con:
+
+| Campo | Contenido | Origen hoy |
+|---|---|---|
+| `version` | `id` (huella del contenido), `createdAt`, `author`, `note` | — |
+| `products` | `ProductRecord[]`: sku, descripción, ancho, grosor y largo (**cm**), peso (kg), unidades por bulto, excluir | `products.xlsx`, hoja PRODUCTOS |
+| `skuMap` | `SkuMapRecord[]`: SKU de plataforma, SKUs internos (varios = pack), reparto del precio (`null` = a partes iguales), unidades | `products.xlsx`, hoja SKU MAP |
+| `messages` | `MessageRecord[]`: título, texto, tipo, imagen | `products.xlsx`, hoja MENSAJES |
+| `tariffs` | Precio por transportista, zona y tramo de kg | `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` |
+| `profile` | `CompanyProfile` (§9) | El código |
+
+- **Versión:** el `id` es una huella FNV-1a de 64 bits sobre el contenido. Dos versiones con los mismos datos tienen el mismo id, y sirve para saber si hay que volver a descargar.
+- **Conversión desde los xlsx:** `datasetFromFiles` construye el dataset con las mismas reglas que la lectura de la app actual. Se ignoran las filas sin GROSOR. Si un SKU se repite, gana la última fila; si un título de mensaje se repite, gana el primero.
+- **Conversión a lo que usa el resto de la app:** `toMasterData` y `toTariffs`. Un test comprueba que el resultado es idéntico a leer los xlsx directamente.
+
+### 8.2 Fuente y estado (`web/src/lib/master-data.ts`)
+
+La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get` y `restore`. Hoy la fuente es `localSource`:
+
+- **Base:** los xlsx de `data/`. Se descargan como ficheros estáticos del propio build.
+- **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
+- **Ficheros del repo más nuevos:** si `data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
+- **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
+
+El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y mensajes) y `useTariffs()` salen de él, así que todas las herramientas leen la versión actual.
+
+### 8.3 Comprobación (`shared/src/data/validate.ts`)
+
+`validateDataset` devuelve `Issue[]`. Cada uno tiene un nivel (`error` o `warning`), el área, la clave (SKU, SKU de plataforma, título o transportista), el campo y el mensaje.
+
+| Área | Errores (impiden guardar) | Avisos |
+|---|---|---|
+| Productos | SKU vacío o con espacios en los extremos; SKU repetido; medidas no numéricas o ≤ 0; peso < 0; unidades por bulto ≤ 0 | Medida < 0,5 cm (¿en metros?) o > 500 cm; peso 0; peso > 1000 kg; unidades por bulto no enteras > 1; sin descripción; SKU con caracteres raros |
+| Mapa de SKUs | SKU de plataforma vacío o repetido; SKU interno vacío; reparto que no coincide en número, con negativos o que no suma 1 (±1 %); unidades no enteras o < 1 | SKU interno que no está en los productos |
+| Mensajes | Título o texto vacío; título repetido | — |
+| Tarifas | Sin tarifa; zonas con tramos distintos de los de la zona 1; precios no numéricos; tramos que no van de menor a mayor | — |
+| Perfil | Regla de CBL sin prefijo o con máximo no válido; % de transporte fuera de [0, 1) | — |
+
+Algunos valores de los datos reales salen como aviso y no como error porque la app los acepta: unidades por bulto de 0,5 (una unidad en 2 bultos) y peso 0 (se cobra solo por volumen).
+
+### 8.4 Diferencias (`shared/src/data/diff.ts`)
+
+`diffDatasets(antes, después)` da, por área, lo que se añade, se quita o cambia, campo a campo. Para las tarifas da cada precio que cambia, y para el perfil cada valor que cambia (con su ruta, p. ej. `clientCodes.shein.ESPAÑA.2027`).
+
+Se usa en el cajón de cambios, en el historial y para decidir qué ficheros cambian.
+
+### 8.5 Borrador (`shared/src/data/overrides.ts`, `web/src/lib/draft.ts`)
+
+Lo que se edita no se aplica en el momento: va a un **borrador**. El borrador se guarda como "cambios por clave" encima de la versión actual (`DatasetOverrides`, con `null` = quitar):
+
+- **Descartar suelto:** cada cambio se puede descartar por separado.
+- **Limpieza automática:** si un cambio vuelve a dejar el valor como estaba, desaparece del borrador (`pruneOverrides`).
+- **Persistencia:** se guarda en el navegador (`jowy.dataDraft`), así que no se pierde al recargar.
+- **Vista previa:** el catálogo y la ficha de producto enseñan ya lo editado, marcado como "sin guardar" (`useDraftMaster`). El resto de herramientas siguen usando la versión guardada.
+
+**Cajón de cambios** (`components/data/ChangesDrawer.tsx`): cuando hay cambios sin guardar, en la cabecera aparece "Cambios sin guardar (N)". Al abrirlo se ve:
+
+- el diff de todo lo tocado, con "descartar" en cada cambio;
+- los errores y avisos, solo de lo tocado;
+- una nota opcional;
+- "Descartar todo" y "Guardar".
+
+Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos no impiden guardar otros cambios.
+
+**Guardar** (`saveDraft`):
+
+- **Hoy:** guarda una versión nueva en el navegador y descarga `datos_<fecha>.zip` con los ficheros de `data/` que cambian respecto al repo, para subirlos.
+- **Con el servidor:** guardará la versión para todos, sin descarga.
+
+### 8.6 Pantallas de edición
+
+| Qué | Dónde |
+|---|---|
+| Alta, cambio y baja de productos | Catálogo ("Nuevo producto") y ficha ("Editar"). Cambiar el SKU crea el nuevo y quita el viejo. |
+| Mapa de SKUs | Ajustes → Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
+| Mensajes | Ajustes → Datos → Mensajes. |
+| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `data/`. Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
+| Perfil de empresa | Ajustes → Datos → Perfil de empresa (§9). |
+| Historial | Ajustes → Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
+
+Ajustes → Datos → Resumen enseña:
+
+- la versión actual y su origen;
+- el contenido (cuántos productos, mapas y mensajes hay);
+- la comprobación completa de los datos;
+- tres acciones: "Recargar", "Descargar ficheros para data/" y "Volver a los datos del repo".
+
+### 8.7 Escritura de los xlsx (`shared/src/data/workbook.ts`, `files.ts`)
+
+`products.xlsx` tiene más cosas de las que lee la app:
+
+- las hojas "Hoja 3" y "PRECIOS";
+- la columna `sku_fact`;
+- notas en columnas sin título.
+
+Por eso **no se regenera**. `patchProductsWorkbook` parte del fichero original y solo toca las celdas de lo que ha cambiado:
+
+- un cambio sobrescribe la fila que vale al leer;
+- una baja vacía todas las filas de esa clave, para que no reaparezca una repetida;
+- un alta se añade al final.
+
+El resto queda igual, y lo comprueba un test.
+
+`writeTariffWorkbook` escribe las tarifas con el formato de `data/` (`KG` o `Kilos` y una columna por zona). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`.
+
+---
+
+## 9. Perfil de empresa
+
+Son los datos de la empresa que hoy están en el código:
+
+| Dato | Dónde está | Para qué |
+|---|---|---|
+| Códigos de cliente por plataforma, país y año | `shared/src/accounting/codes.ts` (`CLIENT_CODES`) | ALB y LAL. Si un año no tiene código, se usa el del último año anterior (`getClientCode`). |
+| Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
+| % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`. |
+| Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
+
+`defaultProfile()` los reúne en un `CompanyProfile`.
+
+En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente y las reglas de CBL.
+
+El perfil editado se guarda como el resto, pero **el cálculo sigue usando los valores del código**. Al guardar se descarga `perfil.json` para pasarlo al código.
+
+---
+
+## 10. Catálogo y ficha de producto
+
+**Catálogo** (`/productos`):
+
+- Columnas: producto (SKU y descripción), familia, medidas, peso, unidades por bulto, transportista con 1 unidad y favorito.
+- Buscador por SKU o descripción, y filtros por familia, transportista y favorito.
+- La estrella de la primera columna marca o quita el favorito.
+- Botón "Nuevo producto".
+
+**Ficha** (`/productos/:sku`):
+
+- **Datos:** medidas, peso, unidades por bulto, volumen y peso volumétrico (×220 CBL, ×200 SEUR).
+- **Transporte:**
+  - Precio de 1 unidad a Barcelona (08001) con CBL y SEUR, combustible incluido, marcando el más barato.
+  - La regla con la que lo envía la app en los pedidos.
+  - Un botón a la calculadora con el producto ya puesto.
+- **En plataformas:** los SKUs de plataforma y packs que acaban en este producto, con sus unidades y su parte del precio. Se pueden añadir y editar.
+- **Ventas:** con la misma fuente que el Dashboard (§12).
+- **Edición:** botón "Editar" y la estrella de favorito.
+
+Desde Ctrl+K, elegir un SKU abre su ficha y Ctrl+Enter abre la calculadora.
+
+---
+
+## 11. Calculadora de transporte
+
+Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.tsx`. Compara CBL (SALVAT para Francia) con SEUR para un producto del catálogo, o para medidas puestas a mano, y para un número de unidades y un código postal.
+
+- **Zona por CP:** `cityZone`, con `ZONE_RULES` por país y transportista. Se aplica la regla con el prefijo más largo.
+- **Bultos:** las planchas de 1,06 × 1,06 m se reparten en palés o sacas según el grosor (`packagingOptions`).
+- **Kg cobrados:** el mayor entre el peso real y el volumétrico. El factor es 200 para SEUR, 300 para Francia, 333 para Baleares y Portugal, y 220 en el resto.
+- **Precio:** el tramo de la tarifa por zona, más combustible (×1,09; ×1,065 en Francia).
+  - CBL desde 300 kg: €/kg.
+  - SEUR desde 30 kg: precio de 30 kg más €/kg extra.
+
+**Favoritos y recientes** (`jowy.transportSkus`): como mucho 10, primero los favoritos. Se marcan con la estrella. El último cálculo se recuerda en `jowy.transportCalc`.
+
+La paridad con la app actual se comprueba con `shared/src/golden/calculator.fixture.json`, generado ejecutando el cálculo de la app actual en el navegador.
+
+---
+
+## 12. Dashboard
+
+Ruta `/dashboard`. Se carga aparte (`React.lazy`) porque incluye Recharts.
+
+- **Agregaciones:** funciones puras en `shared/src/stats/`, con tests: `filterLines`, `kpis`, `timeSeries`, `ranking`, `breakdown`, `productDetail` y `previousRange`. Trabajan sobre `SaleLine`: una línea de pedido **anónima**, con canal, pedido, fecha, SKU interno, unidades, importe, país, provincia (2 dígitos del CP), transportista, clave anónima de cliente y estado.
+- **Fuente:** la página lee de `dashboardSource` (`web/src/lib/dashboard.ts`). Hoy son **datos de ejemplo**: inventados, con semilla fija, a partir de los SKUs reales y desde el 1/1/2026. Mientras sea así, la página lleva un aviso fijo que lo dice.
+- **Contenido:**
+  - Filtros: periodo, canal o tipo de canal, país, familia de SKU y métrica (facturación o unidades).
+  - Las 5 cifras clave comparadas con el periodo anterior.
+  - Evolución diaria con su propio rango (7 días, último mes o 3 meses), en total o por tipo de canal.
+  - Ranking de productos con su variación, y ficha lateral del producto.
+  - Reparto por canal, país o transportista.
+- **Colores:** los de la paleta categórica validada (`components/dashboard/format.ts`), siempre en el mismo orden por tipo de canal.
+
+---
+
+## 13. Manual
+
+Ruta `/manual/:guia`. El texto vive en `web/src/manual/guides/*.ts` **como datos**, no en la página. Cada guía (`Guide`) tiene capítulos y secciones desplegables, formados por bloques:
+
+| Bloque | Qué es |
+|---|---|
+| `p` | Párrafo. Admite `**negrita**` y `` `código` ``. |
+| `list` | Lista. |
+| `action` | Un botón de la herramienta, con su icono. |
+| `shot` | Hueco reservado para una captura. |
+| `todo` | Parte por escribir. |
+
+Una guía con `draft: true` sale como "En construcción".
+
+Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
+
+---
+
+## 14. Interfaz
+
+- **shadcn/ui con estilo `base-nova`** sobre `@base-ui/react`:
+  - Los componentes usan `render` en lugar de `asChild`.
+  - Con `render={<Link/>}` hay que poner `nativeButton={false}`.
+  - Se añaden con `npx shadcn@latest add <componente>` desde `web/`. El CLI a veces escribe `import { cn } from "cn"` e instala un paquete npm llamado `cn`: hay que cambiarlo a `@/lib/utils` y desinstalar ese paquete cada vez.
+- **Tailwind 4, lucide e iconos de marca:** los iconos de marca de las plataformas, los mismos SVG que la app actual, están en `components/icons/brand-icons.tsx`. Los logos de las tiendas, en claro y oscuro, en `components/icons/StoreLogo.tsx`.
+- **`DataTable`** (`components/data-table/`): TanStack Table v8. Sus opciones imitan las de `LX.Table` de la app actual (`filter`, `facets`, `hiddenColumns`, `selectable`, `centered`, `copyColumns`, `cell`, `rowActions`). Una columna con título vacío no tiene cabecera, no se ordena y no se oculta.
+- **`PageHeader`:** título, icono, contexto y zonas para pestañas y acciones. Se adapta al ancho del contenido (container queries).
+- **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan. Se puede redimensionar.
+- **Buscador** (Ctrl+K / ⌘K): herramientas, Datos, Ajustes y todos los SKUs.
+- **Tema:** claro, oscuro o sistema, y color de acento (`jowy.theme`, `jowy.accent`).
+- **Avisos:** con `sonner`.
+
+---
+
+## 15. Almacenamiento en el navegador
+
+**localStorage:**
+
+| Clave | Contenido |
+|---|---|
+| `jowy.theme`, `jowy.accent` | Tema y color. |
+| `jowy.sidebarSubOpen` | Desplegables del menú abiertos a mano. |
+| `jowy.transportCalc` | Último cálculo de la calculadora. |
+| `jowy.transportSkus` | SKUs favoritos y recientes. |
+| `jowy.webOrdersDays` | Días de Pedidos pendientes. |
+| `jowy.dataDraft` | Borrador de cambios en los datos maestros. |
+| `<tienda>_wooc_ck`, `<tienda>_wooc_cs` | Claves de WooCommerce de cada tienda (`jowy`, `hxg`, `bathby`). |
+
+**IndexedDB** (base `jowy`, almacén `kv`, en `lib/idb.ts`):
+
+| Clave | Contenido |
+|---|---|
+| `master.versions` | Lista de versiones guardadas (la más nueva primero). |
+| `master.v.<id>` | Cada versión. |
+| `master.current` | Versión actual (vacío = la del repo). |
+| `master.base` | Versión del repo cuando se guardó la última versión local. |
+| `master.cache` | Última copia buena, para trabajar sin conexión con la fuente. |
+
+Los ficheros cargados en las plataformas no se guardan: viven en memoria.
+
+---
+
+## 16. Tests
+
+`npm test` lanza vitest sobre `shared`.
+
+- **Unitarios:** junto a cada módulo (`*.test.ts`). Cubren normalización, países, códigos de cliente, transporte, calculadora, detección, Mirakl, Miravia, seguimiento, WooCommerce, estadísticas y datos maestros.
+- **Golden** (`shared/src/golden/`): comparan los ficheros de la app nueva con los de la app actual sobre exports reales de `export_tests/<PLATAFORMA>/`, en la raíz del repo, o de `JOWY_GOLDEN_DIR`.
+  - Hay golden de Shein, TikTok, Temu y del listado de envíos de las tiendas web.
+  - Si no existe la carpeta, se saltan; si existe y falta un fichero, fallan.
+- **Datos maestros:** `shared/src/data/data.test.ts` trabaja con los ficheros reales de `data/` y comprueba cuatro cosas:
+  - que el dataset da lo mismo que leer los xlsx;
+  - que los datos actuales no tienen errores;
+  - que reescribir `products.xlsx` solo toca lo cambiado y deja igual el resto de hojas;
+  - que las tarifas se escriben con el mismo formato.
+- **Calculadora:** paridad con `calculator.fixture.json`.
+
+---
+
+## 17. Despliegue y backend
+
+**Hoy no hay despliegue de esta versión.** Se usa en local con `npm run dev` o con el build (`web/dist`, una web estática). La app actual se sirve desde GitHub Pages (raíz del repo).
+
+**Arquitectura prevista** (pendiente de la cuenta de Cloudflare):
+
+| Pieza | Uso |
+|---|---|
+| **Cloudflare Pages** | Sirve `web/dist`. El build se lanza desde `app/` con `npm run build`, en el dominio de la empresa. |
+| **Cloudflare Access** | Login con el email de cada persona. Solo entran los emails autorizados. |
+| **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
+| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. |
+| **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
+
+Reglas del plan gratuito, que se respetan desde el diseño:
+
+- índices desde la primera versión;
+- tabla resumen diaria para el Dashboard;
+- caché en el Worker y en el navegador;
+- un límite de peticiones por usuario;
+- vigilancia de las filas leídas.
+
+Y la app funciona sin D1: si se agota el límite del día o no responde, todo lo básico sigue igual y solo se apaga lo que depende de él, con un aviso.
+
+Para conectar los datos maestros al Worker basta con una `MasterSource` de tipo `worker` y elegirla en `masterSource` (`web/src/lib/master-data.ts`). El resto de la app no cambia.
+
+---
+
+## 18. Seguridad y datos personales
+
+- **El repo es público.** No se suben claves, secretos ni datos personales: ni en el código, ni en este README, ni en los commits.
+- **Datos personales:** `export_tests/` y los `.xlsx`/`.xls` de la raíz tienen datos personales de clientes y están en `.gitignore`. Los tests no citan campos personales.
+- **Claves de WooCommerce:** solo en el navegador de cada persona o en `.env.development.local`, que no entra en el build.
+- **Escrituras:** no se escribe en WooCommerce ni en Mirakl desde esta versión. El cliente es solo GET a propósito.
+- **Backend:** lo que se guarde en D1 será anónimo (país, provincia, fechas, SKUs, cantidades e importes), sin nombres, direcciones ni contacto.
+- **Mensajes:** los mensajes HTML de seguimiento se pintan en un iframe con `sandbox=""`.
+
+---
+
+## 19. Convenciones
+
+- **Estilo de código:** TypeScript (`strict` en shared; `noUnusedLocals`, `noUnusedParameters` y `erasableSyntaxOnly` en web, así que nada de propiedades en el constructor). Se comprueba con oxlint.
+- **Idioma:** comentarios y textos de la interfaz en español; identificadores en inglés.
+- **Datos maestros:** los xlsx de `data/` los cambia la empresa. Desde la app, a través de §8, nunca a mano en el código.
+- **Paridad:** cualquier diferencia de comportamiento con la app actual se decide y se documenta. Lo que afecta a IVA, LAL o ALB se valida con un export real antes de darlo por bueno.
+- **No quitar funciones:** la reescritura no quita ninguna función de la app actual: solo añade.
