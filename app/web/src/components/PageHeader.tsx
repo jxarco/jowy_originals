@@ -37,14 +37,15 @@ export function PageHeader({
             {right}
           </div>
         )}
-        {center && (
-          <div className="min-w-0 @2xl:col-start-1 @2xl:row-start-2 @5xl:col-start-2 @5xl:row-start-1 @5xl:self-center">
-            {center}
-          </div>
-        )}
-        {actions && (
-          <div className="min-w-0 @2xl:col-start-2 @2xl:row-start-2 @2xl:justify-self-end @5xl:col-span-2 @5xl:col-start-2">
-            {actions}
+        {/* Fila de pestañas + botones; con sitio de sobra se deshace (contents) y cada uno va a su celda */}
+        {(center || actions) && (
+          <div className="flex flex-wrap items-center gap-2 @2xl:col-span-2 @5xl:contents">
+            {center && <div className="min-w-0 @5xl:col-start-2 @5xl:row-start-1 @5xl:self-center">{center}</div>}
+            {actions && (
+              <div className="ml-auto min-w-0 @5xl:col-span-2 @5xl:col-start-2 @5xl:row-start-2 @5xl:justify-self-end">
+                {actions}
+              </div>
+            )}
           </div>
         )}
       </div>

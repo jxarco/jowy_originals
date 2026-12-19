@@ -131,12 +131,16 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
             </TabsList>
           }
           actions={
-            <div className="flex flex-wrap justify-end gap-2">
-              {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
+            <div className="flex flex-wrap items-center justify-end gap-2">
               {hasFiles && (
                 <Button variant="ghost" onClick={clearAll}>
                   <Trash2 /> Limpiar todo
                 </Button>
+              )}
+              {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
+              {/* Separa los ficheros de las acciones de la pestaña */}
+              {(tab === 'stock' || (config.labels && tab === 'pedidos')) && (
+                <span aria-hidden className="mx-1 h-5 w-px bg-muted-foreground/40" />
               )}
               {tab === 'stock' && (
                 <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
