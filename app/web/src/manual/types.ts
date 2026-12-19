@@ -35,4 +35,8 @@ export interface Guide {
   chapters: Chapter[]
   /** Herramientas cuyo botón de ayuda abre esta guía (rutas). */
   paths?: string[]
+  /** De esas rutas, las que abren un capítulo concreto (índice desde 0). */
+  pathChapters?: Record<string, number>
+  /** Ids antiguos de guía que ahora son un capítulo de esta (`/manual/<id>` lleva ahí). */
+  aliases?: Record<string, number>
 }

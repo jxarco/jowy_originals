@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { guideForPath, guidePath } from '@/manual'
+import { helpLinkForPath } from '@/manual'
 
 /**
  * Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros).
@@ -31,7 +31,8 @@ export function PageHeader({
   actions?: ReactNode
 }) {
   // Botón de ayuda: abre la guía del manual de esta herramienta, si la tiene
-  const guide = guideForPath(useLocation().pathname)
+  const help = helpLinkForPath(useLocation().pathname)
+  const guide = help?.guide
   // Sin pestañas ni botones no hace falta la columna central: `right` se queda con el sitio que necesite
   const three = Boolean(center || actions)
   return (
@@ -47,7 +48,7 @@ export function PageHeader({
                 variant="ghost"
                 size="icon-sm"
                 nativeButton={false}
-                render={<Link to={guidePath(guide)} />}
+                render={<Link to={help!.to} />}
                 title={`Manual: ${guide.title}`}
                 aria-label={`Manual: ${guide.title}`}
               >

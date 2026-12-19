@@ -1,6 +1,6 @@
 import { dataGuide } from './guides/data'
 import { generalGuide } from './guides/general'
-import { miraklGuide, miraviaGuide, platformGuide, transportGuide } from './guides/platforms'
+import { exportPlatformsGuide, miraklGuide, miraviaGuide, transportGuide } from './guides/platforms'
 import { webGuide } from './guides/web'
 import type { Guide } from './types'
 
@@ -16,7 +16,7 @@ export const GUIDE_GROUPS: { label: string; guides: Guide[] }[] = [
   { label: 'Pedidos de la web', guides: [webGuide] },
   {
     label: 'Marketplaces',
-    guides: [platformGuide('shein'), platformGuide('tiktok'), platformGuide('temu'), miraviaGuide, miraklGuide],
+    guides: [exportPlatformsGuide, miraviaGuide, miraklGuide],
   },
   { label: 'Herramientas y datos', guides: [transportGuide, dataGuide] },
 ]
@@ -42,4 +42,24 @@ export function findGuide(id: string | undefined): Guide | undefined {
 /** Guía de una herramienta, para su botón de ayuda. */
 export function guideForPath(pathname: string): Guide | undefined {
   return GUIDES.find((g) => g.paths?.includes(pathname))
+}
+
+/** Enlace del botón de ayuda: la guía, o el capítulo de esa herramienta si lo tiene. */
+export function helpLinkForPath(pathname: string): { guide: Guide; to: string } | undefined {
+  const guide = guideForPath(pathname)
+  if (!guide) return undefined
+  const chapter = guide.pathChapters?.[pathname]
+  return { guide, to: chapterLink(guide, chapter ?? 0) }
+}
+
+/** Enlace a un capítulo (el primero, sin ancla). */
+export const chapterLink = (g: Guide, chapter: number) => `${guidePath(g)}${chapter > 0 ? `#${chapterAnchor(chapter)}` : ''}`
+
+/** Id antiguo de guía que ahora es un capítulo de otra (/manual/shein → Shein, TikTok y Temu, capítulo Shein). */
+export function guideAlias(id: string): string | undefined {
+  for (const g of GUIDES) {
+    const chapter = g.aliases?.[id]
+    if (chapter !== undefined) return chapterLink(g, chapter)
+  }
+  return undefined
 }

@@ -554,7 +554,7 @@ Una guía con `draft: true` sale como "En construcción".
 - **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. El botón dice en una línea el capítulo al que va; la guía, si cambia, sale al pasar el ratón. Así se puede recorrer el manual con el índice cerrado.
 - Un capítulo que se llama igual que su guía no repite el título.
 
-Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
+Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía; con `pathChapters`, el capítulo de esa herramienta. `aliases` lleva ids antiguos (`/manual/shein`) al capítulo que los sustituye. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía "Shein, TikTok y Temu" (`exportPlatformsGuide`, `/manual/plataformas`) tiene un capítulo con lo común y uno por plataforma con lo suyo (web, transportista, nombres de fichero), sacado de la configuración.
 
 ---
 
