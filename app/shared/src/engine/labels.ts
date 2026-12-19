@@ -16,7 +16,7 @@ export type LabelsResult = { ok: true; data: AoA } | { ok: false; missing: Missi
 export interface LabelsOptions {
   /** Exportar aunque falten datos (botón "Ignorar"). */
   ignoreErrors?: boolean
-  /** Añadir el SKU delante del nº de pedido en la primera columna (por defecto sí). */
+  /** Añadir el SKU delante del nº de pedido (por defecto, lo que diga la plataforma). */
   addSkuInOrderNumber?: boolean
 }
 
@@ -25,11 +25,17 @@ function evalColumn(col: ColumnDef, row: Row, prepared: PreparedRows) {
   return fn ? fn(row[source], row, prepared.ctx) : row[source]
 }
 
+/** Filas que entran en las etiquetas, con su posición en prepared.rows. */
+function labelRows(prepared: PreparedRows, config: PlatformConfig): { row: Row; rowIndex: number }[] {
+  const include = config.labels?.include
+  return prepared.rows.map((row, rowIndex) => ({ row, rowIndex })).filter(({ row }) => !include || include(row))
+}
+
 /** Campos vacíos que impiden generar las etiquetas (el diálogo "❌ Solucionar errores"). */
 export function findMissingLabelFields(prepared: PreparedRows, config: PlatformConfig): MissingField[] {
   const columns = config.labels?.columns ?? []
   const missing: MissingField[] = []
-  prepared.rows.forEach((row, rowIndex) => {
+  labelRows(prepared, config).forEach(({ row, rowIndex }) => {
     for (const col of columns) {
       const source = col[0]
       if (source.includes('+')) {
@@ -54,7 +60,7 @@ export function buildLabels(prepared: PreparedRows, config: PlatformConfig, opti
     if (missing.length) return { ok: false, missing }
   }
 
-  const rows = prepared.rows
+  const rows = labelRows(prepared, config).map((r) => r.row)
   if (!rows.length) return { ok: false, error: 'No existen datos.' }
 
   let header: string[] = columns.map((c) => c[1] ?? c[0])
@@ -105,7 +111,7 @@ export function buildLabels(prepared: PreparedRows, config: PlatformConfig, opti
       return r.slice(0, -1)
     })
 
-  if (options.addSkuInOrderNumber ?? true) {
+  if (options.addSkuInOrderNumber ?? config.labels?.addSkuInOrderNumber ?? true) {
     data = data.map((r) => {
       const sku = String(r[skuIdx]).replaceAll('+', '-').replaceAll(' ', '')
       r[0] = `${sku}-${r[0]}`

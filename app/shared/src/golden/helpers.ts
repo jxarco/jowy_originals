@@ -5,13 +5,14 @@ import { type MasterData, parseProductsWorkbook } from '../master'
 
 // Tests golden: comparan la salida de la app nueva con exports reales de la app actual.
 // Los ficheros tienen datos personales: viven fuera de git (export_tests/ está en .gitignore).
-// Si no están, los tests se saltan.
+// Si no existe la carpeta (p. ej. en otro ordenador), los tests se saltan; si existe y falta un fichero, fallan.
 
 export const REPO_ROOT = path.resolve(__dirname, '../../../..')
 export const GOLDEN_DIR = process.env.JOWY_GOLDEN_DIR ?? path.join(REPO_ROOT, 'export_tests')
 
 export const golden = (name: string) => path.join(GOLDEN_DIR, name)
-export const hasGolden = (...names: string[]) => names.every((n) => existsSync(golden(n)))
+export const hasGoldenDir = () => existsSync(GOLDEN_DIR)
+export const missingGolden = (...names: string[]) => names.filter((n) => !existsSync(golden(n)))
 
 export function loadMaster(): MasterData {
   return parseProductsWorkbook(readFileSync(path.join(REPO_ROOT, 'data/products.xlsx')))

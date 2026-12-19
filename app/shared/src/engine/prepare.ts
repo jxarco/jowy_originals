@@ -66,7 +66,7 @@ export function prepareRows(
       if (!email || email === '') r[c.email] = DEFAULT_EMAIL
     }
 
-    config.onRow?.(r)
+    config.onRow?.(r, ctx)
   }
 
   rows.sort((a, b) => (a[c.sku] ?? '?').localeCompare(b[c.sku] ?? '?'))

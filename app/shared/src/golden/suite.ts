@@ -1,0 +1,115 @@
+import { readFileSync } from 'node:fs'
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import { buildAlbaran } from '../engine/albaran'
+import { albaranesZip, ivaFile, labelsFile } from '../engine/files'
+import { buildLabels } from '../engine/labels'
+import { prepareRows } from '../engine/prepare'
+import { buildStockList, stockToTsv } from '../engine/stock'
+import type { PlatformConfig } from '../engine/types'
+import { formatDateDMYPadded } from '../util/dates'
+import { readFirstSheetRows } from '../xlsx'
+import { golden, hasGoldenDir, loadMaster, missingGolden, readBytes, sheetsOf } from './helpers'
+
+// Suite golden común a todas las plataformas: misma entrada que en la app actual → mismos ficheros.
+
+export interface GoldenSpec {
+  config: PlatformConfig
+  /** Fecha con la que se generaron los ficheros de referencia (listado de stock, etiquetas y albarán). */
+  date: Date
+  albNumber: number
+  /** [input, listado de stock copiado (.txt)] */
+  stock?: [string, string][]
+  /** [input, fichero de etiquetas] */
+  labels?: [string, string][]
+  /** Inputs que se arrastraron juntos a IVA/Albarán y sus salidas. */
+  albaran?: { inputs: string[]; iva?: string; zip?: string }
+  expectedNames?: { labels?: string; iva?: string }
+}
+
+const lines = (text: string) => text.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1)
+
+export function goldenSuite(spec: GoldenSpec) {
+  const { config } = spec
+  const files = [...(spec.stock ?? []), ...(spec.labels ?? [])]
+    .flat()
+    .concat(spec.albaran?.inputs ?? [], spec.albaran?.iva ?? [], spec.albaran?.zip ?? [])
+
+  describe.skipIf(!hasGoldenDir())(`${config.name} (golden)`, () => {
+    it('están todos los ficheros de referencia', () => {
+      expect(missingGolden(...files)).toEqual([])
+    })
+
+    const master = loadMaster()
+    const readInput = (name: string) => readFirstSheetRows(readBytes(golden(name)), config.read)
+
+    for (const [input, output] of spec.stock ?? []) {
+      it(`stock: ${input} → ${output}`, () => {
+        const prepared = prepareRows(readInput(input), config, master, 'pedidos')
+        const tsv = stockToTsv(buildStockList(prepared, config, formatDateDMYPadded(spec.date)))
+        expect(lines(tsv)).toEqual(lines(readFileSync(golden(output), 'utf8')))
+      })
+    }
+
+    for (const [input, output] of spec.labels ?? []) {
+      it(`etiquetas: ${input} → ${output}`, () => {
+        const prepared = prepareRows(readInput(input), config, master, 'pedidos')
+        const result = buildLabels(prepared, config)
+        expect(result.ok, JSON.stringify(result)).toBe(true)
+        if (!result.ok) return
+        const file = labelsFile(config, result.data, spec.date)
+        if (spec.expectedNames?.labels) expect(file.filename).toBe(spec.expectedNames.labels)
+        expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(output))))
+      })
+    }
+
+    const alb = spec.albaran
+    if (alb) {
+      const load = () => {
+        const rows = alb.inputs.flatMap(readInput)
+        return buildAlbaran(prepareRows(rows, config, master, 'albaran'), config, {
+          date: spec.date,
+          albNumber: spec.albNumber,
+        })
+      }
+
+      if (alb.iva) {
+        const iva = alb.iva
+        it(`IVA → ${iva}`, () => {
+          const file = ivaFile(config, load())
+          if (spec.expectedNames?.iva) expect(file.filename).toBe(spec.expectedNames.iva)
+          expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(iva))))
+        })
+      }
+
+      if (alb.zip) {
+        const zipName = alb.zip
+        it(`albaranes → ${zipName}`, async () => {
+          const expected = await JSZip.loadAsync(readBytes(golden(zipName)))
+          const actual = await JSZip.loadAsync((await albaranesZip(load())).bytes)
+          const files = (zip: JSZip) => Object.keys(zip.files).filter((f) => !zip.files[f]!.dir).sort()
+          expect(files(actual)).toEqual(files(expected))
+          for (const name of files(expected)) {
+            const a = sheetsOf(await actual.file(name)!.async('uint8array'))
+            const e = sheetsOf(await expected.file(name)!.async('uint8array'))
+            expect(a, name).toEqual(e)
+          }
+        })
+      }
+
+      // B17: el neto del LAL y la base del ALB pueden diferir unos céntimos (igual que la app actual)
+      it('neto del LAL y base del ALB difieren como mucho en unos céntimos (B17)', () => {
+        const result = load()
+        for (const country of config.countries) {
+          const lal = result.lal[country]!
+          if (lal.length < 2) continue
+          const totalIdx = lal[0]!.indexOf('Total')
+          const lalNet = lal.slice(1).reduce((acc: number, row) => acc + (row[totalIdx] as number), 0)
+          const albRows = result.alb[country]!
+          const albBase = albRows[1]![albRows[0]!.indexOf('Base')] as number
+          expect(Math.abs(lalNet - albBase)).toBeLessThan(0.05)
+        }
+      })
+    }
+  })
+}

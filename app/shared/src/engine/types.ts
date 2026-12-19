@@ -65,9 +65,17 @@ export interface PlatformConfig {
   /** Igual para IVA/Albarán (_onParseAlbaranData). Si no se da, se usa preparePedidos. */
   prepareAlbaran?: (rows: Row[]) => Row[]
   /** Ajustes por fila tras normalizar (_onParseRowData). */
-  onRow?: (row: Row) => void
+  onRow?: (row: Row, ctx: EngineContext) => void
   /** Columnas de la pestaña Pedidos. */
   orders: ColumnDef[]
-  stock: { transport: string; platform: string }
-  labels?: { carrier: string; columns: ColumnDef[] }
+  /** Transporte del listado de stock: fijo o calculado por fila. */
+  stock: { transport: string | ((row: Row) => string); platform: string }
+  labels?: {
+    carrier: string
+    columns: ColumnDef[]
+    /** Añadir el SKU delante del nº de pedido en la primera columna (Shein y Mirakl sí; TikTok y Temu no). */
+    addSkuInOrderNumber?: boolean
+    /** Filas que entran en las etiquetas (p. ej. TikTok descarta las que van por CBL). */
+    include?: (row: Row) => boolean
+  }
 }
