@@ -14,7 +14,7 @@ import {
   type VisibilityState,
 } from '@tanstack/react-table'
 import { X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -48,6 +48,12 @@ export interface DataTableProps {
   centered?: boolean | string[]
   copyColumns?: boolean
   empty?: string
+  /** Pinta una celda a medida (badges, imágenes…). Si devuelve undefined, va el texto. Filtrar y ordenar usan el valor. */
+  cell?: (title: string, value: unknown, row: Row) => ReactNode | undefined
+  /** Botones al final de cada fila. */
+  rowActions?: (row: Row) => ReactNode
+  /** Filas seleccionadas (con `selectable`). */
+  onSelectionChange?: (rows: Row[]) => void
 }
 
 const text = (v: unknown) => (v == null ? '' : String(v))
@@ -67,6 +73,9 @@ export function DataTable({
   centered = false,
   copyColumns = false,
   empty = 'Sin datos.',
+  cell: renderCell,
+  rowActions,
+  onSelectionChange,
 }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
@@ -160,6 +169,17 @@ export function DataTable({
   })
   tableRef.current = table
 
+  const onSelection = useRef(onSelectionChange)
+  onSelection.current = onSelectionChange
+  useEffect(() => {
+    onSelection.current?.(
+      Object.keys(rowSelection)
+        .filter((k) => rowSelection[k])
+        .map((k) => rows[Number(k)])
+        .filter((r): r is Row => r !== undefined),
+    )
+  }, [rowSelection, rows])
+
   const filterId = filter ? idOf(filter) : undefined
   const filterColumn = filterId ? table.getColumn(filterId) : undefined
   const isFiltered = columnFilters.length > 0
@@ -203,13 +223,14 @@ export function DataTable({
                       {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                     </TableHead>
                   ))}
+                  {rowActions && <TableHead className="w-0" />}
                 </TableRow>
               ))}
             </TableHeader>
             <TableBody>
               {visibleRows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={table.getVisibleLeafColumns().length} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={table.getVisibleLeafColumns().length + (rowActions ? 1 : 0)} className="h-24 text-center text-muted-foreground">
                     {rows.length === 0 ? empty : 'Ninguna fila coincide con los filtros.'}
                   </TableCell>
                 </TableRow>
@@ -225,10 +246,16 @@ export function DataTable({
                           className={cn('max-w-[20rem] truncate', title && isCentered(title) && 'text-center')}
                           title={value}
                         >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          {(title !== undefined ? renderCell?.(title, cell.getValue(), row.original) : undefined) ??
+                            flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </TableCell>
                       )
                     })}
+                    {rowActions && (
+                      <TableCell className="w-0 py-1 whitespace-nowrap">
+                        <div className="flex justify-end gap-1">{rowActions(row.original)}</div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))
               )}

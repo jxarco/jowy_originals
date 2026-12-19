@@ -1,0 +1,158 @@
+import { describe, expect, it, vi } from 'vitest'
+import type { MasterData } from '../master'
+import { WooClient } from './client'
+import { type WooOrder, webOrderLines, webOrderLineTsv, webTransport, wooInvoice } from './orders'
+import { shipmentOrderIds, shipmentOrderNumber, shipmentRefBase, splitShipments, trackingMessage } from './shipments'
+import { WOO_STORES, wooOrderUrl } from './stores'
+
+// Pedidos y listados inventados (sin datos personales).
+
+const master: MasterData = {
+  products: {},
+  skuMap: { 'WEB-PACK': { skus: ['JW-DF20'], prices: [1], quantity: 1 } },
+  acMessages: {},
+}
+
+function order(o: Partial<WooOrder> & { number: string }): WooOrder {
+  return {
+    id: Number(o.number),
+    status: 'processing',
+    date_created: '2026-12-18T10:30:00',
+    payment_method_title: 'Tarjeta',
+    shipping: { country: 'ES' },
+    shipping_lines: [{ method_id: 'flat_rate' }],
+    line_items: [{ name: 'Producto', sku: 'HG-AD12', quantity: 1, image: { src: 'https://x/img.jpg' } }],
+    ...o,
+  }
+}
+
+describe('Web: Pedidos', () => {
+  it('una fila por producto, con país, transferencia y SKU interno', () => {
+    const lines = webOrderLines(
+      [
+        order({
+          number: '5001',
+          status: 'on-hold',
+          shipping: { country: 'PT' },
+          line_items: [
+            { sku: 'WEB-PACK', quantity: 3 },
+            { sku: 'BB-TOALLA', quantity: 1 },
+          ],
+        }),
+      ],
+      master,
+    )
+    expect(lines.map((l) => [l.sku, l.quantity, l.transport, l.country, l.notes, l.date])).toEqual([
+      ['JW-DF20', 3, 'CBL', 'PORTUGAL', '5001 TRANSFERENCIA', '18/12/2026'],
+      ['BB-TOALLA', 1, 'SEUR', 'PORTUGAL', '5001 TRANSFERENCIA', '18/12/2026'],
+    ])
+    expect(webOrderLineTsv(lines[0]!)).toBe('18/12/2026\tJW-DF20\t\t3\tCBL\tWEB\tPORTUGAL\t5001 TRANSFERENCIA')
+  })
+
+  it('regla de transporte de la web', () => {
+    const o = order({ number: '1' })
+    expect(webTransport(o, 'JW-DF20', 2)).toBe('SEUR')
+    expect(webTransport(o, 'JW-DF20', 3)).toBe('CBL')
+    expect(webTransport(o, 'JW-RT10', 1)).toBe('CBL')
+    expect(webTransport(o, 'HG-AD12', 1)).toBe('CBL')
+    expect(webTransport(order({ number: '1', shipping_lines: [{ method_id: 'local_pickup' }] }), 'HG-AD12', 1)).toBe(
+      'PENDIENTE DE RECOGIDA',
+    )
+    expect(webTransport(order({ number: '1', shipping_lines: [] }), 'HG-AD12', 1)).toBe('ERROR_TRANSPORTE')
+  })
+
+  it('factura de WP Overnight', () => {
+    expect(wooInvoice(order({ number: '1', meta_data: [] }))).toBeNull()
+    const inv = wooInvoice(
+      order({
+        number: '1',
+        meta_data: [
+          { key: '_wcpdf_invoice_number', value: '2-000123' },
+          { key: '_wcpdf_invoice_date', value: 1797000000 },
+          { key: '_wcpdf_invoice_date_formatted', value: '2026-12-18T09:00:00' },
+          { key: '_wcpdf_invoice_number_data', value: { number: '123' } },
+        ],
+      }),
+    )
+    expect(inv).toEqual({ number: 123, numberFormatted: '2-000123', date: '18/12/2026' })
+  })
+})
+
+describe('Seguimiento: listado de envíos', () => {
+  const rows = [
+    { REFERENCIA: '2001/5001', NOMCONS: 'A' },
+    { REFERENCIA: '3002/7001', NOMCONS: 'B' },
+    { REFERENCIA: '4003', NOMCONS: 'C' },
+    { REFERENCIA: '9004/1', NOMCONS: 'D' },
+    { REFERENCIA: '2005/abc', NOMCONS: 'E' },
+    { NOMCONS: 'F' },
+  ]
+
+  it('reparte por marca con la primera cifra', () => {
+    const { groups, missingRef } = splitShipments(rows)
+    expect(groups.jowy.map((r) => r.NOMCONS)).toEqual(['A', 'E'])
+    expect(groups.hxg.map((r) => r.NOMCONS)).toEqual(['B'])
+    expect(groups.bathby.map((r) => r.NOMCONS)).toEqual(['C'])
+    expect(groups.otros.map((r) => r.NOMCONS)).toEqual(['D', 'F'])
+    expect(missingRef).toBe(1)
+  })
+
+  it('nº de pedido y referencia', () => {
+    expect(shipmentOrderNumber(rows[0]!)).toBe('5001')
+    expect(shipmentOrderNumber(rows[2]!)).toBeNull()
+    expect(shipmentRefBase(rows[0]!)).toBe('2001')
+    // "abc" no se manda a WooCommerce (la app actual mandaba NaN)
+    expect(shipmentOrderIds(rows)).toEqual([5001, 7001, 1])
+  })
+
+  it('mensaje de seguimiento con la URL del transportista', () => {
+    const msg = trackingMessage('hxg', '0A00MD00', 'SEUR')
+    expect(msg).toContain('enviado a trav&eacute;s de SEUR')
+    expect(msg).toContain('0A00MD00')
+    expect(msg).toContain('href="https://www.seur.com/miseur/mis-envios"')
+    expect(msg).toContain('homexgym.com</a>')
+  })
+
+  it('enlace a wp-admin', () => {
+    expect(wooOrderUrl(WOO_STORES.bathby, 77)).toBe('https://www.bathby.com/wp-admin/post.php?post=77&action=edit')
+  })
+})
+
+describe('WooClient (solo lectura)', () => {
+  const json = (data: unknown, pages = 1) =>
+    new Response(JSON.stringify(data), { status: 200, headers: { 'X-WP-Total': '0', 'X-WP-TotalPages': String(pages) } })
+
+  it('pagina y solo hace GET', async () => {
+    const fetchFn = vi.fn(async (url: string) => {
+      const page = new URL(url).searchParams.get('page')
+      return json([{ number: `p${page}` }], 2)
+    })
+    const c = new WooClient('https://tienda.test/', 'ck_x', 'cs_x', fetchFn)
+    const orders = await c.ordersByFilter({ status: ['processing', 'on-hold'] })
+    expect(orders.map((o) => o.number)).toEqual(['p1', 'p2'])
+    for (const [url, init] of fetchFn.mock.calls as unknown as [string, RequestInit][]) {
+      expect(init.method).toBe('GET')
+      const u = new URL(url)
+      expect(u.pathname).toBe('/wp-json/wc/v3/orders')
+      expect(u.searchParams.get('status')).toBe('processing,on-hold')
+    }
+  })
+
+  it('pedidos por id con include[i]', async () => {
+    const fetchFn = vi.fn(async () => json([]))
+    await new WooClient('https://tienda.test', 'a', 'b', fetchFn).ordersByIds([5, 9])
+    const u = new URL((fetchFn.mock.calls[0] as unknown as [string])[0])
+    expect(u.searchParams.get('include[0]')).toBe('5')
+    expect(u.searchParams.get('include[1]')).toBe('9')
+  })
+
+  it('no tiene métodos de escritura', () => {
+    const proto = Object.getOwnPropertyNames(WooClient.prototype)
+    expect(proto.sort()).toEqual(['constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping'])
+  })
+
+  it('error con el mensaje de WooCommerce', async () => {
+    const fetchFn = vi.fn(async () => new Response(JSON.stringify({ message: 'Clave no válida' }), { status: 401 }))
+    await expect(new WooClient('https://t.test', 'a', 'b', fetchFn).ping()).rejects.toThrow('WooCommerce 401: Clave no válida')
+  })
+})

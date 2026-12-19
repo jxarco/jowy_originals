@@ -3,3 +3,6 @@ dist
 .wrangler
 .dev.vars
 *.log
+
+# Claves locales (WooCommerce, etc.): no subir nunca
+.env*.local

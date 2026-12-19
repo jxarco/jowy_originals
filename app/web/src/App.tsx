@@ -6,6 +6,8 @@ import { PlatformPage } from '@/pages/PlatformPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ToolPage } from '@/pages/ToolPage'
 import { TransportPage } from '@/pages/TransportPage'
+import { WebOrdersPage } from '@/pages/WebOrdersPage'
+import { WebTrackingPage } from '@/pages/WebTrackingPage'
 import { ALL_TOOLS, TOOL_PAGES } from '@/lib/tools'
 
 export default function App() {
@@ -16,6 +18,8 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="plataformas/:id" element={<PlatformPage />} />
           <Route path="otros/transporte" element={<TransportPage />} />
+          <Route path="web/pedidos" element={<WebOrdersPage />} />
+          <Route path="web/seguimiento" element={<WebTrackingPage />} />
           {ALL_TOOLS.filter((t) => !t.path.startsWith('/plataformas/') && !TOOL_PAGES.includes(t.path)).map((t) => (
             <Route key={t.path} path={t.path} element={<ToolPage />} />
           ))}
