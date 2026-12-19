@@ -97,3 +97,19 @@ export function packComponents(master: MasterData, sku: string): { sku: string; 
   if (!entry?.skus) return [{ sku, price: 1 }]
   return entry.skus.map((s, i) => ({ sku: s, price: entry.prices?.[i] as number }))
 }
+
+/**
+ * SKUs de plataforma que la app no sabe a qué producto corresponden: no están en el mapa ni son un producto.
+ * (Los packs de varios productos del mapa sí se conocen.) Hoy pasan sin avisar: salen con su SKU tal cual.
+ */
+export function unknownSkus(master: MasterData, platformSkus: Iterable<string>): string[] {
+  const out = new Set<string>()
+  for (const raw of platformSkus) {
+    const sku = String(raw ?? '').trim()
+    if (!sku) continue
+    const entry = master.skuMap[sku]
+    if (entry?.skus && entry.skus.length > 1) continue
+    if (!master.products[entry?.skus?.[0] ?? sku]) out.add(sku)
+  }
+  return [...out].sort()
+}

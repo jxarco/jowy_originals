@@ -9,6 +9,7 @@ import {
   type MissingField,
   type PlatformConfig,
   prepareRows,
+  unknownSkus,
   stockToTsv,
 } from '@jowy/shared'
 import { ClipboardCopy, Download, Trash2 } from 'lucide-react'
@@ -19,6 +20,7 @@ import { EmptyDrop } from '@/components/EmptyDrop'
 import { FilePickerButton } from '@/components/FilePicker'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { UnknownSkusBanner } from '@/components/data/UnknownSkusBanner'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, downloadFile } from '@/lib/files'
 import { useFileLoader } from '@/lib/loader'
@@ -48,6 +50,11 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const input = useMemo(() => enabledRows(state.files.orders), [state.files.orders])
   const prepared = useMemo(() => (input ? prepareRows(input, config, master, 'pedidos') : null), [input, config, master])
   const orders = useMemo(() => (prepared ? buildTable(prepared, config.orders) : null), [prepared, config])
+  // SKUs del export que no se sabe a qué producto corresponden (se pueden añadir al mapa desde aquí)
+  const unknown = useMemo(
+    () => (prepared ? unknownSkus(master, prepared.rows.map((r) => r[config.columns.oldSku] as string)) : []),
+    [prepared, master, config],
+  )
   const stock = useMemo(
     () => (prepared ? buildStockList(prepared, config, formatDateDMYPadded(new Date())) : null),
     [prepared, config],
@@ -154,6 +161,7 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
           }
         />
 
+        {(tab === 'pedidos' || tab === 'stock') && <UnknownSkusBanner skus={unknown} />}
         <TabsContent value="pedidos">
           {orders ? (
             <DataTable

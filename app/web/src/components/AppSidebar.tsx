@@ -160,7 +160,7 @@ export function AppSidebar() {
             <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
           ))}
           <SidebarMenuItem>
-            <SidebarMenuButton render={<NavLink to="/ajustes" />} isActive={pathname === '/ajustes'} tooltip="Ajustes">
+            <SidebarMenuButton render={<NavLink to="/ajustes" />} isActive={isActive('/ajustes')} tooltip="Ajustes">
               <Settings />
               <span>Ajustes</span>
             </SidebarMenuButton>

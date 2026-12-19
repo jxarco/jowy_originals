@@ -1,0 +1,237 @@
+import { type CompanyProfile, COUNTRIES, type Country, PLATFORMS, type PlatformId } from '@jowy/shared'
+import { Info, Plus, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { draftProfile, useDraft } from '@/lib/draft'
+import { parseDecimal, showDecimal } from './format'
+
+// Perfil de empresa: lo que hoy está en el código (códigos de cliente y agente, % de transporte, reglas de CBL).
+// Se puede editar y queda en el borrador como el resto, pero la app sigue usando los valores del código hasta que
+// haya servidor (al guardar se descarga perfil.json para pasarlo al código).
+
+const THIS_YEAR = new Date().getFullYear()
+const title = (id: string) => PLATFORMS.find((p) => p.id === id)?.title ?? id
+
+function update(p: CompanyProfile, fn: (draft: CompanyProfile) => void) {
+  const next = structuredClone(p)
+  fn(next)
+  draftProfile(next)
+}
+
+function ClientCodes({ profile }: { profile: CompanyProfile }) {
+  const years = [...new Set(Object.values(profile.clientCodes).flatMap((byCountry) => Object.values(byCountry ?? {}).flatMap((y) => Object.keys(y ?? {}))))]
+    .map(Number)
+    .sort()
+  const rows = PLATFORMS.flatMap((p) => p.countries.map((c) => ({ platform: p.id, country: c as Country })))
+  const last = years[years.length - 1] ?? THIS_YEAR
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Códigos de cliente</CardTitle>
+        <CardDescription>Por plataforma, país y año (ALB y LAL). Si un año no tiene, se usa el último anterior.</CardDescription>
+        <CardAction>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() =>
+              update(profile, (d) => {
+                // Año nuevo con los mismos códigos que el anterior (luego se cambian los que toque)
+                for (const byCountry of Object.values(d.clientCodes)) for (const y of Object.values(byCountry ?? {})) if (y && y[last] !== undefined) y[last + 1] = y[last]!
+              })
+            }
+          >
+            <Plus /> Año {last + 1}
+          </Button>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Plataforma</TableHead>
+              <TableHead>País</TableHead>
+              {years.map((y) => (
+                <TableHead key={y} className="w-24 text-center">
+                  {y}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map(({ platform, country }) => (
+              <TableRow key={`${platform}-${country}`}>
+                <TableCell>{title(platform)}</TableCell>
+                <TableCell className="text-muted-foreground">{country}</TableCell>
+                {years.map((y) => (
+                  <TableCell key={y} className="p-1">
+                    <Input
+                      className="h-8 text-center tabular-nums"
+                      value={profile.clientCodes[platform]?.[country]?.[y] ?? ''}
+                      onChange={(e) =>
+                        update(profile, (d) => {
+                          const byCountry = (d.clientCodes[platform] ??= {})
+                          const byYear = (byCountry[country] ??= {})
+                          if (e.target.value.trim()) byYear[y] = e.target.value.trim()
+                          else delete byYear[y]
+                        })
+                      }
+                    />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
+
+function TransportPct({ profile }: { profile: CompanyProfile }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>% de transporte</CardTitle>
+        <CardDescription>Parte del precio sin IVA que se descuenta como transporte en el LAL. En %, p. ej. 19.</CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Plataforma</TableHead>
+              {COUNTRIES.map((c) => (
+                <TableHead key={c} className="w-24 text-center">
+                  {c}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {PLATFORMS.map((p) => (
+              <TableRow key={p.id}>
+                <TableCell>{p.title}</TableCell>
+                {COUNTRIES.map((c) => (
+                  <TableCell key={c} className="p-1">
+                    {p.countries.includes(c) ? (
+                      <Input
+                        className="h-8 text-center tabular-nums"
+                        inputMode="decimal"
+                        defaultValue={showDecimal(profile.transportPct[p.id]?.[c] === undefined ? undefined : Math.round(profile.transportPct[p.id]![c]! * 1000) / 10)}
+                        onBlur={(e) =>
+                          update(profile, (d) => {
+                            const v = parseDecimal(e.target.value)
+                            const byCountry = (d.transportPct[p.id as PlatformId] ??= {})
+                            if (Number.isNaN(v)) delete byCountry[c]
+                            else byCountry[c] = Math.round(v * 10) / 1000
+                          })
+                        }
+                      />
+                    ) : null}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </CardContent>
+    </Card>
+  )
+}
+
+function AgentCodes({ profile }: { profile: CompanyProfile }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Códigos de agente</CardTitle>
+        <CardDescription>Por plataforma (no dependen del año).</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-2 sm:grid-cols-2">
+        {PLATFORMS.map((p) => (
+          <label key={p.id} className="flex items-center justify-between gap-3 text-sm">
+            {p.title}
+            <Input
+              className="h-8 w-24 text-center tabular-nums"
+              value={profile.agentCodes[p.id] ?? ''}
+              onChange={(e) =>
+                update(profile, (d) => {
+                  if (e.target.value.trim()) d.agentCodes[p.id] = e.target.value.trim()
+                  else delete d.agentCodes[p.id]
+                })
+              }
+            />
+          </label>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
+function CblRules({ profile }: { profile: CompanyProfile }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Reglas de CBL</CardTitle>
+        <CardDescription>Qué va por CBL en vez de SEUR. A partir de más de "máximo" unidades de un SKU que empieza por el prefijo, CBL.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <div className="space-y-2">
+          {profile.cblRules.map((r, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <Input className="h-8 font-mono" value={r.prefix} onChange={(e) => update(profile, (d) => void (d.cblRules[i]!.prefix = e.target.value.toUpperCase()))} />
+              <span className="text-sm text-muted-foreground">máx.</span>
+              <Input
+                className="h-8 w-20 text-center"
+                inputMode="numeric"
+                value={String(r.max)}
+                onChange={(e) => update(profile, (d) => void (d.cblRules[i]!.max = Number.parseInt(e.target.value) || 0))}
+              />
+              <Button variant="ghost" size="icon-sm" aria-label="Quitar regla" onClick={() => update(profile, (d) => void d.cblRules.splice(i, 1))}>
+                <X />
+              </Button>
+            </div>
+          ))}
+          <Button variant="outline" size="sm" onClick={() => update(profile, (d) => void d.cblRules.push({ prefix: '', max: 1 }))}>
+            <Plus /> Regla
+          </Button>
+        </div>
+        <label className="block space-y-1.5 text-sm">
+          <span>Siempre por CBL (SKUs separados por comas)</span>
+          <Input
+            className="font-mono"
+            defaultValue={profile.alwaysCbl.join(', ')}
+            onBlur={(e) => update(profile, (d) => void (d.alwaysCbl = e.target.value.split(',').map((s) => s.trim().toUpperCase()).filter(Boolean)))}
+          />
+        </label>
+      </CardContent>
+    </Card>
+  )
+}
+
+export function ProfilePanel() {
+  const draft = useDraft()
+  const profile = draft.next?.profile
+  if (!profile) return null
+  return (
+    <div className="space-y-4">
+      <div className="flex items-start gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
+        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <p className="text-muted-foreground">
+          <span className="font-medium text-foreground">Preparado, aún sin conectar.</span> Estos valores salen del código. Se pueden editar y guardar como el resto, pero el
+          cálculo de IVA/albaranes y el transporte siguen usando los del código hasta que haya servidor. Al guardar se descarga <code>perfil.json</code> para pasarlo al código.
+        </p>
+      </div>
+      <ClientCodes profile={profile} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        {/* Campos que se guardan al salir: se vuelven a montar si el valor cambia por fuera (p. ej. al descartar) */}
+        <TransportPct key={JSON.stringify(profile.transportPct)} profile={profile} />
+        <div className="space-y-4">
+          <AgentCodes profile={profile} />
+          <CblRules key={profile.alwaysCbl.join()} profile={profile} />
+        </div>
+      </div>
+    </div>
+  )
+}

@@ -6,7 +6,9 @@ import { DataTable } from '@/components/data-table/data-table'
 import { FavStar } from '@/components/FavStar'
 import { PageHeader } from '@/components/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useDraftMaster } from '@/lib/draft'
 import { useMaster } from '@/lib/master'
+import { NewProductButton } from '@/components/data/NewProductButton'
 import { productPath } from '@/lib/products'
 import { useSkuPrefs } from '@/lib/sku-prefs'
 
@@ -18,11 +20,13 @@ const num = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
 export function ProductsPage() {
   const state = useMaster()
+  // Con los cambios sin guardar: lo que se edita se ve ya en el catálogo (marcado)
+  const draft = useDraftMaster()
   const prefs = useSkuPrefs()
 
   const rows = useMemo(() => {
-    if (state.status !== 'ready') return []
-    const { master } = state
+    const master = draft.master
+    if (!master) return []
     return Object.values(master.products).map((p) => [
       prefs.favorites.includes(p['CÓDIGO']) ? 'Sí' : 'No',
       // SKU y descripción juntos: el buscador encuentra por cualquiera de los dos
@@ -35,7 +39,7 @@ export function ProductsPage() {
       transportForItem(master, p['CÓDIGO'], 1),
       prefs.favorites.includes(p['CÓDIGO']) ? 'Sí' : 'No',
     ])
-  }, [state, prefs.favorites])
+  }, [draft.master, prefs.favorites])
 
   return (
     <div className="space-y-6">
@@ -47,6 +51,7 @@ export function ProductsPage() {
             Catálogo de data/products.xlsx{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.
           </p>
         }
+        right={<NewProductButton />}
       />
       {state.status === 'loading' ? (
         <Skeleton className="h-96" />
@@ -70,6 +75,7 @@ export function ProductsPage() {
               return (
                 <Link to={productPath(sku!)} className="block hover:underline">
                   <span className="font-medium">{sku}</span>
+                  {draft.pending('products', sku!) && <span className="ml-2 text-xs text-amber-600 dark:text-amber-400">sin guardar</span>}
                   <span className="block max-w-96 truncate text-xs text-muted-foreground">{desc.join(' · ')}</span>
                 </Link>
               )

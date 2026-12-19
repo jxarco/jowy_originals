@@ -1,4 +1,4 @@
-import { Package, Search, Settings } from 'lucide-react'
+import { Database, Package, Search, Settings } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -102,6 +102,10 @@ export function CommandPalette() {
               )
             })}
             <CommandGroup heading="App">
+              <CommandItem value="Datos maestros productos mapa tarifas mensajes perfil" onSelect={() => go('/ajustes/datos')}>
+                <Database />
+                Datos
+              </CommandItem>
               <CommandItem value="Ajustes" onSelect={() => go('/ajustes')}>
                 <Settings />
                 Ajustes

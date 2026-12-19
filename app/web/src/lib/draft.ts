@@ -1,0 +1,185 @@
+import {
+  applyOverrides,
+  changedDataFiles,
+  contentOf,
+  type DatasetContent,
+  type DatasetDiff,
+  type DatasetOverrides,
+  diffCount,
+  diffDatasets,
+  hasErrors,
+  type Issue,
+  type MasterData,
+  isEmptyOverrides,
+  type MessageRecord,
+  type ProductRecord,
+  pruneOverrides,
+  type SkuMapRecord,
+  toMasterData,
+  validateDataset,
+  zipFiles,
+} from '@jowy/shared'
+import { useMemo, useSyncExternalStore } from 'react'
+import { downloadFile } from '@/lib/files'
+import { currentDataset, loadRepoData, masterSource, setCurrentDataset, useMasterData } from '@/lib/master-data'
+
+// Borrador de cambios en los datos maestros: lo que se ha editado y aún no se ha guardado. Se guarda en este
+// navegador (no se pierde al recargar) como "cambios por clave" encima de la versión actual (ver overrides.ts).
+
+const KEY = 'jowy.dataDraft'
+
+function read(): DatasetOverrides {
+  try {
+    return (JSON.parse(localStorage.getItem(KEY) ?? 'null') as DatasetOverrides | null) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+let overrides: DatasetOverrides = read()
+const listeners = new Set<() => void>()
+
+function commit(next: DatasetOverrides, base: DatasetContent | null) {
+  overrides = base ? pruneOverrides(base, next) : next
+  if (isEmptyOverrides(overrides)) localStorage.removeItem(KEY)
+  else localStorage.setItem(KEY, JSON.stringify(overrides))
+  for (const l of listeners) l()
+}
+
+const base = () => {
+  const ds = currentDataset()
+  return ds ? contentOf(ds) : null
+}
+
+type ListArea = 'products' | 'skuMap' | 'messages'
+
+function setEntry<T>(area: ListArea, key: string, value: T | null) {
+  commit({ ...overrides, [area]: { ...(overrides[area] as Record<string, T | null> | undefined), [key]: value } }, base())
+}
+
+/** Cambiar o añadir un producto. Con `oldSku` distinto, es un cambio de SKU: se quita el viejo. */
+export function draftProduct(p: ProductRecord, oldSku?: string) {
+  if (oldSku && oldSku !== p.sku) {
+    commit({ ...overrides, products: { ...overrides.products, [oldSku]: null, [p.sku]: p } }, base())
+  } else setEntry('products', p.sku, p)
+}
+export const draftRemoveProduct = (sku: string) => setEntry<ProductRecord>('products', sku, null)
+
+export function draftSkuMap(r: SkuMapRecord, oldKey?: string) {
+  if (oldKey && oldKey !== r.platformSku) {
+    commit({ ...overrides, skuMap: { ...overrides.skuMap, [oldKey]: null, [r.platformSku]: r } }, base())
+  } else setEntry('skuMap', r.platformSku, r)
+}
+export const draftRemoveSkuMap = (key: string) => setEntry<SkuMapRecord>('skuMap', key, null)
+
+export function draftMessage(m: MessageRecord, oldTitle?: string) {
+  if (oldTitle && oldTitle !== m.title) {
+    commit({ ...overrides, messages: { ...overrides.messages, [oldTitle]: null, [m.title]: m } }, base())
+  } else setEntry('messages', m.title, m)
+}
+export const draftRemoveMessage = (title: string) => setEntry<MessageRecord>('messages', title, null)
+
+export function draftTariffs(carrier: keyof NonNullable<DatasetOverrides['tariffs']>, prices: NonNullable<DatasetOverrides['tariffs']>[typeof carrier]) {
+  commit({ ...overrides, tariffs: { ...overrides.tariffs, [carrier]: prices } }, base())
+}
+
+export function draftProfile(profile: NonNullable<DatasetOverrides['profile']>) {
+  commit({ ...overrides, profile }, base())
+}
+
+/** Descartar un cambio suelto (área + clave) o todo un área. */
+export function discardChange(area: keyof DatasetOverrides, key?: string) {
+  const next = { ...overrides }
+  if (key === undefined || area === 'profile') delete next[area]
+  else {
+    const sub = { ...(next[area] as Record<string, unknown> | undefined) }
+    delete sub[key]
+    ;(next as Record<string, unknown>)[area] = Object.keys(sub).length ? sub : undefined
+  }
+  commit(next, base())
+}
+
+export function discardAll() {
+  commit({}, base())
+}
+
+export interface DraftState {
+  overrides: DatasetOverrides
+  /** Datos como quedarían al guardar. null mientras cargan. */
+  next: DatasetContent | null
+  diff: DatasetDiff | null
+  count: number
+  issues: Issue[]
+  canSave: boolean
+}
+
+function touchedKeys(d: DatasetDiff): Record<Issue['area'], Set<string>> {
+  return {
+    products: new Set(d.products.map((c) => c.key)),
+    skuMap: new Set(d.skuMap.map((c) => c.key)),
+    messages: new Set(d.messages.map((c) => c.key)),
+    tariffs: new Set(d.tariffs.map((t) => t.carrier)),
+    profile: new Set(d.profile.length ? ['*'] : []),
+  }
+}
+
+export function useDraft(): DraftState {
+  const ov = useSyncExternalStore(
+    (l) => {
+      listeners.add(l)
+      return () => listeners.delete(l)
+    },
+    () => overrides,
+  )
+  const data = useMasterData()
+  return useMemo(() => {
+    if (!data.dataset) return { overrides: ov, next: null, diff: null, count: 0, issues: [], canSave: false }
+    const current = contentOf(data.dataset)
+    const next = applyOverrides(current, ov)
+    const diff = diffDatasets(current, next)
+    const count = diffCount(diff)
+    // Solo los problemas de lo que se ha tocado: los que ya tenían los datos se ven en Ajustes → Datos
+    const touched = touchedKeys(diff)
+    const issues = count ? validateDataset(next).filter((i) => touched[i.area].has(i.key) || (i.area === 'tariffs' && touched.tariffs.size > 0) || (i.area === 'profile' && diff.profile.length > 0)) : []
+    return { overrides: ov, next, diff, count, issues, canSave: count > 0 && !hasErrors(issues) && !data.offline }
+  }, [ov, data.dataset, data.offline])
+}
+
+/** Productos y mapa como quedarían al guardar (para que el catálogo y la ficha enseñen lo editado). */
+export function useDraftMaster(): { master: MasterData | null; pending: (area: 'products' | 'skuMap', key: string) => boolean } {
+  const draft = useDraft()
+  return useMemo(
+    () => ({
+      master: draft.next ? toMasterData(draft.next) : null,
+      pending: (area, key) => draft.overrides[area]?.[key] !== undefined,
+    }),
+    [draft.next, draft.overrides],
+  )
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+
+/** Ficheros de data/ que cambian respecto al repo, en un ZIP (para sustituirlos mientras no exista R2). */
+export async function downloadDataFiles(content: DatasetContent): Promise<number> {
+  const repo = await loadRepoData()
+  const files = changedDataFiles(repo.productsBytes, contentOf(repo.dataset), content)
+  if (files.length) downloadFile(await zipFiles(`datos_${today()}.zip`, files))
+  return files.length
+}
+
+/**
+ * Guarda el borrador como versión nueva. Hoy: en este navegador + descarga de los ficheros cambiados (para el repo).
+ * Con el Worker: se envía y queda en R2 para todos (sin descarga).
+ */
+export async function saveDraft(next: DatasetContent, note: string | null): Promise<{ files: number }> {
+  // Solo bloquean los errores nuevos (si los datos ya traían alguno, no impide guardar otros cambios)
+  const current = currentDataset()
+  const sig = (i: Issue) => `${i.area}|${i.key}|${i.field}|${i.message}`
+  const before = new Set(current ? validateDataset(contentOf(current)).map(sig) : [])
+  if (hasErrors(validateDataset(next).filter((i) => !before.has(sig(i))))) throw new Error('Hay errores en los datos: corrígelos antes de guardar.')
+  const ds = await masterSource.save(next, note)
+  setCurrentDataset(ds)
+  commit({}, contentOf(ds))
+  const files = masterSource.kind === 'local' ? await downloadDataFiles(next) : 0
+  return { files }
+}

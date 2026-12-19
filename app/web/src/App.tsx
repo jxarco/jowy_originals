@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
+import { DataPage } from '@/pages/DataPage'
 import { HomePage } from '@/pages/HomePage'
 import { ManualPage } from '@/pages/ManualPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -36,6 +37,8 @@ export default function App() {
             <Route key={t.path} path={t.path} element={<ToolPage />} />
           ))}
           <Route path="ajustes" element={<SettingsPage />} />
+          <Route path="ajustes/datos" element={<DataPage />} />
+          <Route path="ajustes/datos/:tab" element={<DataPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import * as XLSX from 'xlsx'
 import { describe, expect, it } from 'vitest'
 import { CALC_CARRIERS, parseTariffWorkbook } from '../calculator'
-import { parseProductsWorkbook } from '../master'
+import { parseProductsWorkbook, unknownSkus } from '../master'
 import {
   applyOverrides,
   contentOf,
@@ -122,5 +122,13 @@ describe('datos maestros', () => {
     const broken = structuredClone(content.tariffs.SEUR)
     broken[2]!['1'] = Number.NaN
     expect(hasErrors(validateDataset({ ...content, tariffs: { ...content.tariffs, SEUR: broken } }))).toBe(true)
+  })
+
+  it('SKUs desconocidos de un export', () => {
+    const master = toMasterData(ds)
+    const product = ds.products[0]!.sku
+    const mapped = ds.skuMap.find((r) => r.skus.length === 1 && master.products[r.skus[0]!])!.platformSku
+    const pack = ds.skuMap.find((r) => r.skus.length > 1)!.platformSku
+    expect(unknownSkus(master, [product, mapped, pack, 'NO-EXISTE-1', ' ', 'NO-EXISTE-1'])).toEqual(['NO-EXISTE-1'])
   })
 })

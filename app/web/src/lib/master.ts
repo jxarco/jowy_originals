@@ -1,34 +1,29 @@
-import { type MasterData, parseProductsWorkbook } from '@jowy/shared'
-import { useEffect, useState } from 'react'
-// Mismo fichero que usa la app actual: al actualizar data/products.xlsx se actualizan las dos
-import productsUrl from '../../../../data/products.xlsx?url'
+import type { MasterData } from '@jowy/shared'
+import { loadMasterData, useMasterData } from '@/lib/master-data'
 
-let cache: Promise<MasterData> | null = null
+// Productos, mapa de SKUs y mensajes. Salen de los datos maestros (master-data.ts): los ficheros de data/ o la
+// última versión guardada.
 
 export function loadMaster(): Promise<MasterData> {
-  cache ??= fetch(productsUrl)
-    .then((r) => {
-      if (!r.ok) throw new Error(`No se pudo descargar products.xlsx (${r.status})`)
-      return r.arrayBuffer()
-    })
-    .then((buf) => parseProductsWorkbook(buf))
-  cache.catch(() => (cache = null))
-  return cache
+  return loadMasterData().then((s) => {
+    if (!s.master) throw new Error(s.error ?? 'No se pudieron cargar los datos maestros')
+    return s.master
+  })
 }
 
 export type MasterState = { status: 'loading' } | { status: 'ready'; master: MasterData } | { status: 'error'; error: string }
 
+// Mismo objeto mientras no cambien los datos (las páginas lo usan en useMemo)
+const ready = new WeakMap<MasterData, MasterState>()
+const LOADING: MasterState = { status: 'loading' }
+
 export function useMaster(): MasterState {
-  const [state, setState] = useState<MasterState>({ status: 'loading' })
-  useEffect(() => {
-    let alive = true
-    loadMaster().then(
-      (master) => alive && setState({ status: 'ready', master }),
-      (e: unknown) => alive && setState({ status: 'error', error: e instanceof Error ? e.message : String(e) }),
-    )
-    return () => {
-      alive = false
-    }
-  }, [])
-  return state
+  const s = useMasterData()
+  if (s.master) {
+    let r = ready.get(s.master)
+    if (!r) ready.set(s.master, (r = { status: 'ready', master: s.master }))
+    return r
+  }
+  if (s.status === 'error') return { status: 'error', error: s.error ?? 'Error' }
+  return LOADING
 }

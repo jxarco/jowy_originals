@@ -1,45 +1,28 @@
-import { type Tariffs, parseTariffWorkbook } from '@jowy/shared'
-import { useEffect, useState } from 'react'
-// Mismos ficheros que usa la app actual
-import cblUrl from '../../../../data/cbl.xlsx?url'
-import salvatUrl from '../../../../data/salvat.xlsx?url'
-import seurUrl from '../../../../data/seur.xlsx?url'
+import type { Tariffs } from '@jowy/shared'
+import { loadMasterData, useMasterData } from '@/lib/master-data'
 
-let cache: Promise<Tariffs> | null = null
-
-async function fetchBytes(url: string, name: string): Promise<ArrayBuffer> {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error(`No se pudo descargar ${name} (${r.status})`)
-  return r.arrayBuffer()
-}
+// Tarifas CBL, SEUR y SALVAT. Salen de los datos maestros (master-data.ts).
 
 export function loadTariffs(): Promise<Tariffs> {
-  cache ??= Promise.all([
-    fetchBytes(cblUrl, 'cbl.xlsx'),
-    fetchBytes(seurUrl, 'seur.xlsx'),
-    fetchBytes(salvatUrl, 'salvat.xlsx'),
-  ]).then(([cbl, seur, salvat]) => ({
-    CBL: parseTariffWorkbook('CBL', cbl),
-    SEUR: parseTariffWorkbook('SEUR', seur),
-    SALVAT: parseTariffWorkbook('SALVAT', salvat),
-  }))
-  cache.catch(() => (cache = null))
-  return cache
+  return loadMasterData().then((s) => {
+    if (!s.tariffs) throw new Error(s.error ?? 'No se pudieron cargar las tarifas')
+    return s.tariffs
+  })
 }
 
 export type TariffsState = { status: 'loading' } | { status: 'ready'; tariffs: Tariffs } | { status: 'error'; error: string }
 
+// Mismo objeto mientras no cambien los datos (las páginas lo usan en useMemo)
+const ready = new WeakMap<Tariffs, TariffsState>()
+const LOADING: TariffsState = { status: 'loading' }
+
 export function useTariffs(): TariffsState {
-  const [state, setState] = useState<TariffsState>({ status: 'loading' })
-  useEffect(() => {
-    let alive = true
-    loadTariffs().then(
-      (tariffs) => alive && setState({ status: 'ready', tariffs }),
-      (e: unknown) => alive && setState({ status: 'error', error: e instanceof Error ? e.message : String(e) }),
-    )
-    return () => {
-      alive = false
-    }
-  }, [])
-  return state
+  const s = useMasterData()
+  if (s.tariffs) {
+    let r = ready.get(s.tariffs)
+    if (!r) ready.set(s.tariffs, (r = { status: 'ready', tariffs: s.tariffs }))
+    return r
+  }
+  if (s.status === 'error') return { status: 'error', error: s.error ?? 'Error' }
+  return LOADING
 }
