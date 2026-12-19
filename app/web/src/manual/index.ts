@@ -1,3 +1,4 @@
+import { dataGuide } from './guides/data'
 import { generalGuide } from './guides/general'
 import { miraklGuide, miraviaGuide, platformGuide, transportGuide } from './guides/platforms'
 import { webGuide } from './guides/web'
@@ -15,6 +16,7 @@ export const GUIDES: Guide[] = [
   miraviaGuide,
   miraklGuide,
   transportGuide,
+  dataGuide,
 ]
 
 export function findGuide(id: string | undefined): Guide | undefined {

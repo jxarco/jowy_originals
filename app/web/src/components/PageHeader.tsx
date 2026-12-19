@@ -2,6 +2,7 @@ import { CircleHelp } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import { guideForPath } from '@/manual'
 
 /**
@@ -31,10 +32,12 @@ export function PageHeader({
 }) {
   // Botón de ayuda: abre la guía del manual de esta herramienta, si la tiene
   const guide = guideForPath(useLocation().pathname)
+  // Sin pestañas ni botones no hace falta la columna central: `right` se queda con el sitio que necesite
+  const three = Boolean(center || actions)
   return (
     <div className="@container">
-      <div className="grid gap-4 @2xl:grid-cols-[1fr_auto] @5xl:grid-cols-[1fr_auto_1fr]">
-        <div className="min-w-0 space-y-2 @2xl:col-start-1 @2xl:row-start-1 @5xl:row-span-2">
+      <div className={cn('grid gap-4 @2xl:grid-cols-[1fr_auto]', three && '@5xl:grid-cols-[1fr_auto_1fr]')}>
+        <div className={cn('min-w-0 space-y-2 @2xl:col-start-1 @2xl:row-start-1', three && '@5xl:row-span-2')}>
           <div className="flex items-center gap-3">
             {Icon && <Icon className="size-7 shrink-0" />}
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
@@ -55,7 +58,7 @@ export function PageHeader({
           {meta}
         </div>
         {right && (
-          <div className="min-w-0 @2xl:col-start-2 @2xl:row-start-1 @2xl:justify-self-end @5xl:col-start-3">
+          <div className={cn('min-w-0 @2xl:col-start-2 @2xl:row-start-1 @2xl:justify-self-end', three && '@5xl:col-start-3')}>
             {right}
           </div>
         )}

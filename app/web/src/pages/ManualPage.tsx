@@ -98,9 +98,9 @@ export function ManualPage() {
         // Las pestañas, arriba a la derecha: una fila menos
         right={
           <Tabs value={guide.id} onValueChange={(v) => navigate(v === 'general' ? '/manual' : `/manual/${v}`)}>
-            <TabsList className="h-auto flex-wrap justify-end">
+            <TabsList className="h-auto max-w-lg flex-wrap justify-end @5xl:max-w-none">
               {GUIDES.map((g) => (
-                <TabsTrigger key={g.id} value={g.id}>
+                <TabsTrigger key={g.id} value={g.id} className="flex-none">
                   {g.label}
                   {g.draft && <Construction className="size-3.5 text-muted-foreground" />}
                 </TabsTrigger>

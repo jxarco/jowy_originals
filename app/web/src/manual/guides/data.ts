@@ -1,0 +1,286 @@
+import { Download, Eye, Pencil, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
+import type { Guide } from '../types'
+
+// Cómo se cambian los datos de la empresa (productos, mapa de SKUs, mensajes, tarifas).
+// Describe el método con el servidor (Cloudflare R2), que es el previsto. Mientras no esté,
+// guardar descarga un ZIP: se explica en el capítulo "Mientras no esté el servidor".
+
+export const dataGuide: Guide = {
+  id: 'datos',
+  label: 'Datos',
+  title: 'Datos de la empresa: productos, mapa de SKUs, mensajes y tarifas',
+  paths: [
+    '/productos',
+    '/ajustes/datos',
+    '/ajustes/datos/resumen',
+    '/ajustes/datos/mapa',
+    '/ajustes/datos/mensajes',
+    '/ajustes/datos/tarifas',
+    '/ajustes/datos/perfil',
+    '/ajustes/datos/historial',
+  ],
+  chapters: [
+    {
+      title: 'Qué son y dónde están',
+      intro: [
+        {
+          type: 'p',
+          text: 'Las herramientas usan unos datos de la empresa que cambian de vez en cuando. **Los cambia cualquier persona de la empresa desde la propia app**, sin tocar ficheros a mano ni pedírselo a nadie.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Productos**: SKU, descripción, medidas (cm), peso (kg) y unidades por bulto. Sirven para el transporte, las etiquetas y el stock.',
+            '**Mapa de SKUs**: traduce el SKU que usa cada plataforma al SKU interno. Un pack apunta a varios SKUs internos, con el reparto del precio.',
+            '**Mensajes**: las respuestas de atención al cliente.',
+            '**Tarifas**: los precios de CBL, SEUR y SALVAT por zona y kg.',
+            '**Perfil de empresa**: códigos de cliente y de agente, % de transporte y reglas de CBL. De momento se puede consultar y editar, pero los cálculos siguen usando los valores de siempre.',
+          ],
+        },
+        {
+          type: 'p',
+          text: 'Todo está en **Ajustes → Datos**. Los productos también se cambian desde el **catálogo** (menú Herramientas → Productos) y desde la **ficha** de cada producto.',
+        },
+        {
+          type: 'p',
+          text: 'Los datos se guardan en el servidor de la empresa. Cuando alguien guarda un cambio, **todo el mundo pasa a usar la versión nueva**. Cada guardado es una versión con fecha, autor y nota, así que siempre se puede ver qué cambió y volver atrás.',
+        },
+      ],
+    },
+    {
+      title: 'Cómo funciona un cambio',
+      intro: [
+        {
+          type: 'p',
+          text: 'Los cambios no se aplican al momento: se van apuntando en un **borrador** hasta que se guardan. Así se pueden hacer varios cambios, revisarlos juntos y guardarlos de una vez.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**1. Cambiar**: editar un producto, añadir un SKU al mapa, subir una tarifa… En la cabecera aparece el botón **Cambios sin guardar** con el número de cambios.',
+            '**2. Revisar**: al abrirlo se ve cada cambio (antes → después). Cada uno se puede descartar por separado.',
+            '**3. Guardar**: escribir una nota corta que explique el cambio (por ejemplo "Nueva tarifa SEUR 2027") y pulsar **Guardar**.',
+          ],
+        },
+        {
+          type: 'p',
+          text: 'El borrador se queda en el navegador: si se cierra la pestaña o se recarga, no se pierde. Pero **solo lo ve quien lo está haciendo** hasta que lo guarda.',
+        },
+        {
+          type: 'p',
+          text: 'Mientras hay cambios sin guardar, el catálogo y la ficha ya enseñan lo nuevo, marcado como "sin guardar". El resto de herramientas siguen usando los datos guardados.',
+        },
+      ],
+      sections: [
+        {
+          title: 'Errores y avisos',
+          blocks: [
+            {
+              type: 'p',
+              text: 'Antes de guardar, la app comprueba lo que se ha cambiado:',
+            },
+            {
+              type: 'list',
+              items: [
+                '**Errores**: impiden guardar. Por ejemplo, un SKU repetido, una medida vacía o un reparto de pack que no suma 100 %. Hay que corregirlos.',
+                '**Avisos**: dejan guardar, pero conviene mirarlos. Por ejemplo, una medida de menos de 0,5 cm (¿se ha puesto en metros?) o un peso 0.',
+              ],
+            },
+          ],
+        },
+        {
+          title: 'Si otra persona guarda a la vez',
+          blocks: [
+            {
+              type: 'p',
+              text: 'Si mientras tienes cambios sin guardar otra persona guarda los suyos, los tuyos no se pierden: se aplican encima de su versión. Revisa el cajón antes de guardar, por si los dos habéis tocado lo mismo.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Productos',
+      sections: [
+        {
+          title: 'Añadir un producto',
+          blocks: [
+            {
+              type: 'action',
+              icon: Plus,
+              title: 'Nuevo producto',
+              blocks: [
+                {
+                  type: 'p',
+                  text: 'En el catálogo. Pide SKU, descripción, medidas en **centímetros**, peso en **kg** y unidades por bulto. Después hay que guardar desde **Cambios sin guardar**.',
+                },
+              ],
+            },
+          ],
+        },
+        {
+          title: 'Cambiar o quitar un producto',
+          blocks: [
+            {
+              type: 'action',
+              icon: Pencil,
+              title: 'Editar',
+              blocks: [
+                {
+                  type: 'p',
+                  text: 'En la ficha del producto (desde el catálogo, o con **Ctrl+K** y su SKU). Cambiar el SKU crea el producto con el SKU nuevo y quita el viejo.',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Mapa de SKUs',
+      intro: [
+        {
+          type: 'p',
+          text: 'Cada plataforma puede llamar a un producto con su propio SKU. El mapa dice a qué SKU interno corresponde, para que el stock, las etiquetas y el transporte salgan bien.',
+        },
+      ],
+      sections: [
+        {
+          title: 'Dónde se cambia',
+          blocks: [
+            {
+              type: 'list',
+              items: [
+                '**Ajustes → Datos → Mapa de SKUs**: la lista entera, con **Añadir** y el lápiz de cada fila.',
+                '**Ficha del producto → En plataformas**: los SKUs de plataforma que apuntan a ese producto.',
+                '**Al cargar un export**: si trae SKUs que la app no conoce, sale un aviso amarillo con un botón por SKU para añadirlo al mapa ahí mismo.',
+              ],
+            },
+          ],
+        },
+        {
+          title: 'Packs',
+          blocks: [
+            {
+              type: 'p',
+              text: 'Un SKU de plataforma que es un pack apunta a varios SKUs internos. Hay que decir qué parte del precio va a cada uno, en %, y la suma debe dar 100 %. Si no se pone nada, se reparte a partes iguales.',
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Mensajes',
+      intro: [
+        {
+          type: 'p',
+          text: 'En **Ajustes → Datos → Mensajes**: **Añadir** para uno nuevo, el lápiz para cambiar uno. El título no se puede repetir.',
+        },
+      ],
+    },
+    {
+      title: 'Tarifas de transporte',
+      intro: [
+        {
+          type: 'p',
+          text: 'Las tarifas son lo único que **no se escribe en la app**: se sube un Excel. Los transportistas suelen mandar los precios en PDF, así que alguien tiene que pasarlos a Excel. Para no trabajar nunca sobre un Excel viejo, se hace siempre así:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
+            '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y una columna por zona.',
+            '**3. Subirla** con **Subir tarifa nueva** en la tarjeta del transportista.',
+            '**4. Revisar** qué precios cambian (antes → después y en %). Si sale algo raro, como precios que bajan sin motivo, seguramente el Excel no era el bueno.',
+            '**5. Usar esta tarifa** la pasa al borrador. Después, guardar desde **Cambios sin guardar**, con una nota como "Tarifa SEUR 2027".',
+          ],
+        },
+      ],
+      sections: [
+        {
+          title: 'Botones de la tarjeta de cada transportista',
+          blocks: [
+            {
+              type: 'action',
+              icon: Download,
+              title: 'Descargar la tarifa actual',
+              blocks: [{ type: 'p', text: 'Baja el Excel de la tarifa en uso, con los cambios sin guardar si los hay.' }],
+            },
+            {
+              type: 'action',
+              icon: Upload,
+              title: 'Subir tarifa nueva',
+              blocks: [{ type: 'p', text: 'Comprueba el Excel y enseña las diferencias. No cambia nada hasta pulsar **Usar esta tarifa**.' }],
+            },
+            {
+              type: 'action',
+              icon: Trash2,
+              title: 'Descartar las tarifas nuevas',
+              blocks: [{ type: 'p', text: 'Quita del borrador la tarifa subida y vuelve a la guardada.' }],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Historial y volver atrás',
+      intro: [
+        {
+          type: 'p',
+          text: 'En **Ajustes → Datos → Historial** están todas las versiones guardadas, con fecha, quién la guardó y su nota.',
+        },
+      ],
+      sections: [
+        {
+          title: 'Botones',
+          blocks: [
+            {
+              type: 'action',
+              icon: Eye,
+              title: 'Ver',
+              blocks: [{ type: 'p', text: 'Enseña qué cambió en esa versión respecto a la anterior.' }],
+            },
+            {
+              type: 'action',
+              icon: RotateCcw,
+              title: 'Volver a esta',
+              blocks: [
+                {
+                  type: 'p',
+                  text: 'Deshace un cambio que ha salido mal. No borra nada: crea una versión nueva con el contenido de la elegida, así que siempre se puede volver otra vez.',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Mientras no esté el servidor',
+      intro: [
+        {
+          type: 'p',
+          text: 'Hasta que el servidor esté en marcha, todo funciona igual salvo el último paso. **Guardar** hace dos cosas:',
+        },
+        {
+          type: 'list',
+          items: [
+            'guarda la versión **solo en este navegador** (el resto de personas no la ven);',
+            'descarga un ZIP (`datos_<fecha>.zip`) con los Excel de `data/` que han cambiado. Ese ZIP se pasa a quien mantiene la app para que lo suba, y así llega a todo el mundo y a la app antigua.',
+          ],
+        },
+        {
+          type: 'action',
+          icon: Download,
+          title: 'Descargar ficheros para data/',
+          blocks: [
+            {
+              type: 'p',
+              text: 'En **Ajustes → Datos → Resumen**. Vuelve a descargar los Excel de la versión actual, por si se ha perdido el ZIP. Con el servidor seguirá sirviendo para tener al día la app antigua.',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+}

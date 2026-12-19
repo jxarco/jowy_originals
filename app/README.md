@@ -292,6 +292,8 @@ La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`,
 - **Ficheros del repo más nuevos:** si `data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
 - **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
 
+Con el servidor, la fuente será `worker` (§8.8).
+
 El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y mensajes) y `useTariffs()` salen de él, así que todas las herramientas leen la versión actual.
 
 ### 8.3 Comprobación (`shared/src/data/validate.ts`)
@@ -372,6 +374,56 @@ Por eso **no se regenera**. `patchProductsWorkbook` parte del fichero original y
 El resto queda igual, y lo comprueba un test.
 
 `writeTariffWorkbook` escribe las tarifas con el formato de `data/` (`KG` o `Kilos` y una columna por zona). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`.
+
+### 8.8 Flujo con el servidor (previsto)
+
+Es el funcionamiento acordado para cuando exista el Worker con R2 (§17). La interfaz de edición (§8.5 y §8.6) ya es la definitiva: lo que cambia es dónde se guarda y de dónde se lee.
+
+**Quién es la verdad en cada momento:**
+
+| Momento | Fuente de verdad | Papel de los xlsx de `data/` |
+|---|---|---|
+| Hoy (fuente `local`) | Los xlsx de `data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
+| Arranque del servidor | Una sola vez, la primera versión de R2 se crea a partir de los xlsx de `data/` (`datasetFromFiles`), con nota "Importado de data/". | Origen de la primera versión. |
+| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia para la app antigua: se generan con "Descargar ficheros para data/" y se suben al repo cuando haga falta. La app nueva no los lee. |
+
+Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.
+
+**Organización en R2** (prevista):
+
+| Objeto | Contenido |
+|---|---|
+| `versions/<id>.json` | Cada versión entera (`Dataset`). Nunca se modifica ni se borra. |
+| `current.json` | Puntero a la versión actual: `id`, fecha y autor. |
+| `index.json` | Lista de versiones (id, fecha, autor, nota) para el Historial. |
+
+**Lectura:**
+
+1. Al abrir la app se pide `currentVersion` (un fichero pequeño).
+2. Si coincide con la copia del navegador (`master.cache`), no se descarga nada más.
+3. Si no coincide, se descarga `versions/<id>.json` y se guarda como nueva copia.
+4. Si el servidor no responde, se sigue con la copia del navegador y se desactiva el guardado (§8.2).
+
+Leer datos maestros no usa D1.
+
+**Guardado** (`save` de la `MasterSource`):
+
+1. La app envía el dataset nuevo, la nota y el id de la versión sobre la que se ha trabajado.
+2. El Worker pone como autor el email de Cloudflare Access, nunca uno que diga el navegador.
+3. Si la versión actual ya no es esa (otra persona ha guardado antes), rechaza el guardado. La app recarga la versión nueva y el borrador se vuelve a aplicar encima: como son cambios por clave (§8.5), solo se pisan las claves que hayan tocado los dos. Se revisa el cajón y se guarda otra vez.
+4. Si todo cuadra, escribe `versions/<id>.json`, actualiza `index.json` y, por último, `current.json`.
+
+No se descarga ningún ZIP: el resto de personas reciben la versión nueva la próxima vez que la app compruebe `currentVersion`.
+
+**Volver atrás** (`restore`): crea una versión nueva con el contenido de la elegida. Ninguna versión se borra.
+
+**Qué entra y qué sale:**
+
+| Entra | Sale |
+|---|---|
+| Formularios de la app (productos, mapa, mensajes, perfil) | Versión nueva en R2 |
+| xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`), con el formato de `data/` | xlsx de tarifa actual, para editarla |
+| — | xlsx de `data/` y `perfil.json`, para la app antigua y el repo |
 
 ---
 
@@ -465,7 +517,7 @@ Ruta `/manual/:guia`. El texto vive en `web/src/manual/guides/*.ts` **como datos
 
 Una guía con `draft: true` sale como "En construcción".
 
-Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
+Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.8) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
 
 ---
 
@@ -541,7 +593,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 | **Cloudflare Pages** | Sirve `web/dist`. El build se lanza desde `app/` con `npm run build`, en el dominio de la empresa. |
 | **Cloudflare Access** | Login con el email de cada persona. Solo entran los emails autorizados. |
 | **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
-| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. |
+| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.8. |
 | **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
 
 Reglas del plan gratuito, que se respetan desde el diseño:
