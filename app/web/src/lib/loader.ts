@@ -11,11 +11,12 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { readXlsxFiles } from '@/lib/files'
 import { loadMaster } from '@/lib/master'
+import { TRACKING_VERIFIED } from '@/lib/tools'
 import { type FileGroup, fileSignature, useWorkspace, withAddedFiles } from '@/lib/workspace'
 
 // Carga de ficheros en una plataforma, desde cualquier sitio. Antes de cargar mira de qué es cada fichero
 // (shared/detect): si parece de otra plataforma o de otro tipo, no lo carga y avisa con dos salidas:
-// llevarlo a donde toca o cargarlo aquí igualmente. Lo que no se reconoce se carga como siempre.
+// llevarlo a donde toca o cargarlo aquí igualmente. Si es de esta plataforma pero de otra pestaña, se carga en esa pestaña. Lo que no se reconoce se carga como siempre.
 // Es la base de una futura zona de carga única que reparta cada fichero a su plataforma.
 
 const TAB_FOR_GROUP: Record<FileGroup, string> = { orders: 'pedidos', tracking: 'seguimiento', albaran: 'albaran' }
@@ -87,13 +88,29 @@ export function useFileLoader() {
           continue
         }
         const target = where.target
+        // Misma plataforma, otra pestaña (p. ej. un listado de seguimiento soltado en Pedidos): está claro a dónde va,
+        // así que se carga allí y se cambia de pestaña. Si esa pestaña está desactivada, solo se avisa.
+        if (target && target.id === id) {
+          const tabOff = target.group === 'tracking' && (!config.tracking || !TRACKING_VERIFIED.includes(id))
+          if (tabOff) {
+            toast.warning(`Este fichero ${where.message}, pero el Seguimiento de ${title(id)} todavía no está disponible aquí.`, {
+              description: file.name,
+              cancel: { label: 'Cargar aquí', onClick: () => void load(id, group, [file], false) },
+            })
+            continue
+          }
+          toast.info(`Este fichero ${where.message}: se carga en ${GROUP_TAB_LABEL[target.group]}.`, { description: file.name })
+          update(id, { tab: TAB_FOR_GROUP[target.group] })
+          void load(id, target.group, [file])
+          continue
+        }
         toast.warning(`Este fichero ${where.message}.`, {
           description: file.name,
           duration: Infinity,
           action: target && {
-            label: target.id === id ? `Llevar a ${GROUP_TAB_LABEL[target.group]}` : `Llevar a ${title(target.id)}`,
+            label: `Llevar a ${title(target.id)}`,
             onClick: () => {
-              if (target.id !== id) navigate(`/plataformas/${target.id}`)
+              navigate(`/plataformas/${target.id}`)
               update(target.id, { tab: TAB_FOR_GROUP[target.group] })
               void load(target.id, target.group, [file])
             },
