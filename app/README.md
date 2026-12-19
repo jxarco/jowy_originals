@@ -545,6 +545,15 @@ Ruta `/manual/:guia`. El texto vive en `web/src/manual/guides/*.ts` **como datos
 
 Una guía con `draft: true` sale como "En construcción".
 
+**Índice y navegación** (`pages/ManualPage.tsx`):
+
+- **Índice** en el panel derecho, con ancho fijo de 280 px y sin borde para arrastrar. Se abre y se cierra con su botón, aparte del panel de ficheros de las plataformas, y recuerda cómo lo dejaste (`jowy.manualIndex`; abierto la primera vez).
+  - Tiene dos niveles: guía → capítulos. Las guías van en grupos (`GUIDE_GROUPS` en `manual/index.ts`): Empezar, Pedidos de la web, Marketplaces, Herramientas y datos.
+  - La guía abierta sale desplegada y marca el capítulo que se está leyendo según el scroll. Las demás se despliegan con la flecha.
+- **Ancla por capítulo:** `/manual/<guía>#capitulo-N`.
+- **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. Con sitio, dicen a qué capítulo van, y de qué guía si cambia. Así se puede recorrer el manual con el índice cerrado.
+- Un capítulo que se llama igual que su guía no repite el título.
+
 Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
 
 ---
@@ -558,7 +567,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 - **Tailwind 4, lucide e iconos de marca:** los iconos de marca de las plataformas, los mismos SVG que la app actual, están en `components/icons/brand-icons.tsx`. Los logos de las tiendas, en claro y oscuro, en `components/icons/StoreLogo.tsx`.
 - **`DataTable`** (`components/data-table/`): TanStack Table v8. Sus opciones imitan las de `LX.Table` de la app actual (`filter`, `facets`, `hiddenColumns`, `selectable`, `centered`, `copyColumns`, `cell`, `rowActions`). Una columna con título vacío no tiene cabecera, no se ordena y no se oculta.
 - **`PageHeader`:** título, icono, contexto y zonas para pestañas y acciones. Se adapta al ancho del contenido (container queries).
-- **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan. Se puede redimensionar.
+- **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan con `<SidePanelContent>`. Se puede redimensionar. Una página puede pasarle su propio `open` y un `width` fijo (sin borde arrastrable): lo usa el índice del Manual.
 - **Buscador** (Ctrl+K / ⌘K): herramientas, Datos, Ajustes y todos los SKUs.
 - **Tema:** claro, oscuro o sistema, y color de acento (`jowy.theme`, `jowy.accent`).
 - **Avisos:** con `sonner`.
@@ -577,6 +586,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 | `jowy.transportSkus` | SKUs favoritos y recientes. |
 | `jowy.webOrdersDays` | Días de Pedidos pendientes. |
 | `jowy.dataDraft` | Borrador de cambios en los datos maestros. |
+| `jowy.manualIndex` | Índice del Manual abierto (`1`) o cerrado (`0`). |
 | `<tienda>_wooc_ck`, `<tienda>_wooc_cs` | Claves de WooCommerce de cada tienda (`jowy`, `hxg`, `bathby`). |
 
 **IndexedDB** (base `jowy`, almacén `kv`, en `lib/idb.ts`):

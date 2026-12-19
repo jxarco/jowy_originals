@@ -3,7 +3,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { guideForPath } from '@/manual'
+import { guideForPath, guidePath } from '@/manual'
 
 /**
  * Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros).
@@ -47,7 +47,7 @@ export function PageHeader({
                 variant="ghost"
                 size="icon-sm"
                 nativeButton={false}
-                render={<Link to={guide.id === 'general' ? '/manual' : `/manual/${guide.id}`} />}
+                render={<Link to={guidePath(guide)} />}
                 title={`Manual: ${guide.title}`}
                 aria-label={`Manual: ${guide.title}`}
               >

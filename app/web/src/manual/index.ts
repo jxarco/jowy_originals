@@ -6,18 +6,34 @@ import type { Guide } from './types'
 
 export type { Block, Chapter, Guide, Section } from './types'
 
-/** Pestañas del manual, en orden. */
-export const GUIDES: Guide[] = [
-  generalGuide,
-  webGuide,
-  platformGuide('shein'),
-  platformGuide('tiktok'),
-  platformGuide('temu'),
-  miraviaGuide,
-  miraklGuide,
-  transportGuide,
-  dataGuide,
+/**
+ * Índice del manual (panel derecho), por el trabajo de cada día: primero lo básico, luego la web y los
+ * marketplaces (lo diario), y al final las herramientas de consulta y los datos. El orden es también el de
+ * Anterior / Siguiente.
+ */
+export const GUIDE_GROUPS: { label: string; guides: Guide[] }[] = [
+  { label: 'Empezar', guides: [generalGuide] },
+  { label: 'Pedidos de la web', guides: [webGuide] },
+  {
+    label: 'Marketplaces',
+    guides: [platformGuide('shein'), platformGuide('tiktok'), platformGuide('temu'), miraviaGuide, miraklGuide],
+  },
+  { label: 'Herramientas y datos', guides: [transportGuide, dataGuide] },
 ]
+
+/** Todas las guías, en orden. */
+export const GUIDES: Guide[] = GUIDE_GROUPS.flatMap((g) => g.guides)
+
+/** Ruta de una guía (General es /manual). */
+export const guidePath = (g: Guide) => (g.id === 'general' ? '/manual' : `/manual/${g.id}`)
+
+/** Ancla de un capítulo dentro de su guía (#capitulo-1...). */
+export const chapterAnchor = (index: number) => `capitulo-${index + 1}`
+
+/** Todas las paradas de Anterior / Siguiente: cada capítulo de cada guía, en orden. */
+export const MANUAL_STOPS: { guide: Guide; chapter: number }[] = GUIDES.flatMap((guide) =>
+  guide.chapters.map((_, chapter) => ({ guide, chapter })),
+)
 
 export function findGuide(id: string | undefined): Guide | undefined {
   return GUIDES.find((g) => g.id === id)

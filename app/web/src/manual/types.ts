@@ -27,7 +27,7 @@ export interface Chapter {
 
 export interface Guide {
   id: string
-  /** Pestaña del manual. */
+  /** Nombre en el índice del manual. */
   label: string
   title: string
   /** Sin texto todavía: sale como "En construcción". */

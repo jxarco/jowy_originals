@@ -62,10 +62,11 @@ export function AppShell() {
           </main>
           {/* Panel derecho: lo rellena la página con <SidePanelContent> (vacío = oculto) */}
           <aside
-            style={{ width: panel.width }}
+            style={{ width: panel.fixedWidth ?? panel.width }}
             className="relative flex shrink-0 flex-col border-l bg-background has-[>[data-panel-target]:empty]:hidden max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-40 max-md:shadow-lg"
           >
-            {/* Borde arrastrable para cambiar el ancho (doble clic: ancho por defecto) */}
+            {/* Borde arrastrable para cambiar el ancho (doble clic: ancho por defecto); no con ancho fijo */}
+            {panel.fixedWidth === null && (
             <div
               role="separator"
               aria-orientation="vertical"
@@ -92,6 +93,7 @@ export function AppShell() {
               }}
               onDoubleClick={() => panel.setWidth(320, true)}
             />
+            )}
             <div ref={panel.setTarget} data-panel-target className="flex min-h-0 flex-1 flex-col" />
           </aside>
           {dragLabel && (

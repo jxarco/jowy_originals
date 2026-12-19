@@ -1,9 +1,10 @@
-import { createContext, type ReactNode, useContext, useState } from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 // Panel a la derecha del contenido (como el de ficheros de un editor). AppShell pone el hueco; la página activa
 // pinta dentro lo que quiera con <SidePanelContent>. Si la página no pinta nada, el hueco no se ve.
 // Abierto/cerrado se recuerda al cambiar de herramienta; el ancho (se arrastra el borde) se guarda en localStorage.
+// Una página puede llevar su propio abierto/cerrado y un ancho fijo (sin borde arrastrable): el índice del Manual.
 
 const WIDTH_KEY = 'jowy_sidePanelWidth'
 export const PANEL_MIN_WIDTH = 240
@@ -23,6 +24,9 @@ interface SidePanelCtx {
   width: number
   /** Cambia el ancho; con `save` lo guarda (al soltar el borde). */
   setWidth: (width: number, save?: boolean) => void
+  /** Ancho fijo de la página activa (null = el arrastrable). */
+  fixedWidth: number | null
+  setFixedWidth: (width: number | null) => void
   target: HTMLElement | null
   setTarget: (el: HTMLElement | null) => void
 }
@@ -33,12 +37,13 @@ export function SidePanelProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [width, setW] = useState(storedWidth)
   const [target, setTarget] = useState<HTMLElement | null>(null)
+  const [fixedWidth, setFixedWidth] = useState<number | null>(null)
   const setWidth = (w: number, save = false) => {
     const v = clampWidth(w)
     setW(v)
     if (save) localStorage.setItem(WIDTH_KEY, String(v))
   }
-  return <Ctx.Provider value={{ open, setOpen, width, setWidth, target, setTarget }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ open, setOpen, width, setWidth, fixedWidth, setFixedWidth, target, setTarget }}>{children}</Ctx.Provider>
 }
 
 export function useSidePanel() {
@@ -47,8 +52,18 @@ export function useSidePanel() {
   return ctx
 }
 
-export function SidePanelContent({ children }: { children: ReactNode }) {
-  const { open, target } = useSidePanel()
+/**
+ * Lo que la página pinta en el panel. Sin `open`, usa el abierto/cerrado común (el de ficheros); con `width`,
+ * el panel tiene ese ancho fijo mientras se ve.
+ */
+export function SidePanelContent({ children, open: own, width }: { children: ReactNode; open?: boolean; width?: number }) {
+  const { open: shared, target, setFixedWidth } = useSidePanel()
+  const open = own ?? shared
+  useEffect(() => {
+    if (!open || width === undefined) return
+    setFixedWidth(width)
+    return () => setFixedWidth(null)
+  }, [open, width, setFixedWidth])
   if (!open || !target) return null
   return createPortal(children, target)
 }
