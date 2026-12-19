@@ -58,9 +58,38 @@ export function AppShell() {
           </main>
           {/* Panel derecho: lo rellena la página con <SidePanelContent> (vacío = oculto) */}
           <aside
-            ref={panel.setTarget}
-            className="flex w-80 shrink-0 flex-col border-l bg-background empty:hidden max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-40 max-md:shadow-lg"
-          />
+            style={{ width: panel.width }}
+            className="relative flex shrink-0 flex-col border-l bg-background has-[>[data-panel-target]:empty]:hidden max-md:absolute max-md:inset-y-0 max-md:right-0 max-md:z-40 max-md:shadow-lg"
+          >
+            {/* Borde arrastrable para cambiar el ancho (doble clic: ancho por defecto) */}
+            <div
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Cambiar ancho del panel"
+              title="Arrastra para cambiar el ancho"
+              className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize transition-colors hover:bg-primary/20 active:bg-primary/30"
+              onPointerDown={(e) => {
+                e.preventDefault()
+                const startX = e.clientX
+                const startW = panel.width
+                const el = e.currentTarget
+                el.setPointerCapture(e.pointerId)
+                // El contenido nunca baja de 520px (si no, las tablas y la cabecera no caben)
+                const room = (el.closest('aside')?.parentElement?.clientWidth ?? Infinity) - 520
+                const next = (ev: PointerEvent) => Math.min(room, startW + (startX - ev.clientX))
+                const move = (ev: PointerEvent) => panel.setWidth(next(ev))
+                const up = (ev: PointerEvent) => {
+                  panel.setWidth(next(ev), true)
+                  el.removeEventListener('pointermove', move)
+                  el.removeEventListener('pointerup', up)
+                }
+                el.addEventListener('pointermove', move)
+                el.addEventListener('pointerup', up)
+              }}
+              onDoubleClick={() => panel.setWidth(320, true)}
+            />
+            <div ref={panel.setTarget} data-panel-target className="flex min-h-0 flex-1 flex-col" />
+          </aside>
           {dragLabel && (
             <div className="pointer-events-none absolute inset-2 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-primary bg-background/80 backdrop-blur-sm">
               <div className="flex flex-col items-center gap-2 text-center">

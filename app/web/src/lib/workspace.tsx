@@ -105,6 +105,29 @@ export function enabledRows(files: LoadedFile[]): Row[] | null {
   return enabled.length ? enabled.flatMap((f) => f.rows) : null
 }
 
+const rowKey = (row: Row) => JSON.stringify(row)
+/** Firma del contenido de un fichero: dos ficheros con la misma firma tienen exactamente las mismas filas. */
+export const fileSignature = (rows: Row[]) => JSON.stringify(rows)
+
+/**
+ * Por fichero, cuántas de sus filas están también (idénticas) en otro fichero del mismo grupo.
+ * Solo avisa: no se quita nada (p. ej. dos exports semanales que se solapan un día).
+ */
+export function repeatedRows(files: LoadedFile[]): Record<string, number> {
+  const owners = new Map<string, Set<string>>()
+  for (const f of files) {
+    for (const r of f.rows) {
+      const k = rowKey(r)
+      const set = owners.get(k) ?? new Set<string>()
+      set.add(f.name)
+      owners.set(k, set)
+    }
+  }
+  const out: Record<string, number> = {}
+  for (const f of files) out[f.name] = f.rows.filter((r) => owners.get(rowKey(r))!.size > 1).length
+  return out
+}
+
 /** Plataformas con ficheros cargados (para marcarlas como "en uso" en el menú). */
 export function usePlatformsInUse(): string[] {
   const store = useContext(StoreContext)

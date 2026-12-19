@@ -1,12 +1,12 @@
 import { countryCode, getPlatform, type PlatformConfig } from '@jowy/shared'
-import { FileSpreadsheet, FolderOpen, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { FileSpreadsheet, FolderOpen, TriangleAlert, X } from 'lucide-react'
+import { type ReactNode, useMemo } from 'react'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SidePanelContent, useSidePanel } from '@/lib/side-panel'
-import { FILE_GROUP_LABELS, type FileGroup, type PlatformStore } from '@/lib/workspace'
+import { FILE_GROUP_LABELS, type FileGroup, type PlatformStore, repeatedRows } from '@/lib/workspace'
 
 // Cabecera de plataforma: a la izquierda título con los países (ES, PT...) y debajo transportista y nº de pedidos; a la derecha, un resumen
 // de los ficheros por grupo (solo cuenta los marcados) y la carpeta que abre el panel con la lista completa.
@@ -31,6 +31,14 @@ export function PlatformHeader({
   const panel = useSidePanel()
   const { files } = store.state
   const groups = (Object.keys(FILE_GROUP_LABELS) as FileGroup[]).filter((g) => files[g].length > 0)
+  // Filas idénticas en varios ficheros marcados del mismo grupo (solo se avisa)
+  const repeated = useMemo(
+    () =>
+      Object.fromEntries(
+        (Object.keys(FILE_GROUP_LABELS) as FileGroup[]).map((g) => [g, repeatedRows(files[g].filter((f) => f.enabled))]),
+      ) as Record<FileGroup, Record<string, number>>,
+    [files],
+  )
 
   const meta = (
     <div className="flex flex-wrap items-center gap-2">
@@ -60,6 +68,12 @@ export function PlatformHeader({
                   {' · '}
                   {plural(rows, 'fila', 'filas')}
                 </span>
+                {Object.values(repeated[g]).some((n) => n > 0) && (
+                  <span className="text-amber-600 dark:text-amber-400" title="Hay filas idénticas en varios ficheros">
+                    {' · '}
+                    <TriangleAlert className="inline size-3.5 align-[-2px]" /> filas repetidas
+                  </span>
+                )}
               </p>
             )
           })}
@@ -96,14 +110,22 @@ export function PlatformHeader({
         actions={actions}
       />
       <SidePanelContent>
-        <FilesPanel store={store} onClose={() => panel.setOpen(false)} />
+        <FilesPanel store={store} repeated={repeated} onClose={() => panel.setOpen(false)} />
       </SidePanelContent>
     </>
   )
 }
 
 /** Lista completa de ficheros cargados, por grupo: se pueden desmarcar (no se usan) o quitar. */
-function FilesPanel({ store, onClose }: { store: PlatformStore; onClose: () => void }) {
+function FilesPanel({
+  store,
+  repeated,
+  onClose,
+}: {
+  store: PlatformStore
+  repeated: Record<FileGroup, Record<string, number>>
+  onClose: () => void
+}) {
   const { files } = store.state
   const groups = (Object.keys(FILE_GROUP_LABELS) as FileGroup[]).filter((g) => files[g].length > 0)
 
@@ -137,7 +159,21 @@ function FilesPanel({ store, onClose }: { store: PlatformStore; onClose: () => v
                 >
                   {f.name}
                 </span>
-                <span className="ml-auto shrink-0 text-xs text-muted-foreground">{f.rows.length}</span>
+                {(repeated[g][f.name] ?? 0) > 0 && (
+                  <span
+                    className="ml-auto flex shrink-0 items-center gap-0.5 text-xs text-amber-600 dark:text-amber-400"
+                    title={`${repeated[g][f.name]} filas de este fichero están también en otro`}
+                  >
+                    <TriangleAlert className="size-3" />
+                    {repeated[g][f.name]}
+                  </span>
+                )}
+                <span
+                  className={`${(repeated[g][f.name] ?? 0) > 0 ? '' : 'ml-auto '}shrink-0 text-xs text-muted-foreground`}
+                  title={`${f.rows.length} filas`}
+                >
+                  {f.rows.length}
+                </span>
                 <Button
                   variant="ghost"
                   size="icon"

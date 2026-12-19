@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, downloadFile, readXlsxFiles } from '@/lib/files'
-import { enabledRows, type FileGroup, usePlatformState } from '@/lib/workspace'
+import { enabledRows, type FileGroup, fileSignature, usePlatformState } from '@/lib/workspace'
 import { AlbaranTab } from './AlbaranTab'
 import { LabelsMissingDialog, type MissingFix } from './LabelsMissingDialog'
 import { PlatformHeader } from './PlatformHeader'
@@ -57,7 +57,24 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
       for (const f of read.filter((f) => f.rows.length === 0)) {
         toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
       }
-      const loaded = read.filter((f) => f.rows.length > 0)
+      // Duplicados: un fichero con las mismas filas que otro ya cargado (o que otro de esta tanda) no se añade.
+      // Mismo nombre con otro contenido: se sustituye, como hasta ahora, pero se avisa.
+      const current = state.files[group]
+      const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
+      const loaded: typeof read = []
+      for (const f of read.filter((f) => f.rows.length > 0)) {
+        const sig = fileSignature(f.rows)
+        const twin = seen.get(sig)
+        if (twin !== undefined) {
+          toast.warning(
+            twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`,
+          )
+          continue
+        }
+        if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
+        seen.set(sig, f.name)
+        loaded.push(f)
+      }
       if (!loaded.length) return
       store.addFiles(group, loaded)
       if (group === 'orders') {
@@ -140,17 +157,20 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
               {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
               {/* Separa los ficheros de las acciones de la pestaña */}
               {(tab === 'stock' || (config.labels && tab === 'pedidos')) && (
-                <span aria-hidden className="mx-1 h-5 w-px bg-muted-foreground/40" />
-              )}
-              {tab === 'stock' && (
-                <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
-                  <ClipboardCopy /> Copiar listado stock
-                </Button>
-              )}
-              {config.labels && (tab === 'pedidos' || tab === 'stock') && (
-                <Button disabled={!prepared?.rows.length} onClick={() => exportLabels(false)}>
-                  <Download /> Exportar etiquetas
-                </Button>
+                // Separador y botones de la pestaña van juntos: si no caben, bajan de línea a la vez
+                <div className="flex items-center gap-2">
+                  <span aria-hidden className="mx-1 h-5 w-px bg-muted-foreground/40" />
+                  {tab === 'stock' && (
+                    <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
+                      <ClipboardCopy /> Copiar listado stock
+                    </Button>
+                  )}
+                  {config.labels && (tab === 'pedidos' || tab === 'stock') && (
+                    <Button disabled={!prepared?.rows.length} onClick={() => exportLabels(false)}>
+                      <Download /> Exportar etiquetas
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           }
