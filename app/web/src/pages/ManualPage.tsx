@@ -232,7 +232,7 @@ function GuideView({ guide }: { guide: Guide }) {
   )
 }
 
-/** Anterior / Siguiente: solo la palabra; a dónde va, en el tooltip. */
+/** Anterior / Siguiente: una línea con el capítulo al que va (la guía, si cambia, en el tooltip). */
 function StopButton({
   dir,
   stop,
@@ -252,7 +252,7 @@ function StopButton({
   return (
     <Button variant="outline" disabled={!stop} title={full} aria-label={full} onClick={() => stop && onGo(stop.guide, stop.chapter)}>
       {dir === 'prev' && <ChevronLeft />}
-      {word}
+      <span className="max-w-44 truncate">{stop ? stop.guide.chapters[stop.chapter].title : word}</span>
       {dir === 'next' && <ChevronRight />}
     </Button>
   )
