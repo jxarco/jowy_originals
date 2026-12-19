@@ -2,6 +2,7 @@ import { countryCode, GOLDEN_VERIFIED, getPlatform, type PlatformConfig } from '
 import { FileSpreadsheet, FolderOpen, TriangleAlert, X } from 'lucide-react'
 import { type ReactNode, useMemo } from 'react'
 import { PageHeader } from '@/components/PageHeader'
+import { findTool } from '@/lib/tools'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -102,6 +103,7 @@ export function PlatformHeader({
     <>
       <PageHeader
         title={platform.title}
+        icon={findTool(`/plataformas/${config.id}`)?.icon}
         titleExtra={
           <div className="flex flex-wrap gap-1.5">
             {platform.countries.map((c) => (

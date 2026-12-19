@@ -15,6 +15,8 @@ import { CircleDollarSign, Copy, ExternalLink, LoaderCircle, RefreshCw } from 'l
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
+import { StoreLogo } from '@/components/icons/StoreLogo'
+import { WooCommerceIcon } from '@/components/icons/brand-icons'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '@/components/ui/input-group'
@@ -42,6 +44,7 @@ export function WebOrdersPage() {
     <div className="space-y-6">
       <PageHeader
         title={`Web (${WOO_STORES[store].name}): Pedidos`}
+        icon={WooCommerceIcon}
         titleExtra={<ReadOnlyNote />}
         meta={
           <p className="text-sm text-muted-foreground">
@@ -56,7 +59,8 @@ export function WebOrdersPage() {
             <TabsList>
               {WOO_STORE_IDS.map((id) => (
                 <TabsTrigger key={id} value={id}>
-                  {WOO_STORES[id].name}
+                  <StoreLogo store={id} className="h-5" />
+                  <span className="sr-only">{WOO_STORES[id].name}</span>
                 </TabsTrigger>
               ))}
             </TabsList>

@@ -10,7 +10,7 @@ import {
   carriersFor,
   cityZone,
 } from '@jowy/shared'
-import { Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
+import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
@@ -96,6 +96,7 @@ export function TransportPage() {
     <>
       <PageHeader
         title="Transporte"
+        icon={CalculatorIcon}
         meta={<p className="text-sm text-muted-foreground">Coste de envío con CBL (SALVAT en Francia) y SEUR.</p>}
       />
       {error ? (

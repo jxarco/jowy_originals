@@ -1,17 +1,27 @@
 import { PLATFORM_CONFIGS, PLATFORMS } from '@jowy/shared'
+import type { ComponentType } from 'react'
 import {
   BookOpen,
   Calculator,
   Coffee,
-  Globe,
-  type LucideIcon,
   MessageSquare,
   Package,
   PackageSearch,
   ShoppingBag,
-  ShoppingCart,
   Store,
 } from 'lucide-react'
+import {
+  CarrefourIcon,
+  DecathlonIcon,
+  LeroyMerlinIcon,
+  MediaMarktIcon,
+  SheinIcon,
+  SprinterIcon,
+  TemuIcon,
+  TikTokIcon,
+  WooCommerceIcon,
+  WortenIcon,
+} from '@/components/icons/brand-icons'
 
 // Herramientas de la app (mismo menú que la versión actual). El menú lateral se genera a partir de aquí.
 
@@ -19,12 +29,26 @@ export interface Tool {
   path: string
   title: string
   description: string
-  icon: LucideIcon
+  /** Icono de lucide o de marca (los dos aceptan className). */
+  icon: ComponentType<{ className?: string }>
 }
 
 export interface ToolGroup {
   label: string
   tools: Tool[]
+}
+
+// Iconos de marca de la app actual; Miravia y Planeta Huerto no tenían y van con uno genérico
+const PLATFORM_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  'shein': SheinIcon,
+  'tiktok': TikTokIcon,
+  'temu': TemuIcon,
+  'decathlon': DecathlonIcon,
+  'carrefour': CarrefourIcon,
+  'leroy-merlin': LeroyMerlinIcon,
+  'sprinter': SprinterIcon,
+  'worten': WortenIcon,
+  'mediamarkt': MediaMarktIcon,
 }
 
 const platformTool = (p: (typeof PLATFORMS)[number]): Tool => ({
@@ -33,7 +57,7 @@ const platformTool = (p: (typeof PLATFORMS)[number]): Tool => ({
   description: p.carrier
     ? `Pedidos, stock, etiquetas ${p.carrier}, seguimiento e IVA/albaranes.`
     : 'Pedidos, stock e IVA/albaranes.',
-  icon: p.group === 'mirakl' ? Store : ShoppingBag,
+  icon: PLATFORM_ICONS[p.id] ?? (p.group === 'mirakl' ? Store : ShoppingBag),
 })
 
 export const TOOL_GROUPS: ToolGroup[] = [
@@ -41,7 +65,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: 'Web',
     tools: [
       { path: '/web/seguimiento', title: 'Seguimiento/Facturas', description: 'Listado de envíos, mensajes de seguimiento, facturas y estados de WooCommerce.', icon: PackageSearch },
-      { path: '/web/pedidos', title: 'Pedidos', description: 'Pedidos pendientes de las tiendas web.', icon: ShoppingCart },
+      { path: '/web/pedidos', title: 'Pedidos', description: 'Pedidos pendientes de las tiendas web.', icon: WooCommerceIcon },
     ],
   },
   { label: 'Plataformas', tools: PLATFORMS.filter((p) => p.group === 'marketplace').map(platformTool) },
@@ -52,7 +76,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
       { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
       { path: '/otros/mensajes-ac', title: 'Mensajes AC', description: 'Respuestas tipo de atención al cliente.', icon: MessageSquare },
-      { path: '/otros/decathlon-api', title: 'DecathlonMirakl', description: 'Pedidos de Decathlon por la API de Mirakl.', icon: Globe },
+      { path: '/otros/decathlon-api', title: 'DecathlonMirakl', description: 'Pedidos de Decathlon por la API de Mirakl.', icon: DecathlonIcon },
       { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
       { path: '/chill', title: 'Chill', description: 'Un respiro.', icon: Coffee },
     ],

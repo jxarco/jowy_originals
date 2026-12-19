@@ -16,12 +16,13 @@ import {
   wooInvoice,
   wooOrderUrl,
 } from '@jowy/shared'
-import { Copy, ExternalLink, Eye, LoaderCircle, MoreVertical, PlaneTakeoff, Plus, RefreshCw, CheckCircle, Star } from 'lucide-react'
+import { Copy, ExternalLink, PackageSearch, Eye, LoaderCircle, MoreVertical, PlaneTakeoff, Plus, RefreshCw, CheckCircle, Star } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { EmptyDrop } from '@/components/EmptyDrop'
 import { FilePickerButton } from '@/components/FilePicker'
+import { StoreLogo } from '@/components/icons/StoreLogo'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -87,6 +88,7 @@ export function WebTrackingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Gestión de pedidos WEB"
+        icon={PackageSearch}
         titleExtra={<ReadOnlyNote />}
         meta={
           <p className="text-sm text-muted-foreground">
@@ -99,7 +101,14 @@ export function WebTrackingPage() {
               <TabsList>
                 {TABS.map((t) => (
                   <TabsTrigger key={t.id} value={t.id}>
-                    {t.name}
+                    {t.id !== 'otros' ? (
+                      <>
+                        <StoreLogo store={t.id} className="h-5" />
+                        <span className="sr-only">{t.name}</span>
+                      </>
+                    ) : (
+                      t.name
+                    )}
                     <span className="text-muted-foreground tabular-nums">{split.groups[t.id].length}</span>
                   </TabsTrigger>
                 ))}

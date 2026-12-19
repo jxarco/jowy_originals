@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 /**
  * Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros).
@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
  */
 export function PageHeader({
   title,
+  icon: Icon,
   titleExtra,
   meta,
   right,
@@ -15,6 +16,8 @@ export function PageHeader({
   actions,
 }: {
   title: string
+  /** Icono delante del título (el de la herramienta o la marca). */
+  icon?: ComponentType<{ className?: string }>
   /** Junto al título (p. ej. los países). */
   titleExtra?: ReactNode
   meta?: ReactNode
@@ -27,6 +30,7 @@ export function PageHeader({
       <div className="grid gap-4 @2xl:grid-cols-[1fr_auto] @5xl:grid-cols-[1fr_auto_1fr]">
         <div className="min-w-0 space-y-2 @2xl:col-start-1 @2xl:row-start-1 @5xl:row-span-2">
           <div className="flex items-center gap-3">
+            {Icon && <Icon className="size-7 shrink-0" />}
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
             {titleExtra}
           </div>
