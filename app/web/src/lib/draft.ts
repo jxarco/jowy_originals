@@ -9,7 +9,11 @@ import {
   diffDatasets,
   hasErrors,
   type Issue,
+  type CompanyProfile,
   type MasterData,
+  normTitle,
+  type SeurColumn,
+  seurColumnsOf,
   isEmptyOverrides,
   type MessageRecord,
   type ProductRecord,
@@ -85,6 +89,15 @@ export function draftTariffs(carrier: keyof NonNullable<DatasetOverrides['tariff
 
 export function draftProfile(profile: NonNullable<DatasetOverrides['profile']>) {
   commit({ ...overrides, profile }, base())
+}
+
+/** Pone (o cambia) la zona de un título en la relación del perfil. */
+export function setSeurColumn(profile: CompanyProfile, title: string, zone: number | null) {
+  const columns = seurColumnsOf(profile)
+  const key = normTitle(title)
+  const exists = columns.some((c) => normTitle(c.title) === key)
+  const next: SeurColumn[] = exists ? columns.map((c) => (normTitle(c.title) === key ? { ...c, zone } : c)) : [...columns, { title, zone }]
+  draftProfile({ ...structuredClone(profile), seurColumns: next })
 }
 
 /** Descartar un cambio suelto (área + clave) o todo un área. */

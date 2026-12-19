@@ -1,5 +1,6 @@
 import { CALC_CARRIERS, type CalcCarrier } from '../calculator'
-import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
+import type { CompanyProfile, DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
+import { seurColumnsOf } from './seur'
 
 // Diferencias entre dos versiones de los datos maestros: qué se añade, qué se quita y qué cambia, campo a campo.
 
@@ -62,6 +63,14 @@ function flatten(value: unknown, prefix = '', out: Record<string, unknown> = {})
   return out
 }
 
+/** Perfil campo a campo. Las columnas de SEUR van una por título ("SEUR: Area BCN" → "zona 1"). */
+function flattenProfile(profile: CompanyProfile): Record<string, unknown> {
+  const { seurColumns: _s, ...rest } = profile
+  const out = flatten(rest)
+  for (const c of seurColumnsOf(profile)) out[`Columna SEUR "${c.title}"`] = c.zone === null ? 'no se usa' : `zona ${c.zone}`
+  return out
+}
+
 export function diffDatasets(before: DatasetContent, after: DatasetContent): DatasetDiff {
   const tariffs: TariffChange[] = []
   for (const carrier of CALC_CARRIERS) {
@@ -77,8 +86,8 @@ export function diffDatasets(before: DatasetContent, after: DatasetContent): Dat
       }
     }
   }
-  const pa = flatten(before.profile)
-  const pb = flatten(after.profile)
+  const pa = flattenProfile(before.profile)
+  const pb = flattenProfile(after.profile)
   const profile = [...new Set([...Object.keys(pa), ...Object.keys(pb)])]
     .filter((k) => !same(pa[k], pb[k]))
     .map((k) => ({ field: k, before: pa[k], after: pb[k] }))

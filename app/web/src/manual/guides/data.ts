@@ -188,8 +188,8 @@ export const dataGuide: Guide = {
         {
           type: 'list',
           items: [
-            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
-            '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y una columna por zona.',
+            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `tarifa_seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
+            '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y las mismas columnas. En SEUR, ver más abajo.',
             '**3. Subirla** con **Subir tarifa nueva** en la tarjeta del transportista.',
             '**4. Revisar** qué precios cambian (antes → después y en %). Si sale algo raro, como precios que bajan sin motivo, seguramente el Excel no era el bueno.',
             '**5. Usar esta tarifa** la pasa al borrador. Después, guardar desde **Cambios sin guardar**, con una nota como "Tarifa SEUR 2027".',
@@ -197,6 +197,27 @@ export const dataGuide: Guide = {
         },
       ],
       sections: [
+        {
+          title: 'SEUR: columnas con nombre en vez de zonas',
+          blocks: [
+            {
+              type: 'p',
+              text: 'El PDF de SEUR no numera las zonas: cada columna tiene un nombre ("Area BCN", "Corto España Penínsular", "Península Ceuta"…), y varias columnas pueden tener los mismos precios. Por eso el Excel de SEUR **copia la tabla del PDF tal cual**: la fila **Kilos** con los nombres de las columnas, y debajo las filas **Hasta 1 kg**, **Hasta 3 kg**… La última fila (**Hasta 99.999,999 kg** o **€/kg**) lleva el precio por kilo de más. Si se pegan las dos tablas del PDF una debajo de otra, también vale.',
+            },
+            {
+              type: 'p',
+              text: 'La app sabe a qué zona va cada columna. La lista está en la tarjeta de SEUR, en **Ver las columnas del PDF y su zona**, y se puede cambiar.',
+            },
+            {
+              type: 'list',
+              items: [
+                '**Columna con un nombre nuevo** (SEUR cambia los nombres algunos años): la app no deja usar la tarifa hasta que se elige su zona, o "No se usa". Lo elegido se guarda para la próxima vez.',
+                '**Columnas de la misma zona con precios distintos** (por ejemplo Ceuta y Melilla): sale un aviso. Seguramente SEUR ha cambiado sus zonas: mejor preguntar antes de guardar.',
+                '**Zona sin ninguna columna**: error. Falta alguna columna en el Excel.',
+              ],
+            },
+          ],
+        },
         {
           title: 'Botones de la tarjeta de cada transportista',
           blocks: [

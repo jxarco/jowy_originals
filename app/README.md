@@ -292,7 +292,7 @@ La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`,
 - **Ficheros del repo más nuevos:** si `data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
 - **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
 
-Con el servidor, la fuente será `worker` (§8.8).
+Con el servidor, la fuente será `worker` (§8.9).
 
 El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y mensajes) y `useTariffs()` salen de él, así que todas las herramientas leen la versión actual.
 
@@ -346,7 +346,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 | Alta, cambio y baja de productos | Catálogo ("Nuevo producto") y ficha ("Editar"). Cambiar el SKU crea el nuevo y quita el viejo. |
 | Mapa de SKUs | Ajustes → Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
 | Mensajes | Ajustes → Datos → Mensajes. |
-| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `data/`. Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
+| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
 | Perfil de empresa | Ajustes → Datos → Perfil de empresa (§9). |
 | Historial | Ajustes → Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
 
@@ -375,7 +375,35 @@ El resto queda igual, y lo comprueba un test.
 
 `writeTariffWorkbook` escribe las tarifas con el formato de `data/` (`KG` o `Kilos` y una columna por zona). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`.
 
-### 8.8 Flujo con el servidor (previsto)
+### 8.8 Tarifa de SEUR por columnas del PDF (`shared/src/data/seur.ts`)
+
+El PDF de SEUR no numera las zonas: cada columna lleva un título, varias columnas pueden ser la misma tarifa y los títulos cambian de un año a otro (en 2024/25 había "Largo Baleares" y "Provinciales"; en 2026, "Medio Baleares" y no hay "Provinciales"). Por dentro la tarifa sigue siendo por zonas (`seur.xlsx`, columnas 1 a 7); lo que cambia es el fichero que se sube y se descarga.
+
+**Relación título → zona:** `profile.seurColumns` (`SeurColumn[]`: `title`, `zone`; `zone: null` = la columna no se usa). Se guarda con los datos, así que tiene versiones y diff como el resto. Los perfiles guardados antes de existir no la tienen: se lee siempre con `seurColumnsOf`, que da `DEFAULT_SEUR_COLUMNS` (el PDF de 2026). Los títulos se comparan sin tildes, mayúsculas ni espacios de más (`normTitle`).
+
+| Zona | Columnas del PDF 2026 |
+|---|---|
+| 1 | Area BCN |
+| 2 | Corto España Penínsular, Medio España Penínsular |
+| 3 | Largo España Penínsular |
+| 4 | Largo España Pen Portugal |
+| 5 | Medio Baleares |
+| 6 | Pen con Canarias Menores, Península con Canarias Mayores |
+| 7 | Península Ceuta, Península Meilla (así en el PDF) |
+
+**Lectura** (`parseSeurTitleWorkbook`):
+
+- **Tablas:** cada fila cuya primera celda es "Kilos" abre una tabla con sus títulos. Vale una tabla con todas las columnas o las dos del PDF una debajo de otra. Las filas que no son de precios (el título "ENTREGA PARTICULARES", el reembolso…) se ignoran.
+- **Tramos:** "Hasta N kg" → `N`; "Hasta 99.999,999 kg" o "€/kg" → `max`.
+- **Precios:** números o texto con formato español ("3,4 €", "1.327,51 €"). En la fila `max` se coge el número que va delante de "€/kg", así que vale el texto del PDF tal cual ("36,64 € 0,44 €/kg Desde 60 kg").
+- **Errores:** título que no está en la relación (la pantalla deja elegir su zona en el momento, y se guarda en el perfil), título repetido, zona sin ninguna columna, precio que no es un número.
+- **Aviso:** dos columnas de la misma zona con precios distintos. Se usa la primera.
+
+`isSeurTitleWorkbook` distingue este formato del de `seur.xlsx` (cabecera con columnas 1 a 7), que se sigue aceptando. La descarga (`writeSeurTitleWorkbook`, `tarifa_seur.xlsx`) escribe una sola tabla con las columnas que tienen zona, en el orden de la relación, con formato de moneda. Un test comprueba que el PDF de 2026 da lo mismo que `data/seur.xlsx`, y que descargar y volver a subir no cambia nada.
+
+Los ficheros para `data/` siguen saliendo con el formato por zonas (`seur.xlsx`), que es el que lee la app antigua.
+
+### 8.9 Flujo con el servidor (previsto)
 
 Es el funcionamiento acordado para cuando exista el Worker con R2 (§17). La interfaz de edición (§8.5 y §8.6) ya es la definitiva: lo que cambia es dónde se guarda y de dónde se lee.
 
@@ -437,6 +465,7 @@ Son los datos de la empresa que hoy están en el código:
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
 | % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`. |
 | Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
+| Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. **Esta sí se usa**: es la que lee el Excel que se sube. |
 
 `defaultProfile()` los reúne en un `CompanyProfile`.
 
@@ -517,7 +546,7 @@ Ruta `/manual/:guia`. El texto vive en `web/src/manual/guides/*.ts` **como datos
 
 Una guía con `draft: true` sale como "En construcción".
 
-Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.8) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
+Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
 
 ---
 
@@ -593,7 +622,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 | **Cloudflare Pages** | Sirve `web/dist`. El build se lanza desde `app/` con `npm run build`, en el dominio de la empresa. |
 | **Cloudflare Access** | Login con el email de cada persona. Solo entran los emails autorizados. |
 | **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
-| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.8. |
+| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
 | **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
 
 Reglas del plan gratuito, que se respetan desde el diseño:

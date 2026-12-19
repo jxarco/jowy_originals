@@ -6,6 +6,7 @@ import type { AcMessage, MasterData, Product, SkuMapEntry } from '../master'
 import type { PlatformId } from '../platforms'
 import { ALWAYS_CBL, CBL_RULES } from '../transport'
 import { readWorkbook, sheetRows } from '../xlsx'
+import { DEFAULT_SEUR_COLUMNS, type SeurColumn } from './seur'
 
 // Datos maestros en un formato único (JSON), con versión. Es lo que se guardará en R2: un solo fichero que la app
 // descarga una vez. Se construye desde los xlsx de data/ y se convierte a lo que usa el resto de la app (MasterData,
@@ -60,6 +61,8 @@ export interface CompanyProfile {
   transportPct: Partial<Record<PlatformId, Partial<Record<Country, number>>>>
   cblRules: CblRule[]
   alwaysCbl: string[]
+  /** Columnas del PDF de SEUR → zona (seur.ts). Falta en los perfiles guardados antes de existir: usar seurColumnsOf. */
+  seurColumns?: SeurColumn[]
 }
 
 export interface DatasetVersion {
@@ -91,6 +94,7 @@ export function defaultProfile(): CompanyProfile {
     transportPct: TRANSPORT_COST_PCT,
     cblRules: CBL_RULES.map((r) => ({ ...r })),
     alwaysCbl: [...ALWAYS_CBL],
+    seurColumns: DEFAULT_SEUR_COLUMNS,
   })
 }
 

@@ -1,4 +1,5 @@
 import { CALC_CARRIERS } from '../calculator'
+import { normTitle, SEUR_ZONES, seurColumnsOf } from './seur'
 import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 
 // Comprobación de los datos maestros antes de usarlos o guardarlos. Los errores impiden guardar; los avisos no.
@@ -132,6 +133,22 @@ export function validateDataset(ds: DatasetContent): Issue[] {
       if (!isNum(pct) || pct < 0 || pct >= 1)
         issues.push({ level: 'error', area: 'profile', key: `${platform} ${country}`, message: 'El % de transporte tiene que ir entre 0 y 1 (p. ej. 0,19).' })
     }
+  }
+
+  const seurTitles = new Set<string>()
+  const seurZones = new Set<number>()
+  for (const c of seurColumnsOf(ds.profile)) {
+    const key = normTitle(c.title)
+    const add = (message: string) => issues.push({ level: 'error', area: 'profile', key: c.title || '(sin título)', message })
+    if (!key) add('Columna de SEUR sin título.')
+    else if (seurTitles.has(key)) add('Columna de SEUR repetida.')
+    seurTitles.add(key)
+    if (c.zone !== null && (!Number.isInteger(c.zone) || c.zone < 1 || c.zone > SEUR_ZONES)) add(`La zona de SEUR tiene que ir de 1 a ${SEUR_ZONES}.`)
+    else if (c.zone !== null) seurZones.add(c.zone)
+  }
+  for (let z = 1; z <= SEUR_ZONES; z++) {
+    if (!seurZones.has(z))
+      issues.push({ level: 'warning', area: 'profile', key: `SEUR zona ${z}`, message: `Ninguna columna del PDF de SEUR va a la zona ${z}: no se podrá subir la tarifa.` })
   }
 
   return issues
