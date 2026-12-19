@@ -23,18 +23,21 @@ function info(id: PlatformId) {
   return { name, c, site: MARKETPLACE_URLS[id] ?? 'la web de la plataforma', carrierSite: CARRIER_URLS[c] ?? `la web de ${c}` }
 }
 
-/** "Shein (SEUR), TikTok (CTT) y Temu (CTT)". */
-const carriersText = () => {
-  const parts = EXPORT_PLATFORMS.map((id) => `${info(id).name} (${info(id).c})`)
-  return `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`
-}
+/** "a, b y c". */
+const joinEs = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}`)
+
+/** "Shein (SEUR), TikTok (CTT) y Temu (CTT)": sale de la lista, vale aunque se añada otra plataforma. */
+const carriersText = () => joinEs(EXPORT_PLATFORMS.map((id) => `${info(id).name} (${info(id).c})`))
+
+/** Nombre de la guía: las plataformas de la lista. */
+const guideName = () => joinEs(EXPORT_PLATFORMS.map((id) => info(id).name))
 
 const commonChapter = (): Chapter => ({
-  title: 'Cómo funcionan las tres',
+  title: 'Proceso común',
   intro: [
     {
       type: 'p',
-      text: 'Shein, TikTok y Temu funcionan igual. Cada una agrupa los procesos de la gestión diaria y semanal de pedidos: el control de stock, la generación de etiquetas del transportista, la incorporación del seguimiento y la documentación fiscal (IVA) y de albaranes, que luego se pasan a Factusol. **Todo se hace a partir de archivos Excel generados por plataformas externas y por la propia aplicación.**',
+      text: 'Todas estas plataformas funcionan igual. Cada una agrupa los procesos de la gestión diaria y semanal de pedidos: el control de stock, la generación de etiquetas del transportista, la incorporación del seguimiento y la documentación fiscal (IVA) y de albaranes, que luego se pasan a Factusol. **Todo se hace a partir de archivos Excel generados por plataformas externas y por la propia aplicación.**',
     },
     {
       type: 'p',
@@ -166,8 +169,8 @@ function platformChapter(id: PlatformId): Chapter {
 
 export const exportPlatformsGuide: Guide = {
   id: 'plataformas',
-  label: 'Shein, TikTok y Temu',
-  title: 'Shein, TikTok y Temu',
+  label: guideName(),
+  title: guideName(),
   paths: EXPORT_PLATFORMS.map((id) => `/plataformas/${id}`),
   // El "?" de cada plataforma abre su capítulo
   pathChapters: Object.fromEntries(EXPORT_PLATFORMS.map((id, i) => [`/plataformas/${id}`, i + 1])),
