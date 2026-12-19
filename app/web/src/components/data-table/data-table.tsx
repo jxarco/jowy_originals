@@ -119,7 +119,10 @@ export function DataTable({
       meta: { title },
       filterFn: facetColumns.includes(title) ? inValues : includesText,
       sortingFn: 'alphanumeric',
-      header: ({ column }) => (
+      // Columna sin título (p. ej. una estrella de favorito): sin cabecera, sin ordenar y siempre visible
+      enableSorting: title !== '',
+      enableHiding: title !== '',
+      header: ({ column }) => title === '' ? null : (
         <DataTableColumnHeader
           column={column}
           title={title}

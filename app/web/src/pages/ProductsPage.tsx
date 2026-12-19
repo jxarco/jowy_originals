@@ -1,8 +1,9 @@
 import { skuFamily, transportForItem } from '@jowy/shared'
-import { Package, Star } from 'lucide-react'
+import { Package } from 'lucide-react'
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { DataTable } from '@/components/data-table/data-table'
+import { FavStar } from '@/components/FavStar'
 import { PageHeader } from '@/components/PageHeader'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMaster } from '@/lib/master'
@@ -11,7 +12,8 @@ import { useSkuPrefs } from '@/lib/sku-prefs'
 
 // Catálogo: todos los productos de data/products.xlsx. Cada uno abre su ficha.
 
-const HEADER = ['PRODUCTO', 'FAMILIA', 'MEDIDAS (cm)', 'PESO (kg)', 'UDS./BULTO', 'TRANSPORTE', 'FAVORITO']
+// La primera, sin título: la estrella de favorito. FAVORITO (oculta) queda para el filtro
+const HEADER = ['', 'PRODUCTO', 'FAMILIA', 'MEDIDAS (cm)', 'PESO (kg)', 'UDS./BULTO', 'TRANSPORTE', 'FAVORITO']
 const num = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 })
 
 export function ProductsPage() {
@@ -22,6 +24,7 @@ export function ProductsPage() {
     if (state.status !== 'ready') return []
     const { master } = state
     return Object.values(master.products).map((p) => [
+      prefs.favorites.includes(p['CÓDIGO']) ? 'Sí' : 'No',
       // SKU y descripción juntos: el buscador encuentra por cualquiera de los dos
       `${p['CÓDIGO']} · ${p['DESCRIPCIÓN'] ?? ''}`,
       skuFamily(p['CÓDIGO']),
@@ -55,8 +58,13 @@ export function ProductsPage() {
           rows={rows}
           filter="PRODUCTO"
           facets={[{ column: 'FAMILIA' }, { column: 'TRANSPORTE' }, { column: 'FAVORITO', options: ['Sí', 'No'] }]}
-          centered={['UDS./BULTO', 'TRANSPORTE', 'FAVORITO']}
-          cell={(title, value) => {
+          hiddenColumns={['FAVORITO']}
+          centered={['UDS./BULTO', 'TRANSPORTE']}
+          cell={(title, value, row) => {
+            if (title === '') {
+              const sku = String(row[1]).split(' · ')[0]!
+              return <FavStar sku={sku} on={value === 'Sí'} className="size-7" />
+            }
             if (title === 'PRODUCTO') {
               const [sku, ...desc] = String(value).split(' · ')
               return (
@@ -66,7 +74,6 @@ export function ProductsPage() {
                 </Link>
               )
             }
-            if (title === 'FAVORITO') return value === 'Sí' ? <Star className="mx-auto size-4 fill-amber-400 text-amber-400" /> : null
             return undefined
           }}
         />
