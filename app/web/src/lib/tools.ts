@@ -68,9 +68,12 @@ export function findTool(pathname: string): Tool | undefined {
 /** Seguimiento probado con un listado real (golden). En el resto la pestaña sale desactivada hasta probarlo. */
 export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
 
+/** Herramientas (fuera de plataformas) que ya tienen página propia. */
+export const TOOL_PAGES: readonly string[] = ['/otros/transporte']
+
 /** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
 export function isPorted(path: string): boolean {
-  if (path === '/' || path === '/ajustes') return true
+  if (path === '/' || path === '/ajustes' || TOOL_PAGES.includes(path)) return true
   const id = path.startsWith('/plataformas/') ? path.slice('/plataformas/'.length) : null
   return !!id && id in PLATFORM_CONFIGS
 }

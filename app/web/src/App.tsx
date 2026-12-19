@@ -5,7 +5,8 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlatformPage } from '@/pages/PlatformPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ToolPage } from '@/pages/ToolPage'
-import { ALL_TOOLS } from '@/lib/tools'
+import { TransportPage } from '@/pages/TransportPage'
+import { ALL_TOOLS, TOOL_PAGES } from '@/lib/tools'
 
 export default function App() {
   return (
@@ -14,7 +15,8 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path="plataformas/:id" element={<PlatformPage />} />
-          {ALL_TOOLS.filter((t) => !t.path.startsWith('/plataformas/')).map((t) => (
+          <Route path="otros/transporte" element={<TransportPage />} />
+          {ALL_TOOLS.filter((t) => !t.path.startsWith('/plataformas/') && !TOOL_PAGES.includes(t.path)).map((t) => (
             <Route key={t.path} path={t.path} element={<ToolPage />} />
           ))}
           <Route path="ajustes" element={<SettingsPage />} />
