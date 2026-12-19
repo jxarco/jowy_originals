@@ -1,4 +1,8 @@
+import { CircleHelp } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { Button } from '@/components/ui/button'
+import { guideForPath } from '@/manual'
 
 /**
  * Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros).
@@ -25,6 +29,8 @@ export function PageHeader({
   center?: ReactNode
   actions?: ReactNode
 }) {
+  // Botón de ayuda: abre la guía del manual de esta herramienta, si la tiene
+  const guide = guideForPath(useLocation().pathname)
   return (
     <div className="@container">
       <div className="grid gap-4 @2xl:grid-cols-[1fr_auto] @5xl:grid-cols-[1fr_auto_1fr]">
@@ -33,6 +39,18 @@ export function PageHeader({
             {Icon && <Icon className="size-7 shrink-0" />}
             <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
             {titleExtra}
+            {guide && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                nativeButton={false}
+                render={<Link to={guide.id === 'general' ? '/manual' : `/manual/${guide.id}`} />}
+                title={`Manual: ${guide.title}`}
+                aria-label={`Manual: ${guide.title}`}
+              >
+                <CircleHelp className="text-muted-foreground" />
+              </Button>
+            )}
           </div>
           {meta}
         </div>

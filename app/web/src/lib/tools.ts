@@ -102,7 +102,7 @@ export function findTool(pathname: string): Tool | undefined {
 export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */
-export const TOOL_PAGES: readonly string[] = ['/dashboard', '/otros/transporte', '/web/pedidos', '/web/seguimiento']
+export const TOOL_PAGES: readonly string[] = ['/dashboard', '/manual', '/otros/transporte', '/web/pedidos', '/web/seguimiento']
 
 /** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
 export function isPorted(path: string): boolean {

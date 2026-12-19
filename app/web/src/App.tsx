@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import { HomePage } from '@/pages/HomePage'
+import { ManualPage } from '@/pages/ManualPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlatformPage } from '@/pages/PlatformPage'
 import { SettingsPage } from '@/pages/SettingsPage'
@@ -21,6 +22,8 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path="dashboard" element={<Suspense><DashboardPage /></Suspense>} />
+          <Route path="manual" element={<ManualPage />} />
+          <Route path="manual/:guide" element={<ManualPage />} />
           <Route path="plataformas/:id" element={<PlatformPage />} />
           <Route path="otros/transporte" element={<TransportPage />} />
           <Route path="web/pedidos" element={<WebOrdersPage />} />
