@@ -443,22 +443,48 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
   const kind = pallet ? (count === 1 ? 'pallet' : 'pallets') : count === 1 ? 'saca' : 'sacas'
   const perPackage = o.packaging.unitsPerPackage
 
+  const icon = pallet ? <Package className="size-4 shrink-0 text-muted-foreground" /> : <ShoppingBag className="size-4 shrink-0 text-muted-foreground" />
+  const copyButton = (
+    <Button variant="ghost" size="icon-sm" onClick={copy} title="Copiar precio" aria-label="Copiar precio">
+      <Copy />
+    </Button>
+  )
+
+  // Plegado: una sola línea (el destino ya sale debajo del código postal)
+  if (!details) {
+    return (
+      <div className={cn('@container flex items-center gap-3 rounded-lg border px-3 py-2', highlight && 'border-primary/50 bg-primary/5')}>
+        <div className="flex min-w-0 items-center gap-2 text-sm">
+          {icon}
+          <span className="font-medium whitespace-nowrap">
+            {count} {kind}
+          </span>
+          {count > 1 && <span className="truncate text-muted-foreground">({groupUnits(perPackage)})</span>}
+        </div>
+        <div className="ml-auto flex shrink-0 items-center gap-2">
+          <span className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:inline" title="Tarifa × recargo de combustible">
+            {EUR.format(o.price)} × {num(o.fuelFactor)}
+          </span>
+          <span className="text-xl font-semibold tabular-nums" title={`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible`}>
+            {formatted}
+          </span>
+          {copyButton}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className={cn('@container rounded-lg border p-4', highlight && 'border-primary/50 bg-primary/5')}>
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-          {pallet ? <Package className="size-4 shrink-0 text-muted-foreground" /> : <ShoppingBag className="size-4 shrink-0 text-muted-foreground" />}
+          {icon}
           <span className="font-medium whitespace-nowrap">
             {count} {kind}
           </span>
           {count > 1 && (
             <span className="text-muted-foreground" title="Unidades por bulto">
               ({groupUnits(perPackage)})
-            </span>
-          )}
-          {!details && (
-            <span className="basis-full text-xs text-muted-foreground">
-              {o.city} · zona {o.zones.join(' + ')}
             </span>
           )}
         </div>
@@ -469,31 +495,27 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
               {EUR.format(o.price)} × {num(o.fuelFactor)} combustible
             </div>
           </div>
-          <Button variant="ghost" size="icon" onClick={copy} title="Copiar precio" aria-label="Copiar precio">
-            <Copy />
-          </Button>
+          {copyButton}
         </div>
       </div>
 
-      {details && (
-        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
-          <Item label="Destino">
-            {o.city} · zona {o.zones.join(' + ')}
-          </Item>
-          <Item label="Medidas">
-            {num(o.height)} × {num(o.width)} × {num(o.depth)} m
-          </Item>
-          <Item label="Volumen">{num(o.totalVolume, 5)} m³</Item>
-          <Item label="Peso real">{num(o.weight)} kg</Item>
-          <Item label="Kg volum.">
-            {num(o.volumeKgs, 2)} kg <span className="text-muted-foreground">(×{o.volFactor})</span>
-          </Item>
-          <Item label="Se cobra">
-            {num(o.chargeableKgs, 2)} kg <span className="text-muted-foreground">{o.byVolume ? 'por volumen' : 'por peso'}</span>
-          </Item>
-          <Item label="Tramo">{o.bracket === 'max' ? 'último (€/kg)' : `hasta ${o.bracket} kg`}</Item>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
+        <Item label="Destino">
+          {o.city} · zona {o.zones.join(' + ')}
+        </Item>
+        <Item label="Medidas">
+          {num(o.height)} × {num(o.width)} × {num(o.depth)} m
+        </Item>
+        <Item label="Volumen">{num(o.totalVolume, 5)} m³</Item>
+        <Item label="Peso real">{num(o.weight)} kg</Item>
+        <Item label="Kg volum.">
+          {num(o.volumeKgs, 2)} kg <span className="text-muted-foreground">(×{o.volFactor})</span>
+        </Item>
+        <Item label="Se cobra">
+          {num(o.chargeableKgs, 2)} kg <span className="text-muted-foreground">{o.byVolume ? 'por volumen' : 'por peso'}</span>
+        </Item>
+        <Item label="Tramo">{o.bracket === 'max' ? 'último (€/kg)' : `hasta ${o.bracket} kg`}</Item>
       </dl>
-      )}
     </div>
   )
 }
