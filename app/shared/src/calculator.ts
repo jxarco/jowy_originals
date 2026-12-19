@@ -138,7 +138,7 @@ export const ZONE_RULES: Record<CalcCountry, ZoneRule[]> = {
 
 // ---------- Tarifas (data/cbl.xlsx, seur.xlsx, salvat.xlsx) ----------
 
-const TARIFF_LAYOUT: Record<CalcCarrier, { zones: number; kgColumn: string; zoneColumn: (i: number) => string }> = {
+export const TARIFF_LAYOUT: Record<CalcCarrier, { zones: number; kgColumn: string; zoneColumn: (i: number) => string }> = {
   CBL: { zones: 11, kgColumn: 'KG', zoneColumn: (i) => `${i}` },
   SEUR: { zones: 7, kgColumn: 'Kilos', zoneColumn: (i) => `${i}` },
   SALVAT: { zones: 49, kgColumn: 'KG', zoneColumn: (i) => `ZONA ${i}` },
