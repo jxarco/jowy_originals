@@ -28,7 +28,6 @@ export function PlatformHeader({
 
   const meta = (
     <div className="flex flex-wrap items-center gap-2">
-      {platform.carrier && <Badge variant="secondary">{platform.carrier}</Badge>}
       {platform.countries.map((c) => (
         <Badge key={c} variant="outline">
           {c}
@@ -78,7 +77,12 @@ export function PlatformHeader({
 
   return (
     <>
-      <PageHeader title={platform.title} meta={meta} right={right} />
+      <PageHeader
+        title={platform.title}
+        titleExtra={platform.carrier && <Badge variant="secondary">{platform.carrier}</Badge>}
+        meta={meta}
+        right={right}
+      />
       <SidePanelContent>
         <FilesPanel store={store} onClose={() => panel.setOpen(false)} />
       </SidePanelContent>
