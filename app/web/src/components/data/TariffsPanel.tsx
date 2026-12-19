@@ -15,7 +15,7 @@ import {
   type ZonePrices,
 } from '@jowy/shared'
 import { Download, Undo2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { type DragEvent, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { FilePickerButton } from '@/components/FilePicker'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { draftTariffs, discardChange, setSeurColumn, useDraft } from '@/lib/draft'
 import { downloadFile } from '@/lib/files'
 import { useMasterData } from '@/lib/master-data'
+import { cn } from '@/lib/utils'
 import { TariffChanges } from './DiffView'
 import { IssuesList } from './IssuesList'
 import { SeurColumnsList, ZoneSelect } from './SeurColumns'
@@ -66,6 +67,26 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
   }, [upload, carrier, seurColumns])
 
   const onFiles = async (files: File[]) => setUpload(new Uint8Array(await files[0]!.arrayBuffer()))
+  // La tarjeta entera acepta el Excel arrastrado
+  const [over, setOver] = useState(false)
+  const hasFiles = (e: DragEvent) => e.dataTransfer.types.includes('Files')
+  const drop = {
+    onDragOver: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      setOver(true)
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false)
+    },
+    onDrop: (e: DragEvent) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      setOver(false)
+      const files = Array.from(e.dataTransfer.files)
+      if (files.length) void onFiles(files)
+    },
+  }
   const preview = read?.prices ?? null
 
   const candidate = preview ? { ...next, tariffs: { ...next.tariffs, [carrier]: preview } } : null
@@ -78,12 +99,13 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
     })
 
   return (
-    <Card>
+    <Card {...drop} className={cn('transition-shadow', over && 'ring-2 ring-primary')}>
       <CardHeader>
         <CardTitle>{carrier}</CardTitle>
         <CardDescription>
           {ABOUT[carrier]} · {s.zones} zonas, {s.brackets} tramos ({s.first}–{s.last} kg)
           {pending && <span className="text-amber-600 dark:text-amber-400"> · cambio sin guardar</span>}
+          {over && <span className="text-primary"> · suelta para subir la tarifa</span>}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -134,7 +156,7 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          Ejemplo: zona 1, {s.first} kg = {eur.format(next.tariffs[carrier][1]?.[s.first ?? ''] ?? 0)}.{' '}
+          También se puede arrastrar el Excel a esta tarjeta. Ejemplo: zona 1, {s.first} kg = {eur.format(next.tariffs[carrier][1]?.[s.first ?? ''] ?? 0)}.{' '}
           {carrier === 'SEUR'
             ? 'El xlsx lleva la tabla del PDF tal cual: los títulos de columna en la fila "Kilos" y las filas "Hasta N kg". Cada título va a su zona según la lista de abajo.'
             : `El xlsx tiene que tener el mismo formato que ${FILE[carrier]} (una fila por tramo de kg y una columna por zona).`}
