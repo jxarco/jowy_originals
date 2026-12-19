@@ -176,7 +176,7 @@ function GuideView({ guide }: { guide: Guide }) {
         icon={BookOpen}
         meta={<p className="text-muted-foreground">Cómo hacer el trabajo de cada día con la aplicación, paso a paso.</p>}
         right={
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <StopButton dir="prev" stop={prev} current={guide} onGo={goTo} />
             <StopButton dir="next" stop={next} current={guide} onGo={goTo} />
             <Button
@@ -252,7 +252,7 @@ function StopButton({
   return (
     <Button variant="outline" disabled={!stop} title={full} aria-label={full} onClick={() => stop && onGo(stop.guide, stop.chapter)}>
       {dir === 'prev' && <ChevronLeft />}
-      <span className="max-w-44 truncate">{stop ? stop.guide.chapters[stop.chapter].title : word}</span>
+      <span className="max-w-28 truncate @4xl:max-w-44">{stop ? stop.guide.chapters[stop.chapter].title : word}</span>
       {dir === 'next' && <ChevronRight />}
     </Button>
   )

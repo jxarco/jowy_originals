@@ -1,5 +1,6 @@
 import { dataGuide } from './guides/data'
 import { generalGuide } from './guides/general'
+import { messagesGuide } from './guides/messages'
 import { exportPlatformsGuide, miraklGuide, miraviaGuide, transportGuide } from './guides/platforms'
 import { webGuide } from './guides/web'
 import type { Guide } from './types'
@@ -18,7 +19,7 @@ export const GUIDE_GROUPS: { label: string; guides: Guide[] }[] = [
     label: 'Marketplaces',
     guides: [exportPlatformsGuide, miraviaGuide, miraklGuide],
   },
-  { label: 'Herramientas y datos', guides: [transportGuide, dataGuide] },
+  { label: 'Herramientas y datos', guides: [transportGuide, messagesGuide, dataGuide] },
 ]
 
 /** Todas las guías, en orden. */
