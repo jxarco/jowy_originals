@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ThemeProvider } from '@/lib/theme'
 import { DropProvider } from '@/lib/drop'
+import { SidePanelProvider } from '@/lib/side-panel'
 import { WorkspaceProvider } from '@/lib/workspace'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import App from './App.tsx'
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')!).render(
       <TooltipProvider>
         <WorkspaceProvider>
           <DropProvider>
-            <App />
+            <SidePanelProvider>
+              <App />
+            </SidePanelProvider>
           </DropProvider>
         </WorkspaceProvider>
       </TooltipProvider>
