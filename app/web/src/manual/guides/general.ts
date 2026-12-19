@@ -97,6 +97,25 @@ export const generalGuide: Guide = {
       ],
     },
     {
+      title: 'Entrar y salir',
+      intro: [
+        {
+          type: 'p',
+          text: 'Para entrar en la aplicación se usa la **cuenta de Google** (el Gmail de cada uno). Al abrir la dirección de la aplicación sale una pantalla de acceso: pulsa **Entrar con Google** y elige tu cuenta. Si un día Google da problemas, en esa misma pantalla se puede pedir un **código por email**: llega al correo y se escribe ahí.',
+        },
+        {
+          type: 'list',
+          items: [
+            'Solo pueden entrar los emails autorizados. Si no te deja, pide que añadan tu Gmail.',
+            'Durante un tiempo no se vuelve a pedir: se queda la sesión abierta en ese navegador.',
+            'Abajo en el menú de la izquierda sale quién ha entrado. Al pulsarlo, **Cerrar sesión** (por ejemplo, en un ordenador que no es tuyo).',
+            'Si la sesión caduca mientras trabajas, sale un aviso: pulsa **Volver a entrar**. Los cambios sin guardar de los datos se conservan; los ficheros cargados en las plataformas hay que volver a soltarlos.',
+          ],
+        },
+        { type: 'todo', text: 'Dirección de la aplicación cuando esté en el servidor, y captura de la pantalla de acceso.' },
+      ],
+    },
+    {
       title: 'Protocolo de incidencias',
       intro: [{ type: 'todo', text: 'Qué hacer ante un error: a quién avisar, qué datos enviar (captura, fichero cargado, plataforma) y cómo seguir trabajando mientras tanto.' }],
     },

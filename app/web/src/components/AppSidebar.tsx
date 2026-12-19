@@ -17,6 +17,7 @@ import {
   SidebarMenuSubItem,
   useSidebar,
 } from '@/components/ui/sidebar'
+import { UserMenu } from '@/components/UserMenu'
 import { FOOTER_TOOLS, isPorted, type Tool, TOOL_GROUPS } from '@/lib/tools'
 import { cn } from '@/lib/utils'
 import { usePlatformsInUse } from '@/lib/workspace'
@@ -168,6 +169,8 @@ export function AppSidebar() {
           {FOOTER_TOOLS.slice(1).map((tool) => (
             <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
           ))}
+          {/* Quién ha entrado y cerrar sesión */}
+          <UserMenu />
         </SidebarMenu>
         {/* Con el menú plegado no cabe: se oculta */}
         <p className="px-2 pb-1 text-[11px] leading-tight text-muted-foreground group-data-[collapsible=icon]:hidden">

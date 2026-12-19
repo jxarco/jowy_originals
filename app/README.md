@@ -640,10 +640,26 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 | Pieza | Uso |
 |---|---|
 | **Cloudflare Pages** | Sirve `web/dist`. El build se lanza desde `app/` con `npm run build`, en el dominio de la empresa. |
-| **Cloudflare Access** | Login con el email de cada persona. Solo entran los emails autorizados. |
+| **Cloudflare Access** | Login delante de la web: **Google** como forma principal y un **código por email** de reserva. Solo entran los emails de la lista (Gmail personales, uno a uno). La app no tiene pantalla de login propia: ver §17.1. |
 | **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
 | **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
 | **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
+
+### 17.1 Sesión (Cloudflare Access)
+
+El login no lo hace la app: Cloudflare Access va delante de la web y, antes de enseñarla, pide entrar con Google (o con un código por email). Solo deja pasar los emails de su lista. Cuando alguien llega a la app, ya ha entrado. Configuración en el panel de Cloudflare (Zero Trust → Access); las claves de Google van ahí, nunca en el repo.
+
+Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
+
+| Fuente | Cuándo | Quién es | Cerrar sesión |
+|---|---|---|---|
+| `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
+| `access` | Build de Cloudflare con `VITE_AUTH=access` | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
+
+- **Menú de usuario** (`components/UserMenu.tsx`), al pie del menú lateral: avatar con iniciales, nombre y email; al pulsarlo, cómo entró y **Cerrar sesión**.
+- **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
+- **El autor de los cambios de datos no sale de aquí:** lo pone el Worker con el email de Access (§8.9). En local sigue siendo "Este navegador".
+- En desarrollo, `__jowyExpireSession()` en la consola enseña el aviso.
 
 Reglas del plan gratuito, que se respetan desde el diseño:
 

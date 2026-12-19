@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom'
 import { AppSidebar } from '@/components/AppSidebar'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ChangesDrawer } from '@/components/data/ChangesDrawer'
+import { SessionExpired } from '@/components/SessionExpired'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
@@ -106,6 +107,7 @@ export function AppShell() {
           )}
         </div>
       </SidebarInset>
+      <SessionExpired />
       <Toaster position="top-center" />
     </SidebarProvider>
   )
