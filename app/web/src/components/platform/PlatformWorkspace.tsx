@@ -17,12 +17,12 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { FileDrop } from '@/components/FileDrop'
-import { Pending } from '@/components/Pending'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { copyToClipboard, downloadFile, readXlsxFiles } from '@/lib/files'
 import { AlbaranTab } from './AlbaranTab'
 import { LabelsMissingDialog, type MissingFix } from './LabelsMissingDialog'
+import { TrackingTab } from './TrackingTab'
 
 const STOCK_HEADER = ['FECHA', 'SKU', 'Unidades', 'Transporte', 'Plataforma', 'País', 'Observaciones']
 
@@ -83,7 +83,7 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const tabs = [
     { value: 'pedidos', label: 'Pedidos' },
     { value: 'stock', label: 'Listado Stock' },
-    ...(config.labels ? [{ value: 'seguimiento', label: 'Seguimiento' }] : []),
+    ...(config.tracking ? [{ value: 'seguimiento', label: 'Seguimiento' }] : []),
     { value: 'albaran', label: 'IVA/Albarán' },
   ]
 
@@ -147,9 +147,9 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
         )}
       </TabsContent>
 
-      {config.labels && (
+      {config.tracking && (
         <TabsContent value="seguimiento">
-          <Pending description="El seguimiento todavía no está portado. Mientras tanto, usa la app actual." />
+          <TrackingTab key={input ? 'loaded' : 'empty'} config={config} prepared={prepared} />
         </TabsContent>
       )}
 

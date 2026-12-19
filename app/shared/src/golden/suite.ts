@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
 import { buildAlbaran } from '../engine/albaran'
-import { albaranesZip, ivaFile, labelsFile } from '../engine/files'
+import { albaranesZip, ivaFile, labelsFile, trackingFile } from '../engine/files'
+import { buildTracking } from '../engine/tracking'
 import { buildLabels } from '../engine/labels'
 import { prepareRows } from '../engine/prepare'
 import { buildStockList, stockToTsv } from '../engine/stock'
@@ -22,16 +23,18 @@ export interface GoldenSpec {
   stock?: [string, string][]
   /** [input, fichero de etiquetas] */
   labels?: [string, string][]
+  /** [input de pedidos, listado de trackings del transportista, fichero de seguimiento] */
+  tracking?: [string, string, string][]
   /** Inputs que se arrastraron juntos a IVA/Albarán y sus salidas. */
   albaran?: { inputs: string[]; iva?: string; zip?: string }
-  expectedNames?: { labels?: string; iva?: string }
+  expectedNames?: { labels?: string; iva?: string; tracking?: string }
 }
 
 const lines = (text: string) => text.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1)
 
 export function goldenSuite(spec: GoldenSpec) {
   const { config } = spec
-  const files = [...(spec.stock ?? []), ...(spec.labels ?? [])]
+  const files = [...(spec.stock ?? []), ...(spec.labels ?? []), ...(spec.tracking ?? [])]
     .flat()
     .concat(spec.albaran?.inputs ?? [], spec.albaran?.iva ?? [], spec.albaran?.zip ?? [])
 
@@ -59,6 +62,18 @@ export function goldenSuite(spec: GoldenSpec) {
         if (!result.ok) return
         const file = labelsFile(config, result.data, spec.date)
         if (spec.expectedNames?.labels) expect(file.filename).toBe(spec.expectedNames.labels)
+        expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(output))))
+      })
+    }
+
+    for (const [input, trackingInput, output] of spec.tracking ?? []) {
+      it(`seguimiento: ${input} + ${trackingInput} → ${output}`, () => {
+        const prepared = prepareRows(readInput(input), config, master, 'pedidos')
+        const trackingRows = readFirstSheetRows(readBytes(golden(trackingInput)), { raw: config.read.raw })
+        const result = buildTracking(prepared, config, trackingRows)
+        expect(result.errors).toEqual([])
+        const file = trackingFile(config, result.data, spec.date)
+        if (spec.expectedNames?.tracking) expect(file.filename).toBe(spec.expectedNames.tracking)
         expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(output))))
       })
     }

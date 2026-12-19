@@ -17,6 +17,11 @@ export function labelsFile(config: PlatformConfig, data: AoA, today: Date): Outp
   return { filename: `ETIQUETAS_${carrier}_${config.name}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
 }
 
+export function trackingFile(config: PlatformConfig, data: AoA, today: Date): OutputFile {
+  const carrier = config.tracking?.carrier ?? 'SEUR'
+  return { filename: `NUMERODEGUIA_${carrier}_${config.name}_${formatFileDate(today)}.xlsx`, bytes: writeSingleSheet(data) }
+}
+
 export function ivaFile(config: PlatformConfig, result: AlbaranResult): OutputFile {
   const sheets = config.countries.map((country) => ({ name: country, data: result.iva[country] ?? [] }))
   return { filename: `IVA_${removeWhiteSpaces(config.name)}_SEMANA_${result.week}.xlsx`, bytes: writeWorkbook(sheets) }

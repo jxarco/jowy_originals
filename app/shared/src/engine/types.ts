@@ -70,6 +70,23 @@ export interface PlatformConfig {
   orders: ColumnDef[]
   /** Transporte del listado de stock: fijo o calculado por fila. */
   stock: { transport: string | ((row: Row) => string); platform: string }
+  tracking?: {
+    carrier: string
+    columns: ColumnDef[]
+    /** Cabecera de la columna con el tracking (se busca en el listado del transportista). */
+    trackingColumn: string
+    /** Columna del pedido con el nombre del destinatario. */
+    clientName: string
+    /** Columnas del listado del transportista: nombre del destinatario y tracking. */
+    match: { name: string; value: string; /** TikTok pasa a mayúsculas también el nombre del listado; Shein no. */ caseInsensitive?: boolean }
+    /** Identificador del pedido en el aviso de tracking no encontrado. */
+    errorUid: (row: Row) => string
+    include?: (row: Row) => boolean
+    /** Columnas ocultas al empezar en la tabla. */
+    hiddenColumns?: string[]
+    /** TikTok permite también copiar el seguimiento al portapapeles. */
+    copy?: boolean
+  }
   labels?: {
     carrier: string
     columns: ColumnDef[]

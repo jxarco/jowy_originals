@@ -54,6 +54,22 @@ export const shein: PlatformConfig = {
     [COL.EMAIL],
   ],
   stock: { transport: 'SEUR', platform: 'SHEIN' },
+  // Sin fichero de referencia todavía: no verificado con golden
+  tracking: {
+    carrier: 'SEUR',
+    trackingColumn: 'Tracking Number',
+    clientName: COL.CLIENT_NAME,
+    match: { name: 'CLIENTE DESTINATARIO', value: 'LOCALIZADOR' },
+    errorUid: (row) => `${row[COL.ORDER]}_${row[COL.ART_ID]}`,
+    hiddenColumns: ['Delete'],
+    columns: [
+      [COL.ORDER, 'Order Number'],
+      [COL.ART_ID, 'Item ID'],
+      ['Tracking Number'],
+      ['Logistics Provider', null, () => 'SEUR'],
+      ['Delete', null, () => ''],
+    ],
+  },
   labels: {
     carrier: 'SEUR',
     columns: [
