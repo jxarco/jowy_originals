@@ -13,16 +13,24 @@ import {
 } from '@/components/ui/command'
 import { Command } from '@/components/ui/command'
 import { loadMaster } from '@/lib/master'
+import { productPath, transportPath } from '@/lib/products'
 import { isPorted, TOOL_GROUPS } from '@/lib/tools'
 import type { MasterData } from '@jowy/shared'
 
-// Buscador rápido (Ctrl+K / ⌘K): herramientas, plataformas y SKUs. Un SKU abre la calculadora de transporte con él.
+// Buscador rápido (Ctrl+K / ⌘K): herramientas, plataformas y SKUs. Un SKU abre su ficha (Ctrl+Enter, la calculadora).
+
+// Los valores de los SKUs llevan delante este prefijo para reconocerlos (cmdk usa el valor como texto de búsqueda)
+const SKU_PREFIX = 'sku:'
+const skuOfValue = (v: string) => (v.toLowerCase().startsWith(SKU_PREFIX) ? v.slice(SKU_PREFIX.length).split(' ')[0] : null)
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false)
   const [master, setMaster] = useState<MasterData | null>(null)
+  // Elemento resaltado: con Ctrl+Enter un SKU va directo a la calculadora en vez de a su ficha
+  const [highlighted, setHighlighted] = useState('')
+  const [search, setSearch] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -45,6 +53,8 @@ export function CommandPalette() {
 
   const go = (path: string) => {
     setOpen(false)
+    // La próxima vez se abre vacío
+    setSearch('')
     navigate(path)
   }
 
@@ -61,8 +71,20 @@ export function CommandPalette() {
         <kbd className="ml-auto rounded border bg-muted px-1.5 font-mono text-[10px] max-sm:hidden">{isMac ? '⌘' : 'Ctrl'} K</kbd>
       </Button>
       <CommandDialog className="sm:max-w-xl" open={open} onOpenChange={setOpen} title="Buscar" description="Herramientas, plataformas y productos">
-        <Command>
-          <CommandInput placeholder="Herramienta, plataforma o SKU…" />
+        <Command
+          value={highlighted}
+          onValueChange={setHighlighted}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return
+            // cmdk puede pasar el valor a minúsculas: se busca el código real
+            const v = skuOfValue(highlighted)?.toLowerCase()
+            const sku = v && products.find((p) => p['CÓDIGO'].toLowerCase() === v)?.['CÓDIGO']
+            if (!sku) return
+            e.preventDefault()
+            go(transportPath(sku))
+          }}
+        >
+          <CommandInput placeholder="Herramienta, plataforma o SKU…" value={search} onValueChange={setSearch} />
           <CommandList>
             <CommandEmpty>Sin resultados.</CommandEmpty>
             {TOOL_GROUPS.map((g) => {
@@ -86,17 +108,18 @@ export function CommandPalette() {
               </CommandItem>
             </CommandGroup>
             {products.length > 0 && (
-              <CommandGroup heading="Productos (abre la calculadora)">
+              <CommandGroup heading="Productos">
                 {products.map((p) => (
                   <CommandItem
                     key={p['CÓDIGO']}
-                    value={`${p['CÓDIGO']} ${p['DESCRIPCIÓN'] ?? ''}`}
-                    onSelect={() => go(`/otros/transporte?sku=${encodeURIComponent(p['CÓDIGO'])}`)}
+                    value={`${SKU_PREFIX}${p['CÓDIGO']} ${p['DESCRIPCIÓN'] ?? ''}`}
+                    keywords={[p['CÓDIGO']]}
+                    onSelect={() => go(productPath(p['CÓDIGO']))}
                   >
                     <Package />
                     <span className="font-medium whitespace-nowrap">{p['CÓDIGO']}</span>
                     <span className="truncate text-muted-foreground">{p['DESCRIPCIÓN']}</span>
-                    <CommandShortcut>Transporte</CommandShortcut>
+                    <CommandShortcut>Ficha · {isMac ? '⌘' : 'Ctrl'}↵ transporte</CommandShortcut>
                   </CommandItem>
                 ))}
               </CommandGroup>

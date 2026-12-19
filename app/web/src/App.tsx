@@ -5,6 +5,8 @@ import { HomePage } from '@/pages/HomePage'
 import { ManualPage } from '@/pages/ManualPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlatformPage } from '@/pages/PlatformPage'
+import { ProductPage } from '@/pages/ProductPage'
+import { ProductsPage } from '@/pages/ProductsPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ToolPage } from '@/pages/ToolPage'
 import { TransportPage } from '@/pages/TransportPage'
@@ -22,6 +24,8 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path="dashboard" element={<Suspense><DashboardPage /></Suspense>} />
+          <Route path="productos" element={<ProductsPage />} />
+          <Route path="productos/:sku" element={<ProductPage />} />
           <Route path="manual" element={<ManualPage />} />
           <Route path="manual/:guide" element={<ManualPage />} />
           <Route path="plataformas/:id" element={<PlatformPage />} />

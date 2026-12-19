@@ -10,9 +10,10 @@ import {
   carriersFor,
   cityZone,
 } from '@jowy/shared'
-import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, Star, TriangleAlert } from 'lucide-react'
+import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, IdCard, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
+import { FavStar } from '@/components/FavStar'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,10 +27,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Toggle } from '@/components/ui/toggle'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useMaster } from '@/lib/master'
-import { addRecent, quickSkus, toggleFavorite, useSkuPrefs } from '@/lib/sku-prefs'
+import { addRecent, quickSkus, useSkuPrefs } from '@/lib/sku-prefs'
 import { useTariffs } from '@/lib/tariffs'
 import { cn } from '@/lib/utils'
 
@@ -222,7 +222,16 @@ function Calculator({
 
           {state.mode === 'catalog' ? (
             <Field label="Referencia" className="min-w-56 flex-[2]">
-              <SkuPicker master={master} value={state.sku} onChange={(sku) => set({ sku })} />
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <SkuPicker master={master} value={state.sku} onChange={(sku) => set({ sku })} />
+                </div>
+                {product && (
+                  <Button variant="outline" size="icon" nativeButton={false} render={<Link to={`/productos/${encodeURIComponent(state.sku)}`} />} title="Ver ficha del producto" aria-label="Ver ficha del producto">
+                    <IdCard />
+                  </Button>
+                )}
+              </div>
             </Field>
           ) : (
             <>
@@ -426,25 +435,6 @@ function SkuPicker({ master, value, onChange }: { master: MasterData; value: str
       </Popover>
       {current && <FavStar sku={value} on={isFav} className="absolute top-1/2 right-8 size-7 -translate-y-1/2" />}
     </div>
-  )
-}
-
-/** Estrella para marcar un SKU como favorito (como la de la barra de direcciones de Chrome). */
-function FavStar({ sku, on, className }: { sku: string; on: boolean; className?: string }) {
-  return (
-    <Toggle
-      size="sm"
-      pressed={on}
-      onPressedChange={() => toggleFavorite(sku)}
-      // Dentro de la lista: que no elija el SKU al pulsar la estrella
-      onPointerDown={(e) => e.stopPropagation()}
-      onClick={(e) => e.stopPropagation()}
-      aria-label={on ? `Quitar ${sku} de favoritos` : `Marcar ${sku} como favorito`}
-      title={on ? 'Quitar de favoritos' : 'Marcar como favorito'}
-      className={cn('min-w-0 p-0 hover:bg-transparent aria-pressed:bg-transparent data-[state=on]:bg-transparent', className)}
-    >
-      <Star className={cn('size-4', on ? 'fill-amber-400 text-amber-400' : 'text-muted-foreground')} />
-    </Toggle>
   )
 }
 
