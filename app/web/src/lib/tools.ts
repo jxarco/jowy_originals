@@ -1,0 +1,66 @@
+import { PLATFORMS } from '@jowy/shared'
+import {
+  BookOpen,
+  Calculator,
+  Coffee,
+  Globe,
+  type LucideIcon,
+  MessageSquare,
+  Package,
+  PackageSearch,
+  ShoppingBag,
+  ShoppingCart,
+  Store,
+} from 'lucide-react'
+
+// Herramientas de la app (mismo menú que la versión actual). El menú lateral se genera a partir de aquí.
+
+export interface Tool {
+  path: string
+  title: string
+  description: string
+  icon: LucideIcon
+}
+
+export interface ToolGroup {
+  label: string
+  tools: Tool[]
+}
+
+const platformTool = (p: (typeof PLATFORMS)[number]): Tool => ({
+  path: `/plataformas/${p.id}`,
+  title: p.title,
+  description: p.carrier
+    ? `Pedidos, stock, etiquetas ${p.carrier}, seguimiento e IVA/albaranes.`
+    : 'Pedidos, stock e IVA/albaranes.',
+  icon: p.group === 'mirakl' ? Store : ShoppingBag,
+})
+
+export const TOOL_GROUPS: ToolGroup[] = [
+  {
+    label: 'Web',
+    tools: [
+      { path: '/web/seguimiento', title: 'Seguimiento/Facturas', description: 'Listado de envíos, mensajes de seguimiento, facturas y estados de WooCommerce.', icon: PackageSearch },
+      { path: '/web/pedidos', title: 'Pedidos', description: 'Pedidos pendientes de las tiendas web.', icon: ShoppingCart },
+    ],
+  },
+  { label: 'Plataformas', tools: PLATFORMS.filter((p) => p.group === 'marketplace').map(platformTool) },
+  { label: 'Mirakl', tools: PLATFORMS.filter((p) => p.group === 'mirakl').map(platformTool) },
+  {
+    label: 'Otros',
+    tools: [
+      { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
+      { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
+      { path: '/otros/mensajes-ac', title: 'Mensajes AC', description: 'Respuestas tipo de atención al cliente.', icon: MessageSquare },
+      { path: '/otros/decathlon-api', title: 'DecathlonMirakl', description: 'Pedidos de Decathlon por la API de Mirakl.', icon: Globe },
+      { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
+      { path: '/chill', title: 'Chill', description: 'Un respiro.', icon: Coffee },
+    ],
+  },
+]
+
+export const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools)
+
+export function findTool(pathname: string): Tool | undefined {
+  return ALL_TOOLS.find((t) => t.path === pathname)
+}

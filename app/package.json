@@ -1,0 +1,12 @@
+{
+  "name": "jowy-app",
+  "private": true,
+  "workspaces": ["shared", "web"],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "test": "npm run test -w shared",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w web",
+    "lint": "npm run lint -w web"
+  }
+}
