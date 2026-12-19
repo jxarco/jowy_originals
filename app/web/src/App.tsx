@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import { HomePage } from '@/pages/HomePage'
@@ -10,12 +11,16 @@ import { WebOrdersPage } from '@/pages/WebOrdersPage'
 import { WebTrackingPage } from '@/pages/WebTrackingPage'
 import { ALL_TOOLS, TOOL_PAGES } from '@/lib/tools'
 
+// El Dashboard (con Recharts) se carga aparte: el resto de la app no lo descarga hasta que se abre
+const DashboardPage = lazy(() => import('@/pages/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
+          <Route path="dashboard" element={<Suspense><DashboardPage /></Suspense>} />
           <Route path="plataformas/:id" element={<PlatformPage />} />
           <Route path="otros/transporte" element={<TransportPage />} />
           <Route path="web/pedidos" element={<WebOrdersPage />} />
