@@ -1,9 +1,10 @@
 import type { Bucket, Kpis, Metric, SeriesPoint } from '@jowy/shared'
 import { change } from '@jowy/shared'
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
+import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from 'recharts'
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   type ChartConfig,
   ChartContainer,
@@ -25,38 +26,44 @@ const KPI_DEFS: { key: keyof Kpis; label: string; fmt: (n: number) => string }[]
   { key: 'customers', label: 'Clientes distintos', fmt: fmtInt },
 ]
 
-export function Delta({ current, previous }: { current: number; previous: number }) {
+/** Tendencia respecto al periodo anterior: arriba, abajo o igual (±0,5 %). null = no había nada antes. */
+function trendOf(current: number, previous: number) {
   const c = change(current, previous)
-  if (c === null) return <span className="text-xs text-muted-foreground">sin periodo anterior</span>
-  const Icon = c > 0.005 ? ArrowUpRight : c < -0.005 ? ArrowDownRight : Minus
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-0.5 text-xs font-medium',
-        c > 0.005 ? 'text-[#006c10] dark:text-[#53c556]' : c < -0.005 ? 'text-destructive' : 'text-muted-foreground',
-      )}
-    >
-      <Icon className="size-3.5" />
-      {fmtPct(c)}
-      <span className="font-normal text-muted-foreground">&nbsp;vs. anterior</span>
-    </span>
-  )
+  if (c === null) return null
+  return { c, Icon: c > 0.005 ? TrendingUp : c < -0.005 ? TrendingDown : Minus, word: c > 0.005 ? 'Al alza' : c < -0.005 ? 'A la baja' : 'Estable',
+    // Verde si sube, rojo si baja (verde de la paleta validada, legible en claro y oscuro)
+    tone: c > 0.005 ? 'text-[#006c10] dark:text-[#53c556]' : c < -0.005 ? 'text-destructive' : 'text-muted-foreground' }
 }
 
+// Tarjetas como las de dashboard-01 de shadcn: cifra grande, variación en un badge y el detalle debajo
 export function KpiCards({ current, previous }: { current: Kpis; previous: Kpis }) {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {KPI_DEFS.map((k) => (
-        <Card key={k.key} size="sm">
-          <CardHeader>
-            <CardDescription>{k.label}</CardDescription>
-            <CardTitle className="text-2xl tabular-nums">{k.fmt(current[k.key])}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Delta current={current[k.key]} previous={previous[k.key]} />
-          </CardContent>
-        </Card>
-      ))}
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      {KPI_DEFS.map((k) => {
+        const t = trendOf(current[k.key], previous[k.key])
+        return (
+          <Card key={k.key} className="@container/card">
+            <CardHeader>
+              <CardDescription>{k.label}</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">{k.fmt(current[k.key])}</CardTitle>
+              {t && (
+                <CardAction>
+                  <Badge variant="outline" className={t.tone}>
+                    <t.Icon />
+                    {fmtPct(t.c)}
+                  </Badge>
+                </CardAction>
+              )}
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1 border-t-0 bg-transparent pt-0 text-sm">
+              <div className="flex items-center gap-2 font-medium">
+                {t ? <>{t.word} <t.Icon className={cn('size-4', t.tone)} /></> : 'Sin periodo anterior'}
+              </div>
+              <div className="text-muted-foreground">{t ? `Periodo anterior: ${k.fmt(previous[k.key])}` : 'No hay datos para comparar'}</div>
+            </CardFooter>
+          </Card>
+        )
+      })}
     </div>
   )
 }

@@ -95,20 +95,22 @@ export function ManualPage() {
         title="Manual"
         icon={BookOpen}
         meta={<p className="text-muted-foreground">Cómo hacer el trabajo de cada día con la aplicación, paso a paso.</p>}
+        // Las pestañas, arriba a la derecha: una fila menos
+        right={
+          <Tabs value={guide.id} onValueChange={(v) => navigate(v === 'general' ? '/manual' : `/manual/${v}`)}>
+            <TabsList className="h-auto flex-wrap justify-end">
+              {GUIDES.map((g) => (
+                <TabsTrigger key={g.id} value={g.id}>
+                  {g.label}
+                  {g.draft && <Construction className="size-3.5 text-muted-foreground" />}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        }
       />
 
-      <Tabs value={guide.id} onValueChange={(v) => navigate(v === 'general' ? '/manual' : `/manual/${v}`)}>
-        <TabsList className="h-auto flex-wrap">
-          {GUIDES.map((g) => (
-            <TabsTrigger key={g.id} value={g.id}>
-              {g.label}
-              {g.draft && <Construction className="size-3.5 text-muted-foreground" />}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-
-      <article className="max-w-3xl space-y-8">
+      <article className="mx-auto max-w-4xl space-y-8">
         {guide.draft && (
           <div className="flex items-center gap-2 rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
             <Construction className="size-4 shrink-0" />

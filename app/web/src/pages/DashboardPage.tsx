@@ -1,9 +1,7 @@
 import {
   addDays,
   breakdown,
-  type Bucket,
   type DateRange,
-  daysBetween,
   type Dimension,
   filterLines,
   kpis,
@@ -70,7 +68,13 @@ function rangeOf(id: RangeId, now: string): DateRange {
   }
 }
 
-const defaultBucket = (r: DateRange): Bucket => (daysBetween(r) <= 31 ? 'day' : daysBetween(r) <= 120 ? 'week' : 'month')
+// Evolución: su propio rango (como en dashboard-01), siempre por días
+type TrendRangeId = '7d' | '30d' | '90d'
+const TREND_RANGES: { value: TrendRangeId; label: string }[] = [
+  { value: '7d', label: 'Últimos 7 días' },
+  { value: '30d', label: 'Último mes' },
+  { value: '90d', label: 'Últimos 3 meses' },
+]
 
 const GROUPS: ChannelGroup[] = ['web', 'marketplace', 'mirakl']
 
@@ -99,7 +103,7 @@ export function DashboardPage() {
   const [country, setCountry] = useState('all')
   const [family, setFamily] = useState('all')
   const [metric, setMetric] = useState<Metric>('revenue')
-  const [bucket, setBucket] = useState<Bucket | null>(null)
+  const [trendRangeId, setTrendRangeId] = useState<TrendRangeId>('7d')
   const [split, setSplit] = useState<'total' | 'group'>('group')
   const [dimension, setDimension] = useState<Dimension>('channel')
   const [showAll, setShowAll] = useState(false)
@@ -130,18 +134,19 @@ export function DashboardPage() {
   const countries = useMemo(() => [...new Set((all ?? []).map((l) => l.country))].sort(), [all])
   const families = useMemo(() => [...new Set((all ?? []).map((l) => skuFamily(l.sku)))].sort(), [all])
 
-  const effBucket = bucket ?? defaultBucket(range)
+  const trendRange = useMemo(() => rangeOf(trendRangeId, now), [trendRangeId, now])
+  const trendLines = useMemo(() => (all ? filterLines(all, { ...trendRange, ...filters }) : []), [all, trendRange, filters])
   const trend = useMemo(() => {
     if (split === 'total') {
-      const s = timeSeries(current, range, effBucket, metric)
+      const s = timeSeries(trendLines, trendRange, 'day', metric)
       return { points: s.points, config: seriesConfig([{ key: 'total', label: metric === 'revenue' ? 'Facturación' : 'Unidades' }]) }
     }
-    const grouped = current.map((l) => ({ ...l, channel: channelGroup(l.channel) }))
-    const s = timeSeries(grouped, range, effBucket, metric, 'channel')
+    const grouped = trendLines.map((l) => ({ ...l, channel: channelGroup(l.channel) }))
+    const s = timeSeries(grouped, trendRange, 'day', metric, 'channel')
     // Las 3 series siempre en el mismo orden y color, aunque alguna no tenga datos
     for (const p of s.points) for (const g of GROUPS) p[g] ??= 0
     return { points: s.points, config: seriesConfig(GROUPS.map((g) => ({ key: g, label: CHANNEL_GROUP_LABEL[g] }))) }
-  }, [current, range, effBucket, metric, split])
+  }, [trendLines, trendRange, metric, split])
 
   const rows = useMemo(() => {
     const r = ranking(current, previous)
@@ -176,7 +181,7 @@ export function DashboardPage() {
 
       {/* Filtros, en una fila encima de todo */}
       <div className="flex flex-wrap items-center gap-2">
-        <Choice value={rangeId} options={RANGES} onChange={(v) => { setRangeId(v as RangeId); setBucket(null) }} className="w-44" label="Periodo" />
+        <Choice value={rangeId} options={RANGES} onChange={(v) => setRangeId(v as RangeId)} className="w-44" label="Periodo" />
         <Choice value={channel} options={CHANNEL_OPTIONS} onChange={setChannel} className="w-48" label="Canal" />
         <Choice value={country} options={[{ value: 'all', label: 'Todos los países' }, ...countries.map((c) => ({ value: c, label: c }))]} onChange={setCountry} className="w-40" label="País" />
         <Choice value={family} options={[{ value: 'all', label: 'Todas las familias' }, ...families.map((f) => ({ value: f, label: f }))]} onChange={setFamily} className="w-44" label="Familia de SKU" />
@@ -201,7 +206,7 @@ export function DashboardPage() {
 
           <Section
             title="Evolución"
-            description={`${metric === 'revenue' ? 'Facturación' : 'Unidades'} por ${effBucket === 'day' ? 'día' : effBucket === 'week' ? 'semana' : 'mes'}`}
+            description={`${metric === 'revenue' ? 'Facturación' : 'Unidades'} por día · ${TREND_RANGES.find((r) => r.value === trendRangeId)?.label.toLowerCase()}`}
             action={
               <div className="flex flex-wrap gap-2">
                 <Tabs value={split} onValueChange={(v) => setSplit(v as 'total' | 'group')}>
@@ -210,17 +215,19 @@ export function DashboardPage() {
                     <TabsTrigger value="total">Total</TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <Tabs value={effBucket} onValueChange={(v) => setBucket(v as Bucket)}>
+                <Tabs value={trendRangeId} onValueChange={(v) => setTrendRangeId(v as TrendRangeId)}>
                   <TabsList>
-                    <TabsTrigger value="day">Día</TabsTrigger>
-                    <TabsTrigger value="week">Semana</TabsTrigger>
-                    <TabsTrigger value="month">Mes</TabsTrigger>
+                    {TREND_RANGES.map((r) => (
+                      <TabsTrigger key={r.value} value={r.value}>
+                        {r.label}
+                      </TabsTrigger>
+                    ))}
                   </TabsList>
                 </Tabs>
               </div>
             }
           >
-            <TrendChart points={trend.points} config={trend.config} bucket={effBucket} metric={metric} stacked={split === 'group'} />
+            <TrendChart points={trend.points} config={trend.config} bucket="day" metric={metric} stacked={split === 'group'} />
           </Section>
 
           <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
