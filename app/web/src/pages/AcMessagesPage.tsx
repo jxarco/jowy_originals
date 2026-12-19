@@ -16,7 +16,7 @@ import { useMasterData } from '@/lib/master-data'
 import { findTool } from '@/lib/tools'
 import { cn } from '@/lib/utils'
 
-// Mensajes AC: respuestas tipo de atención al cliente (hoja MENSAJES de products.xlsx). A la izquierda, buscador,
+// Respuestas rápidas (antes Mensajes AC): respuestas tipo de atención al cliente (hoja MENSAJES de products.xlsx). A la izquierda, buscador,
 // filtro por tipo y lista; a la derecha, el mensaje entero listo para copiar. Se ven con los cambios sin guardar
 // (como el catálogo) y se pueden editar ahí mismo: va al borrador, igual que en Ajustes → Datos → Mensajes.
 
@@ -66,7 +66,7 @@ async function copyMessage(m: MessageRecord): Promise<boolean> {
 export function AcMessagesPage() {
   const data = useMasterData()
   const draft = useDraft()
-  const tool = findTool('/otros/mensajes-ac')
+  const tool = findTool('/otros/respuestas')
   const messages = useMemo(() => draft.next?.messages ?? [], [draft.next])
   const [query, setQuery] = useState('')
   const [type, setType] = useState<string | null>(null)
@@ -116,16 +116,16 @@ export function AcMessagesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Mensajes AC"
+        title="Respuestas rápidas"
         icon={tool?.icon}
         meta={
           <p className="text-muted-foreground">
-            Respuestas tipo de atención al cliente{data.status === 'ready' && ` · ${messages.length} mensajes`}. Elige una y cópiala.
+            Lo que más se repite en atención al cliente, listo para pegar{data.status === 'ready' && ` · ${messages.length} respuestas`}.
           </p>
         }
         right={
           <Button variant="outline" onClick={() => setEdit({ message: null })} disabled={!draft.next}>
-            <Plus /> Nuevo mensaje
+            <Plus /> Nueva respuesta
           </Button>
         }
       />
@@ -147,7 +147,7 @@ export function AcMessagesPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Buscar en títulos y textos…"
-                  aria-label="Buscar mensajes"
+                  aria-label="Buscar respuestas"
                 />
                 {query && (
                   <InputGroupAddon align="inline-end">
@@ -175,9 +175,9 @@ export function AcMessagesPage() {
                 </div>
               )}
 
-              <div ref={listRef} className="space-y-1.5" role="listbox" aria-label="Mensajes">
+              <div ref={listRef} className="space-y-1.5" role="listbox" aria-label="Respuestas">
                 {shown.length === 0 && (
-                  <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">Ningún mensaje coincide.</p>
+                  <p className="rounded-lg border border-dashed px-3 py-6 text-center text-sm text-muted-foreground">Ninguna respuesta coincide.</p>
                 )}
                 {shown.map((m) => {
                   const on = m === current
@@ -269,8 +269,8 @@ export function AcMessagesPage() {
                   <EmptyMedia variant="icon">
                     <MessageSquare />
                   </EmptyMedia>
-                  <EmptyTitle>Sin mensajes</EmptyTitle>
-                  <EmptyDescription>{messages.length ? 'Cambia la búsqueda o el filtro.' : 'Añade el primero con "Nuevo mensaje".'}</EmptyDescription>
+                  <EmptyTitle>Sin respuestas</EmptyTitle>
+                  <EmptyDescription>{messages.length ? 'Cambia la búsqueda o el filtro.' : 'Añade la primera con "Nueva respuesta".'}</EmptyDescription>
                 </EmptyHeader>
               </Empty>
             )}

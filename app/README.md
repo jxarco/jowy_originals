@@ -20,7 +20,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 8. [Datos maestros](#8-datos-maestros)
 9. [Perfil de empresa](#9-perfil-de-empresa)
 10. [Catálogo y ficha de producto](#10-catálogo-y-ficha-de-producto)
-11. [Calculadora de transporte](#11-calculadora-de-transporte) (y Mensajes AC, §11.1)
+11. [Calculadora de transporte](#11-calculadora-de-transporte) (y Respuestas rápidas, §11.1)
 12. [Dashboard](#12-dashboard)
 13. [Manual](#13-manual)
 14. [Interfaz](#14-interfaz)
@@ -133,7 +133,7 @@ El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola 
 | Marketplaces › Mirakl | Decathlon, Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten, MediaMarkt | `/plataformas/:id` | `PlatformPage` |
 | Herramientas | Productos (catálogo) | `/productos`, `/productos/:sku` | `ProductsPage`, `ProductPage` |
 | | Transporte | `/otros/transporte` | `TransportPage` |
-| | Mensajes AC | `/otros/mensajes-ac` | `AcMessagesPage` |
+| | Respuestas rápidas (antes Mensajes AC) | `/otros/respuestas` (`/otros/mensajes-ac` redirige) | `AcMessagesPage` |
 | | Packer SEUR | `/otros/packer-seur` | sin portar (`ToolPage`) |
 | Análisis | Dashboard | `/dashboard` | `DashboardPage` (se carga aparte) |
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
@@ -514,9 +514,9 @@ Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.
 
 La paridad con la app actual se comprueba con `shared/src/golden/calculator.fixture.json`, generado ejecutando el cálculo de la app actual en el navegador.
 
-### 11.1 Mensajes AC
+### 11.1 Respuestas rápidas
 
-Ruta `/otros/mensajes-ac` (`pages/AcMessagesPage.tsx`). Respuestas tipo de atención al cliente: la hoja MENSAJES de `products.xlsx`.
+Antes "Mensajes AC". Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; `/otros/mensajes-ac` redirige). Respuestas tipo de atención al cliente: la hoja MENSAJES de `products.xlsx`.
 
 - **Lista**, a la izquierda: buscador por título y texto (sin acentos) y filtro por tipo con su número. Cada mensaje enseña las dos primeras líneas.
 - **Mensaje elegido**, a la derecha: el texto entero tal cual se pegará (saltos de línea y emojis), la imagen si tiene, y los botones **Copiar** y **Editar**.
@@ -559,7 +559,7 @@ Una guía con `draft: true` sale como "En construcción".
 **Índice y navegación** (`pages/ManualPage.tsx`):
 
 - **Índice** en el panel derecho, con ancho fijo de 280 px y sin borde para arrastrar. Se abre y se cierra con su botón, aparte del panel de ficheros de las plataformas, y recuerda cómo lo dejaste (`jowy.manualIndex`; abierto la primera vez).
-  - Tiene dos niveles: guía → capítulos. Las guías van en grupos (`GUIDE_GROUPS` en `manual/index.ts`): Empezar, Pedidos de la web, Marketplaces, Herramientas y datos (Transporte, Mensajes AC, Datos).
+  - Tiene dos niveles: guía → capítulos. Las guías van en grupos (`GUIDE_GROUPS` en `manual/index.ts`): Empezar, Pedidos de la web, Marketplaces, Herramientas y datos (Transporte, Respuestas rápidas, Datos).
   - La guía abierta sale desplegada y marca el capítulo que se está leyendo según el scroll. Las demás se despliegan con la flecha.
 - **Ancla por capítulo:** `/manual/<guía>#capitulo-N`.
 - **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. El botón dice en una línea el capítulo al que va; la guía, si cambia, sale al pasar el ratón. Así se puede recorrer el manual con el índice cerrado.

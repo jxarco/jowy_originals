@@ -7,7 +7,7 @@ import {
   Coffee,
   Earth,
   LayoutDashboard,
-  MessageSquare,
+  MessageSquareQuote,
   Package,
   PackageSearch,
   ShoppingBag,
@@ -91,7 +91,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
       { path: '/productos', title: 'Productos', description: 'Catálogo con la ficha de cada producto: medidas, plataformas, transporte y ventas.', icon: Boxes },
       { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
       { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
-      { path: '/otros/mensajes-ac', title: 'Mensajes AC', description: 'Respuestas tipo de atención al cliente.', icon: MessageSquare },
+      { path: '/otros/respuestas', title: 'Respuestas rápidas', description: 'Respuestas listas para copiar en atención al cliente.', icon: MessageSquareQuote },
     ],
   },
   {
@@ -124,7 +124,7 @@ export function findTool(pathname: string): Tool | undefined {
 export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */
-export const TOOL_PAGES: readonly string[] = ['/dashboard', '/productos', '/manual', '/otros/transporte', '/otros/mensajes-ac', '/web/pedidos', '/web/seguimiento']
+export const TOOL_PAGES: readonly string[] = ['/dashboard', '/productos', '/manual', '/otros/transporte', '/otros/respuestas', '/web/pedidos', '/web/seguimiento']
 
 /** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
 export function isPorted(path: string): boolean {
