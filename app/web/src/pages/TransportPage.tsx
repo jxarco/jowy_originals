@@ -23,6 +23,7 @@ import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMaster } from '@/lib/master'
 import { useTariffs } from '@/lib/tariffs'
@@ -41,6 +42,8 @@ interface CalcState {
   units: string
   cp: string
   country: CalcCountry
+  /** Mostrar el detalle (volumen, kg, tramo…) de cada opción. */
+  details: boolean
 }
 
 const STORAGE_KEY = 'jowy.transportCalc'
@@ -52,6 +55,7 @@ const DEFAULT_STATE: CalcState = {
   units: '1',
   cp: '08150',
   country: 'España',
+  details: false,
 }
 
 function loadState(): CalcState {
@@ -159,6 +163,22 @@ function Calculator({
     } else set({ mode: mode as Mode })
   }
 
+  const copySummary = () => {
+    const d = dims!
+    const what =
+      state.mode === 'catalog'
+        ? `${state.sku} ×${units}`
+        : `${num(d.width)} × ${num(d.depth)} × ${num(d.height)} m, ${num(d.weight)} kg ×${units}`
+    const city = results.find((r) => r?.length)?.[0]?.city
+    const where = city ? `${city} (${state.cp.trim()})` : `CP ${state.cp.trim()}`
+    const prices = carriers.map((c, i) => `${c} ${best[i] != null ? EUR.format(best[i]!) : results[i] ? 'sin tarifa' : 'sin zona'}`)
+    const text = [what, where, ...prices].join(' · ')
+    navigator.clipboard.writeText(text).then(
+      () => toast.success('Resumen copiado', { description: text }),
+      () => toast.error('No se pudo copiar'),
+    )
+  }
+
   const missing = !dims
     ? state.mode === 'catalog'
       ? 'Elige un producto.'
@@ -227,19 +247,32 @@ function Calculator({
       {missing ? (
         <p className="text-sm text-muted-foreground">{missing}</p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {carriers.map((carrier, i) => (
-            <CarrierCard
-              key={carrier}
-              carrier={carrier}
-              options={results[i]!}
-              country={state.country}
-              cheapest={cheapest === i}
-              diff={both && cheapest !== i ? best[i]! - best[1 - i]! : null}
-              other={carriers[1 - i]!}
-            />
-          ))}
-        </div>
+        <>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button variant="outline" size="sm" onClick={copySummary}>
+              <Copy />
+              Copiar resumen
+            </Button>
+            <Label className="ml-auto flex items-center gap-2 text-sm font-normal">
+              <Switch checked={state.details} onCheckedChange={(details) => set({ details })} />
+              Ver detalle
+            </Label>
+          </div>
+          <div className="grid gap-4 lg:grid-cols-2">
+            {carriers.map((carrier, i) => (
+              <CarrierCard
+                key={carrier}
+                carrier={carrier}
+                options={results[i]!}
+                country={state.country}
+                cheapest={cheapest === i}
+                diff={both && cheapest !== i ? best[i]! - best[1 - i]! : null}
+                other={carriers[1 - i]!}
+                details={state.details}
+              />
+            ))}
+          </div>
+        </>
       )}
     </div>
   )
@@ -325,6 +358,7 @@ function CarrierCard({
   cheapest,
   diff,
   other,
+  details,
 }: {
   carrier: CalcCarrier
   options: ShippingOption[] | null
@@ -332,6 +366,7 @@ function CarrierCard({
   cheapest: boolean
   diff: number | null
   other: CalcCarrier
+  details: boolean
 }) {
   const noTariff = options?.[0]?.noTariff
   const bestIdx = options && options.length > 1 ? options.reduce((b, o, i) => (o.finalPrice < options[b]!.finalPrice ? i : b), 0) : 0
@@ -358,14 +393,14 @@ function CarrierCard({
             {carrier} no tiene tarifa para {options[0]!.city}.
           </p>
         ) : (
-          options.map((o, i) => <OptionBlock key={o.packaging.type} option={o} highlight={options.length > 1 && i === bestIdx} />)
+          options.map((o, i) => <OptionBlock key={o.packaging.type} option={o} highlight={options.length > 1 && i === bestIdx} details={details} />)
         )}
       </CardContent>
     </Card>
   )
 }
 
-function OptionBlock({ option: o, highlight }: { option: ShippingOption; highlight: boolean }) {
+function OptionBlock({ option: o, highlight, details }: { option: ShippingOption; highlight: boolean; details: boolean }) {
   const formatted = EUR.format(o.finalPrice)
   const copy = () => {
     const text = formatted.replace('€', '').trim()
@@ -392,6 +427,11 @@ function OptionBlock({ option: o, highlight }: { option: ShippingOption; highlig
               ({groupUnits(perPackage)})
             </span>
           )}
+          {!details && (
+            <span className="basis-full text-xs text-muted-foreground">
+              {o.city} · zona {o.zones.join(' + ')}
+            </span>
+          )}
         </div>
         <div className="ml-auto flex items-center gap-1">
           <div className="text-right">
@@ -406,23 +446,25 @@ function OptionBlock({ option: o, highlight }: { option: ShippingOption; highlig
         </div>
       </div>
 
-      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
-        <Item label="Destino">
-          {o.city} · zona {o.zones.join(' + ')}
-        </Item>
-        <Item label="Medidas">
-          {num(o.height)} × {num(o.width)} × {num(o.depth)} m
-        </Item>
-        <Item label="Volumen">{num(o.totalVolume, 5)} m³</Item>
-        <Item label="Peso real">{num(o.weight)} kg</Item>
-        <Item label="Kg volum.">
-          {num(o.volumeKgs, 2)} kg <span className="text-muted-foreground">(×{o.volFactor})</span>
-        </Item>
-        <Item label="Se cobra">
-          {num(o.chargeableKgs, 2)} kg <span className="text-muted-foreground">{o.byVolume ? 'por volumen' : 'por peso'}</span>
-        </Item>
-        <Item label="Tramo">{o.bracket === 'max' ? 'último (€/kg)' : `hasta ${o.bracket} kg`}</Item>
+      {details && (
+        <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
+          <Item label="Destino">
+            {o.city} · zona {o.zones.join(' + ')}
+          </Item>
+          <Item label="Medidas">
+            {num(o.height)} × {num(o.width)} × {num(o.depth)} m
+          </Item>
+          <Item label="Volumen">{num(o.totalVolume, 5)} m³</Item>
+          <Item label="Peso real">{num(o.weight)} kg</Item>
+          <Item label="Kg volum.">
+            {num(o.volumeKgs, 2)} kg <span className="text-muted-foreground">(×{o.volFactor})</span>
+          </Item>
+          <Item label="Se cobra">
+            {num(o.chargeableKgs, 2)} kg <span className="text-muted-foreground">{o.byVolume ? 'por volumen' : 'por peso'}</span>
+          </Item>
+          <Item label="Tramo">{o.bracket === 'max' ? 'último (€/kg)' : `hasta ${o.bracket} kg`}</Item>
       </dl>
+      )}
     </div>
   )
 }
