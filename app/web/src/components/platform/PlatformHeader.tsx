@@ -1,4 +1,4 @@
-import { getPlatform, type PlatformConfig } from '@jowy/shared'
+import { countryCode, getPlatform, type PlatformConfig } from '@jowy/shared'
 import { FileSpreadsheet, FolderOpen, X } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { SidePanelContent, useSidePanel } from '@/lib/side-panel'
 import { FILE_GROUP_LABELS, type FileGroup, type PlatformStore } from '@/lib/workspace'
 
-// Cabecera de plataforma: a la izquierda título, transportista, países y nº de pedidos; a la derecha, un resumen
+// Cabecera de plataforma: a la izquierda título con los países (ES, PT...) y debajo transportista y nº de pedidos; a la derecha, un resumen
 // de los ficheros por grupo (solo cuenta los marcados) y la carpeta que abre el panel con la lista completa.
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-ES')} ${n === 1 ? one : many}`
@@ -28,11 +28,7 @@ export function PlatformHeader({
 
   const meta = (
     <div className="flex flex-wrap items-center gap-2">
-      {platform.countries.map((c) => (
-        <Badge key={c} variant="outline">
-          {c}
-        </Badge>
-      ))}
+      {platform.carrier && <Badge variant="secondary">{platform.carrier}</Badge>}
       <span className="text-sm text-muted-foreground">
         {orderCount === null
           ? 'Sin pedidos cargados'
@@ -79,7 +75,15 @@ export function PlatformHeader({
     <>
       <PageHeader
         title={platform.title}
-        titleExtra={platform.carrier && <Badge variant="secondary">{platform.carrier}</Badge>}
+        titleExtra={
+          <div className="flex flex-wrap gap-1.5">
+            {platform.countries.map((c) => (
+              <Badge key={c} variant="outline" title={c}>
+                {countryCode(c)}
+              </Badge>
+            ))}
+          </div>
+        }
         meta={meta}
         right={right}
       />
