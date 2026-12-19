@@ -8,8 +8,9 @@ import {
   type Tariffs,
   calculateShipping,
   carriersFor,
+  cityZone,
 } from '@jowy/shared'
-import { Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag } from 'lucide-react'
+import { Check, ChevronsUpDown, Copy, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/PageHeader'
@@ -192,7 +193,7 @@ function Calculator({
   return (
     <div className="space-y-4">
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <CardContent className="flex flex-wrap items-start gap-x-4 gap-y-3">
           <Field label="Producto">
             <Tabs value={state.mode} onValueChange={switchMode}>
               <TabsList>
@@ -232,8 +233,9 @@ function Calculator({
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Código postal" className="w-32">
-            <Input value={state.cp} onChange={(e) => set({ cp: e.target.value })} placeholder="00000" />
+          <Field label="Código postal">
+            <Input className="w-32" value={state.cp} onChange={(e) => set({ cp: e.target.value })} placeholder="00000" />
+            <CpHint cp={state.cp} country={state.country} />
           </Field>
         {state.mode === 'catalog' && product && (
           <p className="basis-full text-xs text-muted-foreground">
@@ -284,6 +286,33 @@ function Field({ label, className, children }: { label: string; className?: stri
       <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
     </div>
+  )
+}
+
+/** Ciudad y zona de cada transportista para el CP, debajo del campo, para ver al momento si el CP cuadra. */
+function CpHint({ cp, country }: { cp: string; country: CalcCountry }) {
+  const pc = cp.trim()
+  if (!pc) return null
+  const zones = carriersFor(country).map((c) => [c, cityZone(pc, country, c)] as const)
+  const city = zones[0]![1]?.city
+  if (!city) {
+    return (
+      <p className="flex items-center gap-1 text-xs whitespace-nowrap text-destructive">
+        <TriangleAlert className="size-3.5" />
+        Sin zona en {country}
+      </p>
+    )
+  }
+  return (
+    <p className="text-xs whitespace-nowrap text-muted-foreground">
+      <span className="font-medium text-foreground">{city}</span>
+      {zones.map(([c, z]) => (
+        <span key={c}>
+          {' · '}
+          {z?.zones.length ? `${c} zona ${z.zones.join(' + ')}` : `sin tarifa ${c}`}
+        </span>
+      ))}
+    </p>
   )
 }
 
