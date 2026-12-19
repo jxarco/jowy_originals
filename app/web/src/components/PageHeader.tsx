@@ -1,28 +1,53 @@
 import type { ReactNode } from 'react'
 
-/** Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros). */
+/**
+ * Cabecera de página: título grande y debajo el contexto; a la derecha, lo que la página quiera (p. ej. ficheros).
+ * `center` (p. ej. pestañas) y `actions` (botones): con sitio de sobra, `center` va en medio de la cabecera y
+ * `actions` debajo a la derecha; con poco, los dos van en una fila debajo. Se mide por el ancho del contenido
+ * (container query), no de la ventana, porque el panel derecho y el menú lo cambian.
+ */
 export function PageHeader({
   title,
   titleExtra,
   meta,
   right,
+  center,
+  actions,
 }: {
   title: string
-  /** Junto al título (p. ej. el transportista). */
+  /** Junto al título (p. ej. los países). */
   titleExtra?: ReactNode
   meta?: ReactNode
   right?: ReactNode
+  center?: ReactNode
+  actions?: ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-center gap-3">
-          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-          {titleExtra}
+    <div className="@container">
+      <div className="grid gap-4 @2xl:grid-cols-[1fr_auto] @5xl:grid-cols-[1fr_auto_1fr]">
+        <div className="min-w-0 space-y-2 @2xl:col-start-1 @2xl:row-start-1 @5xl:row-span-2">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+            {titleExtra}
+          </div>
+          {meta}
         </div>
-        {meta}
+        {right && (
+          <div className="min-w-0 @2xl:col-start-2 @2xl:row-start-1 @2xl:justify-self-end @5xl:col-start-3">
+            {right}
+          </div>
+        )}
+        {center && (
+          <div className="min-w-0 @2xl:col-start-1 @2xl:row-start-2 @5xl:col-start-2 @5xl:row-start-1 @5xl:self-center">
+            {center}
+          </div>
+        )}
+        {actions && (
+          <div className="min-w-0 @2xl:col-start-2 @2xl:row-start-2 @2xl:justify-self-end @5xl:col-span-2 @5xl:col-start-2">
+            {actions}
+          </div>
+        )}
       </div>
-      {right && <div className="min-w-0 md:w-[min(32rem,50%)] md:shrink-0">{right}</div>}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { countryCode, getPlatform, type PlatformConfig } from '@jowy/shared'
 import { FileSpreadsheet, FolderOpen, X } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -16,10 +17,15 @@ export function PlatformHeader({
   config,
   store,
   orderCount,
+  center,
+  actions,
 }: {
   config: PlatformConfig
   store: PlatformStore
   orderCount: number | null
+  /** Pestañas y botones de la plataforma (ver PageHeader). */
+  center?: ReactNode
+  actions?: ReactNode
 }) {
   const platform = getPlatform(config.id)
   const panel = useSidePanel()
@@ -86,6 +92,8 @@ export function PlatformHeader({
         }
         meta={meta}
         right={right}
+        center={center}
+        actions={actions}
       />
       <SidePanelContent>
         <FilesPanel store={store} onClose={() => panel.setOpen(false)} />

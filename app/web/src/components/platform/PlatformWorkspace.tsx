@@ -115,37 +115,42 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const hasFiles = Object.values(state.files).some((f) => f.length > 0)
 
   return (
-    <div className="space-y-6">
-      <PlatformHeader config={config} store={store} orderCount={prepared?.rows.length ?? null} />
-
+    <>
       <Tabs value={tab} onValueChange={(v) => update({ tab: String(v) })} className="gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <TabsList>
-            {tabs.map((t) => (
-              <TabsTrigger key={t.value} value={t.value}>
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div className="ml-auto flex flex-wrap gap-2">
-            {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
-            {hasFiles && (
-              <Button variant="ghost" onClick={clearAll}>
-                <Trash2 /> Limpiar todo
-              </Button>
-            )}
-            {tab === 'stock' && (
-              <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
-                <ClipboardCopy /> Copiar listado stock
-              </Button>
-            )}
-            {config.labels && (tab === 'pedidos' || tab === 'stock') && (
-              <Button disabled={!prepared?.rows.length} onClick={() => exportLabels(false)}>
-                <Download /> Exportar etiquetas
-              </Button>
-            )}
-          </div>
-        </div>
+        <PlatformHeader
+          config={config}
+          store={store}
+          orderCount={prepared?.rows.length ?? null}
+          center={
+            <TabsList>
+              {tabs.map((t) => (
+                <TabsTrigger key={t.value} value={t.value}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          }
+          actions={
+            <div className="flex flex-wrap justify-end gap-2">
+              {target && <FilePickerButton label="Añadir ficheros" onFiles={loadFiles(target.group)} />}
+              {hasFiles && (
+                <Button variant="ghost" onClick={clearAll}>
+                  <Trash2 /> Limpiar todo
+                </Button>
+              )}
+              {tab === 'stock' && (
+                <Button variant="outline" disabled={!stock?.length} onClick={copyStock}>
+                  <ClipboardCopy /> Copiar listado stock
+                </Button>
+              )}
+              {config.labels && (tab === 'pedidos' || tab === 'stock') && (
+                <Button disabled={!prepared?.rows.length} onClick={() => exportLabels(false)}>
+                  <Download /> Exportar etiquetas
+                </Button>
+              )}
+            </div>
+          }
+        />
 
         <TabsContent value="pedidos">
           {orders ? (
@@ -198,6 +203,6 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
           onClose={() => setMissing(null)}
         />
       )}
-    </div>
+    </>
   )
 }
