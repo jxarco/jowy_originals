@@ -1,5 +1,6 @@
-import { FileSpreadsheet } from 'lucide-react'
+import { FileSpreadsheet, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 /** Zona para arrastrar o elegir uno o varios .xlsx. */
@@ -45,5 +46,29 @@ export function FileDrop({ label, onFiles, className }: { label: string; onFiles
         }}
       />
     </button>
+  )
+}
+
+/** Botón para elegir otros .xlsx sin zona de arrastre. */
+export function FilePickerButton({ label, onFiles }: { label: string; onFiles: (files: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <>
+      <Button size="sm" variant="outline" onClick={() => input.current?.click()}>
+        <Upload /> {label}
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept=".xlsx,.xlsm"
+        multiple
+        hidden
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])]
+          e.target.value = ''
+          if (files.length) onFiles(files)
+        }}
+      />
+    </>
   )
 }

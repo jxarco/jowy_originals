@@ -10,19 +10,19 @@ import {
   type MasterData,
   type PlatformConfig,
   prepareRows,
-  type Row,
 } from '@jowy/shared'
-import { Download, FileArchive } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Download, FileArchive, FileSpreadsheet } from 'lucide-react'
+import { useMemo } from 'react'
 import { toast } from 'sonner'
 import { DataTable, type DataTableProps } from '@/components/data-table/data-table'
-import { FileDrop } from '@/components/FileDrop'
+import { FileDrop, FilePickerButton } from '@/components/FileDrop'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { downloadFile, readXlsxFiles } from '@/lib/files'
+import { usePlatformState } from '@/lib/workspace'
 
 // Pestaña IVA/Albarán: se arrastran los exports de la semana y salen IVA, LAL y ALB para contabilidad.
 
@@ -46,9 +46,15 @@ function compact(aoa: unknown[][]): { header: string[]; rows: unknown[][] } {
 }
 
 export function AlbaranTab({ config, master }: { config: PlatformConfig; master: MasterData }) {
-  const [rows, setRows] = useState<Row[] | null>(null)
-  const [date, setDate] = useState(() => new Date())
-  const [albNumber, setAlbNumber] = useState('')
+  const [state, update] = usePlatformState(config.id)
+  // Por defecto, los mismos ficheros que en Pedidos; se pueden cargar otros solo para el albarán
+  const source = state.albaran ?? state.orders
+  const usingOrders = !state.albaran && !!state.orders
+  const rows = source?.rows ?? null
+  const date = useMemo(() => new Date(state.albDate), [state.albDate])
+  const albNumber = state.albNumber
+  const setAlbNumber = (albNumber: string) => update({ albNumber })
+  const setDate = (d: Date) => update({ albDate: d.getTime() })
 
   const computed = useMemo((): { result: AlbaranResult } | { error: string } | null => {
     if (!rows) return null
@@ -63,7 +69,7 @@ export function AlbaranTab({ config, master }: { config: PlatformConfig; master:
   const loadFiles = async (files: File[]) => {
     try {
       const { rows, names } = await readXlsxFiles(files, config.read)
-      setRows(rows)
+      update({ albaran: { rows, names } })
       toast.success(`Datos cargados: ${names.join(', ')}`)
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e))
@@ -77,13 +83,29 @@ export function AlbaranTab({ config, master }: { config: PlatformConfig; master:
     return validNumber
   }
 
+  const sourceBar = (
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-sm">
+      <FileSpreadsheet className="size-4 text-muted-foreground" />
+      <span className="text-muted-foreground">{usingOrders ? 'Usando los pedidos cargados:' : 'Usando:'}</span>
+      <span className="font-medium">{source?.names.join(', ')}</span>
+      <div className="ml-auto flex gap-2">
+        {!usingOrders && state.orders && (
+          <Button size="sm" variant="ghost" onClick={() => update({ albaran: undefined })}>
+            Usar los pedidos
+          </Button>
+        )}
+        <FilePickerButton label="Cargar otros ficheros" onFiles={loadFiles} />
+      </div>
+    </div>
+  )
+
   if (!rows) return <FileDrop label="los listados de envíos de la semana" onFiles={loadFiles} />
   if (!computed) return null
   if ('error' in computed) {
     return (
       <div className="space-y-4">
+        {sourceBar}
         <p className="text-sm text-destructive">❌ {computed.error}</p>
-        <FileDrop label="otros listados" onFiles={loadFiles} />
       </div>
     )
   }
@@ -93,6 +115,7 @@ export function AlbaranTab({ config, master }: { config: PlatformConfig; master:
 
   return (
     <div className="space-y-4">
+      {sourceBar}
       <div className="flex flex-wrap items-end gap-3">
         <div className="grid gap-1.5">
           <Label htmlFor="alb-number">Nº albarán</Label>
@@ -150,9 +173,6 @@ export function AlbaranTab({ config, master }: { config: PlatformConfig; master:
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="ghost" onClick={() => setRows(null)}>
-            Cargar otros
-          </Button>
         </div>
       </div>
 

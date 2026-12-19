@@ -9,7 +9,6 @@ import {
   type MissingField,
   type PlatformConfig,
   prepareRows,
-  type Row,
   stockToTsv,
 } from '@jowy/shared'
 import { ClipboardCopy, Download, Trash2 } from 'lucide-react'
@@ -20,15 +19,19 @@ import { FileDrop } from '@/components/FileDrop'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { copyToClipboard, downloadFile, readXlsxFiles } from '@/lib/files'
+import { usePlatformState } from '@/lib/workspace'
 import { AlbaranTab } from './AlbaranTab'
 import { LabelsMissingDialog, type MissingFix } from './LabelsMissingDialog'
+import { PlatformHeader } from './PlatformHeader'
 import { TrackingTab } from './TrackingTab'
 
 const STOCK_HEADER = ['FECHA', 'SKU', 'Unidades', 'Transporte', 'Plataforma', 'País', 'Observaciones']
 
 export function PlatformWorkspace({ config, master }: { config: PlatformConfig; master: MasterData }) {
-  const [input, setInput] = useState<Row[] | null>(null)
-  const [tab, setTab] = useState('pedidos')
+  const [state, update] = usePlatformState(config.id)
+  const input = state.orders?.rows ?? null
+  const tab = state.tab
+  const setTab = (tab: string) => update({ tab })
   const [missing, setMissing] = useState<MissingField[] | null>(null)
 
   const prepared = useMemo(() => (input ? prepareRows(input, config, master, 'pedidos') : null), [input, config, master])
@@ -41,7 +44,7 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const loadFiles = async (files: File[]) => {
     try {
       const { rows, names } = await readXlsxFiles(files, config.read)
-      setInput(rows)
+      update({ orders: { rows, names }, trackingFixes: {} })
       const warnings = prepareRows(rows, config, master, 'pedidos').warnings
       warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
       toast.success(`Datos cargados: ${names.join(', ')}`)
@@ -80,6 +83,12 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
     }
   }
 
+  const removeFiles = (group: 'orders' | 'tracking' | 'albaran') => {
+    if (group === 'orders') update({ orders: undefined, tracking: undefined, trackingFixes: {} })
+    else if (group === 'tracking') update({ tracking: undefined, trackingFixes: {} })
+    else update({ albaran: undefined })
+  }
+
   const tabs = [
     { value: 'pedidos', label: 'Pedidos' },
     { value: 'stock', label: 'Listado Stock' },
@@ -88,6 +97,8 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   ]
 
   return (
+    <div className="space-y-4">
+    <PlatformHeader config={config} state={state} orderCount={prepared?.rows.length ?? null} onRemove={removeFiles} />
     <Tabs value={tab} onValueChange={(v) => setTab(String(v))} className="gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <TabsList>
@@ -99,7 +110,7 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
         </TabsList>
         <div className="ml-auto flex flex-wrap gap-2">
           {input && tab !== 'albaran' && (
-            <Button variant="ghost" onClick={() => setInput(null)}>
+            <Button variant="ghost" onClick={() => removeFiles('orders')}>
               <Trash2 /> Limpiar
             </Button>
           )}
@@ -149,7 +160,7 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
 
       {config.tracking && (
         <TabsContent value="seguimiento">
-          <TrackingTab key={input ? 'loaded' : 'empty'} config={config} prepared={prepared} />
+          <TrackingTab config={config} prepared={prepared} />
         </TabsContent>
       )}
 
@@ -167,5 +178,6 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
         />
       )}
     </Tabs>
+    </div>
   )
 }
