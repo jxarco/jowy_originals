@@ -15,7 +15,7 @@ import {
 import { Download, FileArchive } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { DataTable } from '@/components/DataTable'
+import { DataTable, type DataTableProps } from '@/components/data-table/data-table'
 import { FileDrop } from '@/components/FileDrop'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -25,6 +25,15 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { downloadFile, readXlsxFiles } from '@/lib/files'
 
 // Pestaña IVA/Albarán: se arrastran los exports de la semana y salen IVA, LAL y ALB para contabilidad.
+
+const NUMERIC = ['CANTIDAD', 'PRECIO SIN IVA', 'IVA', 'PVP', 'Serie', 'Posición', 'Número', 'Cantidad', 'Precio', 'Base', 'T', 'I', 'Total', 'CantidadR']
+
+// Mismas opciones que las tablas de la app actual
+const TABLE_OPTIONS: Record<'iva' | 'lal' | 'alb', Partial<DataTableProps>> = {
+  iva: { filter: 'NÚMERO PEDIDO', centered: NUMERIC },
+  lal: { filter: 'Artículo', centered: NUMERIC, hiddenColumns: ['Serie', 'Posición', 'Número'] },
+  alb: { centered: NUMERIC, hiddenColumns: ['Serie', 'Número'] },
+}
 
 const toInputDate = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -177,7 +186,7 @@ export function AlbaranTab({ config, master }: { config: PlatformConfig; master:
               return (
                 <section key={c} className="space-y-2">
                   <h3 className="text-sm font-medium">{c}</h3>
-                  <DataTable header={t.header} rows={t.rows} />
+                  <DataTable header={t.header} rows={t.rows} {...TABLE_OPTIONS[kind]} />
                 </section>
               )
             })}

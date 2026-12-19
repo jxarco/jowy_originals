@@ -2,6 +2,7 @@ import {
   buildLabels,
   buildStockList,
   buildTable,
+  COL,
   formatDateDMYPadded,
   labelsFile,
   type MasterData,
@@ -14,7 +15,7 @@ import {
 import { ClipboardCopy, Download, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { DataTable } from '@/components/DataTable'
+import { DataTable } from '@/components/data-table/data-table'
 import { FileDrop } from '@/components/FileDrop'
 import { Pending } from '@/components/Pending'
 import { Button } from '@/components/ui/button'
@@ -117,7 +118,14 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
 
       <TabsContent value="pedidos">
         {orders ? (
-          <DataTable header={orders.header} rows={orders.rows} />
+          <DataTable
+            header={orders.header}
+            rows={orders.rows}
+            selectable
+            filter={COL.SKU}
+            facets={[{ column: COL.COUNTRY, options: [...config.countries] }]}
+            centered={[COL.ORDER, COL.SKU, COL.OLD_SKU]}
+          />
         ) : (
           <FileDrop label="un nuevo listado de envíos" onFiles={loadFiles} />
         )}
@@ -126,6 +134,11 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
       <TabsContent value="stock">
         {stock ? (
           <DataTable
+            selectable
+            centered
+            copyColumns
+            filter="SKU"
+            facets={[{ column: 'País', options: [...config.countries] }]}
             header={STOCK_HEADER}
             rows={stock.map((s) => [s.fecha, s.sku, s.unidades, s.transporte, s.plataforma, s.pais, s.observaciones])}
           />
