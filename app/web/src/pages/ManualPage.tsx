@@ -232,7 +232,7 @@ function GuideView({ guide }: { guide: Guide }) {
   )
 }
 
-/** Anterior / Siguiente: con sitio, dice a qué capítulo va (y de qué guía, si cambia). */
+/** Anterior / Siguiente: solo la palabra; a dónde va, en el tooltip. */
 function StopButton({
   dir,
   stop,
@@ -245,17 +245,14 @@ function StopButton({
   onGo: (guide: Guide, chapter: number) => void
 }) {
   const word = dir === 'prev' ? 'Anterior' : 'Siguiente'
-  const name = stop ? stop.guide.chapters[stop.chapter].title : ''
   const other = stop && stop.guide.id !== current.id
-  const full = stop ? `${word}: ${other ? `${stop.guide.label} · ` : ''}${name}` : `${word}: no hay más`
+  const full = stop
+    ? `${word}: ${other ? `${stop.guide.label} · ` : ''}${stop.guide.chapters[stop.chapter].title}`
+    : `${word}: no hay más`
   return (
     <Button variant="outline" disabled={!stop} title={full} aria-label={full} onClick={() => stop && onGo(stop.guide, stop.chapter)}>
       {dir === 'prev' && <ChevronLeft />}
-      <span className="hidden max-w-48 flex-col items-start text-left leading-tight @4xl:flex">
-        <span className="text-[0.7rem] text-muted-foreground">{other ? stop.guide.label : word}</span>
-        <span className="max-w-full truncate">{stop ? name : 'No hay más'}</span>
-      </span>
-      <span className="@4xl:hidden">{word}</span>
+      {word}
       {dir === 'next' && <ChevronRight />}
     </Button>
   )

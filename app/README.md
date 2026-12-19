@@ -551,7 +551,7 @@ Una guía con `draft: true` sale como "En construcción".
   - Tiene dos niveles: guía → capítulos. Las guías van en grupos (`GUIDE_GROUPS` en `manual/index.ts`): Empezar, Pedidos de la web, Marketplaces, Herramientas y datos.
   - La guía abierta sale desplegada y marca el capítulo que se está leyendo según el scroll. Las demás se despliegan con la flecha.
 - **Ancla por capítulo:** `/manual/<guía>#capitulo-N`.
-- **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. Con sitio, dicen a qué capítulo van, y de qué guía si cambia. Así se puede recorrer el manual con el índice cerrado.
+- **Anterior / Siguiente**, arriba: van de capítulo en capítulo (`MANUAL_STOPS`) y, al acabar una guía, pasan a la siguiente. El botón solo dice Anterior o Siguiente; a qué capítulo va, y de qué guía si cambia, sale al pasar el ratón. Así se puede recorrer el manual con el índice cerrado.
 - Un capítulo que se llama igual que su guía no repite el título.
 
 Los `paths` de cada guía ponen un botón "?" junto al título de esas herramientas (`PageHeader`), que abre su guía. La guía "Datos" (`guides/data.ts`) explica a quien no es técnico cómo cambiar productos, mapa, mensajes y tarifas, con el flujo del servidor (§8.9) y un capítulo aparte para mientras no exista. La guía de plataformas (`platformGuide`) es común a Shein, TikTok y Temu, y toma el transportista y los nombres de fichero de la configuración.
