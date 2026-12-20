@@ -14,7 +14,6 @@ export const dataGuide: Guide = {
     '/ajustes/datos',
     '/ajustes/datos/resumen',
     '/ajustes/datos/mapa',
-    '/ajustes/datos/mensajes',
     '/ajustes/datos/tarifas',
     '/ajustes/datos/perfil',
     '/ajustes/datos/historial',
@@ -174,7 +173,7 @@ export const dataGuide: Guide = {
       intro: [
         {
           type: 'p',
-          text: 'En **Ajustes → Datos → Mensajes**: **Añadir** para uno nuevo, el lápiz para cambiar uno. El título no se puede repetir.',
+          text: 'Los mensajes se añaden y se cambian en **Respuestas rápidas** (menú Herramientas): **Nueva respuesta**, o **Editar** en el que esté elegido. El título no se puede repetir. Más en la guía **Respuestas rápidas**.',
         },
       ],
     },

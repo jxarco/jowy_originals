@@ -347,7 +347,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 |---|---|
 | Alta, cambio y baja de productos | Catálogo ("Nuevo producto") y ficha ("Editar"). Cambiar el SKU crea el nuevo y quita el viejo. |
 | Mapa de SKUs | Ajustes → Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
-| Mensajes | Ajustes → Datos → Mensajes. |
+| Mensajes | Respuestas rápidas (§11.1). |
 | Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
 | Perfil de empresa | Ajustes → Datos → Perfil de empresa (§9). |
 | Historial | Ajustes → Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
@@ -522,7 +522,7 @@ Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes
 - **Mensaje elegido**, a la derecha: el texto entero tal cual se pegará (saltos de línea y emojis), la imagen si tiene, y los botones **Copiar** y **Editar**.
 - **Teclado:** ↑ ↓ cambian de mensaje e Intro copia. El doble clic también copia.
 - **Tipos:** `info`, `failed`, `refund` y `out_of_stock` salen con el icono de la app actual, en castellano y con color. Otro tipo sale con su nombre y en gris.
-- **Datos:** se ven con los cambios sin guardar, como el catálogo. Editar y Nuevo usan `MessageForm` y van al borrador, igual que en Ajustes → Datos → Mensajes.
+- **Datos:** se ven con los cambios sin guardar, como el catálogo. Es el único sitio donde se editan: Editar y Nuevo usan `MessageForm` y van al borrador, como el resto de datos (Ajustes → Datos ya no tiene pestaña de mensajes; su Resumen lleva aquí).
 
 ---
 

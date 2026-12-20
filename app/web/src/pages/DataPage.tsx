@@ -1,4 +1,4 @@
-import { contentOf, hasErrors, type MessageRecord, type SkuMapRecord } from '@jowy/shared'
+import { contentOf, hasErrors, type SkuMapRecord } from '@jowy/shared'
 import { Database, Download, FolderGit2, Pencil, Plus, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -6,7 +6,6 @@ import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { HistoryPanel } from '@/components/data/HistoryPanel'
 import { IssuesList } from '@/components/data/IssuesList'
-import { MessageForm } from '@/components/data/MessageForm'
 import { ProfilePanel } from '@/components/data/ProfilePanel'
 import { SkuMapForm } from '@/components/data/SkuMapForm'
 import { TariffsPanel } from '@/components/data/TariffsPanel'
@@ -19,12 +18,11 @@ import { downloadDataFiles, useDraft } from '@/lib/draft'
 import { localSource, masterSource, reloadMasterData, useMasterData } from '@/lib/master-data'
 
 // Ajustes → Datos: de dónde salen los datos maestros, su estado, y editar lo que no se edita desde otra pantalla
-// (los productos se editan desde el catálogo y su ficha).
+// (los productos se editan desde el catálogo y su ficha; los mensajes, en Respuestas rápidas).
 
 const TABS = [
   { id: 'resumen', label: 'Resumen' },
   { id: 'mapa', label: 'Mapa de SKUs' },
-  { id: 'mensajes', label: 'Mensajes' },
   { id: 'tarifas', label: 'Tarifas' },
   { id: 'perfil', label: 'Perfil de empresa' },
   { id: 'historial', label: 'Historial' },
@@ -61,8 +59,6 @@ export function DataPage() {
         <Summary />
       ) : tab === 'mapa' ? (
         <SkuMapTab />
-      ) : tab === 'mensajes' ? (
-        <MessagesTab />
       ) : tab === 'tarifas' ? (
         <TariffsPanel />
       ) : tab === 'perfil' ? (
@@ -126,7 +122,7 @@ function Summary() {
               </Link>
             </Row>
             <Row label="Mensajes">
-              <Link to="/ajustes/datos/mensajes" className="hover:underline">
+              <Link to="/otros/respuestas" className="hover:underline" title="Se editan en Respuestas rápidas">
                 {ds.messages.length}
               </Link>
             </Row>
@@ -250,33 +246,3 @@ function SkuMapTab() {
   )
 }
 
-function MessagesTab() {
-  const draft = useDraft()
-  const [edit, setEdit] = useState<{ message: MessageRecord | null } | null>(null)
-  const list = useMemo(() => draft.next?.messages ?? [], [draft.next])
-  const rows = useMemo(() => list.map((m) => [m.title, m.type ?? 'info', m.message.replace(/\s+/g, ' ').slice(0, 140)]), [list])
-  const byKey = useMemo(() => new Map(list.map((m) => [m.title, m])), [list])
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <p className="text-sm text-muted-foreground">Respuestas tipo de atención al cliente (hoja MENSAJES).</p>
-        <Button className="ml-auto" onClick={() => setEdit({ message: null })}>
-          <Plus /> Nuevo
-        </Button>
-      </div>
-      <DataTable
-        header={['TÍTULO', 'TIPO', 'TEXTO']}
-        rows={rows}
-        filter="TÍTULO"
-        facets={[{ column: 'TIPO' }]}
-        cell={(title, value) => (title === 'TEXTO' ? <span className="line-clamp-2 max-w-xl text-xs text-muted-foreground">{String(value)}</span> : undefined)}
-        rowActions={(row) => (
-          <Button variant="ghost" size="icon-sm" aria-label={`Editar ${row[0]}`} onClick={() => setEdit({ message: byKey.get(String(row[0])) ?? null })}>
-            <Pencil />
-          </Button>
-        )}
-      />
-      <MessageForm open={!!edit} onOpenChange={(o) => !o && setEdit(null)} message={edit?.message ?? null} />
-    </div>
-  )
-}
