@@ -656,7 +656,7 @@ Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
 | `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
 | `access` | Build de Cloudflare con `VITE_AUTH=access` | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
 
-- **Menú de usuario** (`components/UserMenu.tsx`), al pie del menú lateral: avatar con iniciales, nombre y email; al pulsarlo, cómo entró y **Cerrar sesión**.
+- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró y **Cerrar sesión**. La pantalla de Inicio (todas las herramientas) es el primer ítem del menú, suelto, sin grupo.
 - **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
 - **El autor de los cambios de datos no sale de aquí:** lo pone el Worker con el email de Access (§8.9). En local sigue siendo "Este navegador".
 - En desarrollo, `__jowyExpireSession()` en la consola enseña el aviso.

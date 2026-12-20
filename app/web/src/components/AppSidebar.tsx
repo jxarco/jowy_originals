@@ -1,4 +1,4 @@
-import { ChevronRight, Settings } from 'lucide-react'
+import { ChevronRight, House, Settings } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
@@ -85,22 +85,24 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
+        {/* Marca y quién ha entrado; al pulsar, cerrar sesión */}
         <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<NavLink to="/" />} tooltip="Inicio">
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary font-semibold text-primary-foreground">
-                J
-              </div>
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate font-semibold">Jowy Originals</span>
-                <span className="truncate text-xs text-muted-foreground">Herramientas</span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          <UserMenu />
         </SidebarMenu>
       </SidebarHeader>
 
       <SidebarContent>
+        {/* Inicio: todas las herramientas. Suelto, sin grupo */}
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton render={<NavLink to="/" end />} isActive={pathname === '/'} tooltip="Inicio">
+                <House />
+                <span>Inicio</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         {TOOL_GROUPS.map((group) => {
           const sub = group.sub
           // El desplegable se abre solo si estás en uno de ellos o alguno tiene ficheros; si no, como lo dejaste
@@ -169,8 +171,6 @@ export function AppSidebar() {
           {FOOTER_TOOLS.slice(1).map((tool) => (
             <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
           ))}
-          {/* Quién ha entrado y cerrar sesión */}
-          <UserMenu />
         </SidebarMenu>
         {/* Con el menú plegado no cabe: se oculta */}
         <p className="px-2 pb-1 text-[11px] leading-tight text-muted-foreground group-data-[collapsible=icon]:hidden">

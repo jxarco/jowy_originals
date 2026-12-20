@@ -3,11 +3,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
 import { authSource, initials, logout, methodLabel, type SessionUser, useSession } from '@/lib/auth'
 
-// Pie del menú: quién ha entrado (Cloudflare Access) y cerrar sesión. Sin Cloudflare, el usuario local.
+// Cabecera del menú: avatar con las iniciales de quien ha entrado (Cloudflare Access), la marca y debajo el usuario.
+// Al pulsarlo: cómo entró y cerrar sesión. Sin Cloudflare, el usuario local.
 
 function Avatar({ user }: { user: SessionUser | null }) {
   return (
-    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-semibold text-sidebar-primary-foreground">
+    <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
       {user ? initials(user) : '…'}
     </span>
   )
@@ -24,17 +25,15 @@ export function UserMenu() {
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<SidebarMenuButton size="lg" tooltip={name} className="data-[popup-open]:bg-sidebar-accent" />}
+          render={<SidebarMenuButton size="lg" tooltip={`Jowy Originals · ${name}`} className="data-[popup-open]:bg-sidebar-accent" />}
         >
           <Avatar user={user} />
           <span className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate text-sm font-medium">{name}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {local ? 'Sin Cloudflare: sin sesión' : user?.name ? user.email : (method ?? '')}
-            </span>
+            <span className="truncate font-semibold">Jowy Originals</span>
+            <span className="truncate text-xs text-muted-foreground">{name}</span>
           </span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-64">
+        <DropdownMenuContent side="bottom" align="start" className="w-64">
           <DropdownMenuGroup>
             <DropdownMenuLabel className="space-y-0.5 py-1.5">
               <p className="truncate text-sm font-medium text-foreground">{name}</p>
