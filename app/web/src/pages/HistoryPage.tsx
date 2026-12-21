@@ -141,7 +141,7 @@ export function HistoryPage() {
         title="Historial"
         icon={History}
         titleExtra={<HistoryDot link={false} />}
-        meta={<p className="text-muted-foreground">Lo que la app ha guardado en D1, lote a lote. Deshacer quita un lote entero.</p>}
+        meta={<p className="text-muted-foreground">Cada fichero de pedidos o etiquetas que pasa por la app queda apuntado aquí para las ventas del Dashboard. Si se cargó uno por error, se puede deshacer.</p>}
       />
 
       <div className="flex flex-wrap items-center gap-2">

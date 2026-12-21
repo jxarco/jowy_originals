@@ -99,7 +99,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: 'Análisis',
     tools: [
       { path: '/dashboard', title: 'Dashboard', description: 'Ventas de tiendas web y plataformas: cifras, evolución y productos.', icon: LayoutDashboard },
-      { path: '/historial', title: 'Historial', description: 'Lo que la app ha guardado en D1, lote a lote. Para revisarlo y deshacer.', icon: History },
+      { path: '/historial', title: 'Historial', description: 'Los ficheros de pedidos y etiquetas apuntados para las ventas. Para revisarlos y deshacer un error.', icon: History },
     ],
   },
 ]
