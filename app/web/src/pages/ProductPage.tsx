@@ -316,7 +316,7 @@ function SalesCard({ sku }: { sku: string }) {
               Datos de ejemplo, sin conectar a D1: las cifras son inventadas.
             </span>
           ) : (
-            'Pedidos que han pasado por la app nueva (historial D1). Importes sin IVA.'
+            'Tiendas web y plataformas.'
           )}
         </CardDescription>
         <CardAction>

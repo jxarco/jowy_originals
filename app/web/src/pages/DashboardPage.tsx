@@ -11,7 +11,7 @@ import {
   skuFamily,
   timeSeries,
 } from '@jowy/shared'
-import { CalendarRange, Database, FileDown, FlaskConical, LayoutDashboard, Map as MapIcon, TriangleAlert } from 'lucide-react'
+import { CalendarRange, FileDown, FlaskConical, LayoutDashboard, Map as MapIcon, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BreakdownBars, KpiCards, Section, TrendChart } from '@/components/dashboard/charts'
 import { ProductSheet } from '@/components/dashboard/ProductSheet'
@@ -168,15 +168,6 @@ export function DashboardPage() {
             <span className="text-muted-foreground">
               Las cifras son inventadas (los SKUs y canales sí son los reales). Sirven para ver cómo quedará el Dashboard cuando se guarden los pedidos.
             </span>
-          </p>
-        </div>
-      )}
-      {dashboardSource.kind === 'd1' && (
-        <div className="flex items-start gap-3 rounded-lg border px-4 py-3 text-sm">
-          <Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-          <p className="text-muted-foreground">
-            <span className="font-medium text-foreground">Historial de pedidos (D1).</span> Solo cuentan los pedidos que han pasado por la app nueva
-            (de momento Shein, TikTok, Temu, Miravia y AliExpress). Importes sin IVA, como en el albarán. D1 no guarda clientes, así que no se cuentan.
           </p>
         </div>
       )}
