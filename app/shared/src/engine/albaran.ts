@@ -80,17 +80,25 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
   const year = options.date.getFullYear()
 
   const qntOf = (row: Row) => Number.parseInt(row[c.quantity])
+  const lineNet = c.priceKind === 'lineNet'
   const priceWithoutIva = (row: Row) => {
     const iva = ivaOf(row[c.country])
     if (!iva) warnings.push(`Falta IVA para el país ${row[c.country]}: se usa 21%.`)
+    // Temu (B21): la columna ya es el total de la línea sin IVA
+    if (lineNet) return round(Number.parseFloat(row[c.price]))
     return round((qntOf(row) * Number.parseFloat(row[c.price])) / (iva ?? 1.21))
   }
+  /** Total de la línea con IVA. */
+  const linePvp = (row: Row) =>
+    lineNet
+      ? Number.parseFloat(row[c.price]) * (ivaOf(row[c.country]) ?? 1.21)
+      : qntOf(row) * Number.parseFloat(row[c.price])
 
   // Ingresos brutos por país
   const gross: Record<string, number> = {}
   for (const country of countries) {
     gross[country] = round(
-      rows.reduce((acc, row) => (row[c.country] !== country ? acc : acc + qntOf(row) * Number.parseFloat(row[c.price])), 0),
+      rows.reduce((acc, row) => (row[c.country] !== country ? acc : acc + linePvp(row)), 0),
     )
   }
 
@@ -106,8 +114,8 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
       value(row[c.sku]),
       q * packUnitsOf(ctx, row[c.oldSku]),
       sinIva,
-      round(q * Number.parseFloat(row[c.price]) - sinIva),
-      round(Number.parseFloat(row[c.price] ?? '?') * q),
+      round(linePvp(row) - sinIva),
+      round(linePvp(row)),
     ]
   })
 

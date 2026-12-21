@@ -40,6 +40,8 @@ export const temu: PlatformConfig = {
     orderDate: 'fecha de compra',
     quantity: QUANTITY,
     email: EMAIL,
+    // B21: es el total de la línea sin IVA (no el precio por unidad con IVA)
+    priceKind: 'lineNet',
   },
   onRow: (row, ctx) => {
     const street1 = row['dirección de envío 1'] ?? ''

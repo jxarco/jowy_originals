@@ -186,9 +186,7 @@ const core = {
             setTimeout( () => {
                 return new LX.Dialog( `Cambios v${Constants.VERSION}`, ( p ) => {
                     p.attach( LX.makeElement( 'span', 'flex text-muted-foreground font-medium p-4 break-normal', `
-                        - Arreglados albaranes de TEMU.<br>
-                        - Actualizados mappins de productos 17/12.<br>
-                        - Arreglada la corrección manual de trackings (Decathlon, Mirakl y Temu) y un error en Seguimiento Web.<br>
+                        - Corregido el importe de TEMU en IVA, LAL y ALB: el precio del export ya es el total de la línea sin IVA (antes se multiplicaba por la cantidad y se le volvía a quitar el IVA).<br>
                     ` ) );
                 }, { modal: true, position: [ 'calc(50% - 200px)', '250px' ], size: [ '400px', null ], draggable: false }, );
             }, 10);

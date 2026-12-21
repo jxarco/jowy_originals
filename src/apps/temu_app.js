@@ -115,6 +115,10 @@ export class TemuApp extends BaseApp {
 
         this.startRow = 5;
 
+        // 'Precio minorista (impuestos no incluídos)' ya es el total de la línea sin IVA (B21): en IVA/LAL/ALB
+        // no se multiplica por la cantidad ni se le quita el IVA
+        this.pvpIsLineTotalWithoutIVA = true;
+
         // Create utility buttons
         const utilsPanel = new LX.Panel({ height: 'auto', className: Constants.UTILITY_BUTTONS_PANEL_CLASSNAME });
         utilsPanel.sameLine();

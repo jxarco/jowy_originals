@@ -498,11 +498,32 @@ export class BaseApp
             return sku_a.localeCompare( sku_b );
         } );
 
+        const getPriceWithoutIVA = ( row ) => {
+            let country = row[PAIS_ATTR];
+            const iva = this.core.countryIVA[country];
+            if ( !iva ) LX.toast( 'Aviso!', `⚠️ Falta IVA para el país ${country}: Using 21%.`, { timeout: -1, position: 'top-center' } );
+            // Temu: la columna ya es el total de la línea sin IVA (no se multiplica ni se divide)
+            if ( this.pvpIsLineTotalWithoutIVA ) return LX.round( parseFloat( row[PVP_ATTR] ) );
+            const qnt = parseInt( row[QNT_ATTR] );
+            const priceWithoutIVA = qnt * parseFloat( row[PVP_ATTR] ) / ( iva ?? 1.21 );
+            return LX.round( priceWithoutIVA );
+        };
+
+        // Total de la línea con IVA
+        const getLinePVP = ( row ) => {
+            if ( this.pvpIsLineTotalWithoutIVA )
+            {
+                const iva = this.core.countryIVA[row[PAIS_ATTR]] ?? 1.21;
+                return parseFloat( row[PVP_ATTR] ) * iva;
+            }
+            const qnt = parseInt( row[QNT_ATTR] );
+            return qnt * parseFloat( row[PVP_ATTR] );
+        };
+
         const totalIncome = this.countries.reduce( ( o, c ) => {
             o[c] = LX.round( data.reduce( ( acc, row ) => {
                 if ( row[PAIS_ATTR] !== c ) return acc;
-                const qnt = parseInt( row[QNT_ATTR] );
-                return acc + qnt * parseFloat( row[PVP_ATTR] );
+                return acc + getLinePVP( row );
             }, 0 ) );
             return o;
         }, {} );
@@ -547,15 +568,6 @@ export class BaseApp
         const weekN = Utils.getWeekNumber( Utils.convertDateDMYtoMDY( this.currentDate ) );
         const currentYear = this.currentDate.split( '/' )[2];
 
-        const getPriceWithoutIVA = ( row ) => {
-            let country = row[PAIS_ATTR];
-            const iva = this.core.countryIVA[country];
-            if ( !iva ) LX.toast( 'Aviso!', `⚠️ Falta IVA para el país ${country}: Using 21%.`, { timeout: -1, position: 'top-center' } );
-            const qnt = parseInt( row[QNT_ATTR] );
-            const priceWithoutIVA = qnt * parseFloat( row[PVP_ATTR] ) / ( iva ?? 1.21 );
-            return LX.round( priceWithoutIVA );
-        };
-
         // IVA
         {
             const IVAContainer = LX.makeContainer( [ null, 'auto' ], Constants.TAB_CONTAINER_CLASSNAME.replace( 'rounded-lg', '' ) );
@@ -573,14 +585,12 @@ export class BaseApp
                 } ],
                 [ 'PRECIO SIN IVA', null, ( str, row ) => getPriceWithoutIVA( row ) ],
                 [ 'IVA', null, ( str, row ) => {
-                    const qnt = parseInt( row[QNT_ATTR] );
                     const priceWithoutIVA = getPriceWithoutIVA( row );
-                    const totalIva = qnt * parseFloat( row[PVP_ATTR] )  - priceWithoutIVA;
+                    const totalIva = getLinePVP( row ) - priceWithoutIVA;
                     return LX.round( totalIva );
                 } ],
                 [ PVP_ATTR, 'PVP', ( str, row ) => {
-                    const qnt = parseInt( row[QNT_ATTR] );
-                    return LX.round( parseFloat( str ) * qnt );
+                    return LX.round( getLinePVP( row ) );
                 } ]
             ];
 
