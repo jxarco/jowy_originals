@@ -92,7 +92,11 @@ export interface PlatformConfig {
    * `lineKey`: identifica la línea dentro del pedido, estable entre exports (id de línea de la plataforma o, si no
    * trae, algo que no cambie, como el SKU de plataforma cuando el pedido se junta por SKU).
    */
-  history?: { lineKey: (row: Row) => string }
+  history?: {
+    lineKey: (row: Row) => string
+    /** Fechas con barras: día/mes (por defecto) o mes/día. */
+    dateOrder?: 'dmy' | 'mdy'
+  }
   labels?: {
     carrier: string
     columns: ColumnDef[]

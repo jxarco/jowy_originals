@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { buildAlbaran } from '../engine/albaran'
 import { prepareRows } from '../engine/prepare'
 import { golden, hasGoldenDir, loadMaster, readBytes } from '../golden/helpers'
+import type { PlatformConfig } from '../engine/types'
 import { shein } from '../platforms/shein'
+import { tiktok } from '../platforms/tiktok'
 import { readFirstSheetRows } from '../xlsx'
 import { checkImport } from './import'
 import { chunkLines, historyLines, toIsoDate } from './lines'
@@ -16,6 +18,14 @@ describe('toIsoDate', () => {
     ['05/03/2026', '2026-03-05'],
     ['05-03-2026 12:00', '2026-03-05'],
   ])('%s → %s', (input, out) => expect(toIsoDate(input)).toBe(out))
+
+  it('abreviados (Temu) y mes/día (TikTok)', () => {
+    expect(toIsoDate('3 nov 2026, 10:12 pm CET(UTC+1)')).toBe('2026-11-03')
+    expect(toIsoDate('10/14/2026 4:09:54 PM', 'mdy')).toBe('2026-10-14')
+    expect(toIsoDate('10/05/2026', 'mdy')).toBe('2026-10-05')
+    expect(toIsoDate('10/05/2026')).toBe('2026-05-10')
+    expect(toIsoDate('10/14/2026')).toBeNull()
+  })
 
   it('lo que no es fecha es null', () => {
     expect(toIsoDate('31/02/2026')).toBeNull()
@@ -85,20 +95,25 @@ describe('historyLines', () => {
 })
 
 // Con exports reales: el importe sin IVA de cada línea es el mismo que el "PRECIO SIN IVA" del albarán
-describe.skipIf(!hasGoldenDir())('historyLines con exports reales de Shein', () => {
-  it('importe sin IVA = PRECIO SIN IVA del albarán, línea a línea', () => {
-    const master = loadMaster()
-    const rows = ['SHEIN/INPUT_PEDIDOS_SHEIN.xlsx', 'SHEIN/INPUT_PEDIDOS_SHEIN_2.xlsx'].flatMap((n) =>
-      readFirstSheetRows(readBytes(golden(n)), shein.read),
-    )
-    const { lines, skipped } = historyLines(prepareRows(rows, shein, master, 'pedidos'), shein)
-    expect(skipped).toEqual([])
-    expect(checkImport({ channel: 'shein', kind: 'orders', lines: lines.slice(0, 1000) }).ok).toBe(true)
+const REAL: [PlatformConfig, string[]][] = [
+  [shein, ['SHEIN/INPUT_PEDIDOS_SHEIN.xlsx', 'SHEIN/INPUT_PEDIDOS_SHEIN_2.xlsx']],
+  [tiktok, ['TIKTOK/INPUT_PEDIDOS_TIKTOK.xlsx']],
+]
+describe.skipIf(!hasGoldenDir())('historyLines con exports reales', () => {
+  for (const [config, files] of REAL) {
+    it(`${config.name}: importe sin IVA = PRECIO SIN IVA del albarán, línea a línea`, () => {
+      const master = loadMaster()
+      const rows = files.flatMap((n) => readFirstSheetRows(readBytes(golden(n)), config.read))
+      const { lines, skipped } = historyLines(prepareRows(rows, config, master, 'pedidos'), config)
+      expect(skipped).toEqual([])
+      expect(lines.length).toBeGreaterThan(0)
+      expect(lines.every((l) => /^2026-\d\d-\d\d$/.test(l.orderDate))).toBe(true)
+      expect(checkImport({ channel: config.id, kind: 'orders', lines: lines.slice(0, 1000) }).ok).toBe(true)
 
-    const alb = buildAlbaran(prepareRows(rows, shein, master, 'albaran'), shein, { date: new Date(2026, 11, 19), albNumber: 10 })
-    // IVA: NÚMERO PEDIDO, FECHA PEDIDO, REF, CANTIDAD, PRECIO SIN IVA, IVA, PVP
-    const ivaNet = Object.values(alb.iva).flatMap((aoa) => aoa.slice(1).map((r) => `${r[0]}|${r[4]}`))
-    const ours = lines.map((l) => `${l.orderId}|${l.amountNet}`)
-    expect(ours.sort()).toEqual(ivaNet.sort())
-  })
+      const alb = buildAlbaran(prepareRows(rows, config, master, 'albaran'), config, { date: new Date(2026, 11, 19), albNumber: 10 })
+      // IVA: NÚMERO PEDIDO, FECHA PEDIDO, REF, CANTIDAD, PRECIO SIN IVA, IVA, PVP
+      const ivaNet = Object.values(alb.iva).flatMap((aoa) => aoa.slice(1).map((r) => `${r[0]}|${r[4]}`))
+      expect(lines.map((l) => `${l.orderId}|${l.amountNet}`).sort()).toEqual(ivaNet.sort())
+    })
+  }
 })

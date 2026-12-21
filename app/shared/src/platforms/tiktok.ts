@@ -65,6 +65,9 @@ export const tiktok: PlatformConfig = {
     [EMAIL, COL.EMAIL],
   ],
   stock: { transport: (row) => row[TRANSPORT], platform: 'TIKTOK' },
+  // Historial: "SKU ID" es el id de TikTok de esa variante (no cambia aunque se renombre el Seller SKU).
+  // Las fechas vienen en formato americano: "10/14/2026 4:09:54 PM"
+  history: { lineKey: (row) => row['SKU ID'], dateOrder: 'mdy' },
   tracking: {
     carrier: 'CTT',
     trackingColumn: 'ID de seguimiento',

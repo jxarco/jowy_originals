@@ -11,6 +11,8 @@ import { COUNTRY_CODES, type HistoryLine, type LineStatus, MAX_IMPORT_LINES, net
 const MONTHS: Record<string, number> = {
   enero: 1, febrero: 2, marzo: 3, abril: 4, mayo: 5, junio: 6, julio: 7, agosto: 8,
   septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
+  // Abreviados (Temu: "3 nov 2026, 10:12 pm")
+  ene: 1, feb: 2, mar: 3, abr: 4, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9, oct: 10, nov: 11, dic: 12,
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -22,14 +24,15 @@ const iso = (y: number, m: number, d: number) => {
 /**
  * Fecha de pedido de un export → AAAA-MM-DD. Admite "10 julio 2026 16:34" (Shein), "2026-07-10 16:34:00",
  * "10/07/2026" o "10-07-2026", y Date. null si no se entiende.
+ * `order`: si la fecha con barras es día/mes (por defecto) o mes/día (TikTok: "10/14/2026 4:09:54 PM").
  */
-export function toIsoDate(value: unknown): string | null {
+export function toIsoDate(value: unknown, order: 'dmy' | 'mdy' = 'dmy'): string | null {
   if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : iso(value.getFullYear(), value.getMonth() + 1, value.getDate())
   const s = String(value ?? '').trim().toLowerCase()
   let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s)
   if (m) return iso(+m[1]!, +m[2]!, +m[3]!)
   m = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/.exec(s)
-  if (m) return iso(+m[3]!, +m[2]!, +m[1]!)
+  if (m) return order === 'mdy' ? iso(+m[3]!, +m[1]!, +m[2]!) : iso(+m[3]!, +m[2]!, +m[1]!)
   m = /^(\d{1,2})\s+(?:de\s+)?([a-záéíóú]+)\.?\s+(?:de\s+)?(\d{4})/.exec(s)
   if (m && MONTHS[m[2]!]) return iso(+m[3]!, MONTHS[m[2]!]!, +m[1]!)
   return null
@@ -61,7 +64,7 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
     const orderId = String(row[c.order] ?? '').trim()
     const lineKey = String(h.lineKey(row) ?? '').trim()
     const country = row[c.country] as string
-    const orderDate = toIsoDate(row[c.orderDate])
+    const orderDate = toIsoDate(row[c.orderDate], h.dateOrder)
     const quantity = Number.parseInt(row[c.quantity])
     const platformSku = String(row[c.oldSku] ?? '').trim()
     const why = !orderId
