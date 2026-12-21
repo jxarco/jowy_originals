@@ -787,7 +787,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 ### 20.5 En la web (`web/src/lib/history.ts`)
 
-- **Qué plataformas guardan:** las que declaran `history` en su config (`PlatformConfig.history.lineKey`). Hoy, solo **Shein**: su export trae una fila por unidad y el motor las junta por pedido y SKU, así que la clave de línea es el SKU de plataforma.
+- **Qué plataformas guardan:** las que declaran `history` en su config (`PlatformConfig.history.lineKey`). Hoy, solo **Shein**: su export trae una fila por unidad y el motor las junta por pedido y SKU, así que la clave de línea es el SKU de plataforma (decidido: si se renombra el SKU de un pedido ya cargado, sale otra fila, y se acepta).
 - **Cuándo:**
   - Al cargar un export de pedidos (`lib/loader.ts`): un lote por fichero, con la huella de sus filas (no se guarda dos veces el mismo fichero).
   - Al descargar el fichero de etiquetas (`PlatformWorkspace`): esas líneas pasan a `shipped`, con la fecha de hoy y el transportista.
