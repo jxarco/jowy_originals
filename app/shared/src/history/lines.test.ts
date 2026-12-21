@@ -3,6 +3,7 @@ import { buildAlbaran } from '../engine/albaran'
 import { prepareRows } from '../engine/prepare'
 import { golden, hasGoldenDir, loadMaster, readBytes } from '../golden/helpers'
 import type { PlatformConfig } from '../engine/types'
+import { carrefour, decathlon, leroyMerlin, mediamarkt, planetaHuerto, sprinter, worten } from '../platforms/mirakl'
 import { miravia } from '../platforms/miravia'
 import { shein } from '../platforms/shein'
 import { temu } from '../platforms/temu'
@@ -108,6 +109,13 @@ const REAL: [PlatformConfig, string[]][] = [
   [tiktok, ['TIKTOK/INPUT_PEDIDOS_TIKTOK.xlsx']],
   [temu, ['TEMU/INPUT_PEDIDOS_TEMU_1.xlsx', 'TEMU/INPUT_PEDIDOS_TEMU_2.xlsx']],
   [miravia, ['MIRAVIA/INPUT_PEDIDOS_MIRAVIA.xlsx']],
+  [decathlon, ['MIRAKL/Decathlon 16-09.xlsx']],
+  [carrefour, ['MIRAKL/Carrefour 07-09.xlsx']],
+  [leroyMerlin, ['MIRAKL/Leroy 07-09.xlsx']],
+  [sprinter, ['MIRAKL/Sprinter 21-09.xlsx']],
+  [planetaHuerto, ['MIRAKL/Planeta 07-09.xlsx']],
+  [worten, ['MIRAKL/Worten 07-09.xlsx']],
+  [mediamarkt, ['MIRAKL/Mediamarkt 21-09.xlsx']],
 ]
 describe('historyLines de Miravia', () => {
   const master = { products: {}, skuMap: {}, messages: [] } as unknown as Parameters<typeof prepareRows>[2]

@@ -19,7 +19,7 @@ export interface GoldenSpec {
   /** Fecha con la que se generaron los ficheros de referencia (listado de stock, etiquetas y albarán). */
   date: Date
   albNumber: number
-  /** [input, listado de stock copiado (.txt)] */
+  /** [input, listado de stock copiado (.txt)]. `fichero.txt#TITULO`: solo la sección TITULO de un .txt con varias. */
   stock?: [string, string][]
   /** [input, fichero de etiquetas] */
   labels?: [string, string][]
@@ -32,12 +32,32 @@ export interface GoldenSpec {
   lalAlbGap?: Partial<Record<string, number>>
 }
 
+/** Un .txt con varios listados (TITULO, línea vacía, filas, líneas vacías...): las filas de una sección. */
+function stockSection(text: string, title: string): string {
+  const all = text.replace(/\r/g, '').split('\n')
+  const start = all.indexOf(title)
+  if (start < 0) throw new Error(`No está la sección ${title}`)
+  const rows: string[] = []
+  for (const line of all.slice(start + 1)) {
+    if ((line === '' && rows.length) || (line !== '' && !line.includes('\t'))) break // fin o siguiente título
+    if (line !== '') rows.push(line)
+  }
+  return rows.join('\n')
+}
+
+const readStock = (ref: string) => {
+  const [file, title] = ref.split('#') as [string, string?]
+  const text = readFileSync(golden(file), 'utf8')
+  return title ? stockSection(text, title) : text
+}
+
 const lines = (text: string) => text.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1)
 
 export function goldenSuite(spec: GoldenSpec) {
   const { config } = spec
   const files = [...(spec.stock ?? []), ...(spec.labels ?? []), ...(spec.tracking ?? [])]
     .flat()
+    .map((f) => f.split('#')[0]!)
     .concat(spec.albaran?.inputs ?? [], spec.albaran?.iva ?? [], spec.albaran?.zip ?? [])
 
   describe.skipIf(!hasGoldenDir())(`${config.name} (golden)`, () => {
@@ -52,7 +72,7 @@ export function goldenSuite(spec: GoldenSpec) {
       it(`stock: ${input} → ${output}`, () => {
         const prepared = prepareRows(readInput(input), config, master, 'pedidos')
         const tsv = stockToTsv(buildStockList(prepared, config, formatDateDMYPadded(spec.date)))
-        expect(lines(tsv)).toEqual(lines(readFileSync(golden(output), 'utf8')))
+        expect(lines(tsv)).toEqual(lines(readStock(output)))
       })
     }
 

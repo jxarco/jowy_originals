@@ -40,17 +40,39 @@ const CASES: [file: string, platform: string][] = [
   ['TIKTOK/INPUT_PEDIDOS_TIKTOK.xlsx', 'tiktok'],
   ['TEMU/INPUT_PEDIDOS_TEMU_1.xlsx', 'temu'],
   ['TEMU/INPUT_PEDIDOS_TEMU_2.xlsx', 'temu'],
+  ['MIRAVIA/INPUT_PEDIDOS_MIRAVIA.xlsx', 'miravia'],
 ]
+
+// Los marketplaces Mirakl comparten cabeceras: un export sale de su marketplace y de otros Mirakl (no se pueden
+// distinguir), así que al cargarlo en el suyo no avisa, y en una plataforma que no es Mirakl sí.
+const MIRAKL_CASES: [file: string, platform: string][] = [
+  ['MIRAKL/Decathlon 16-09.xlsx', 'decathlon'],
+  ['MIRAKL/Carrefour 07-09.xlsx', 'carrefour'],
+  ['MIRAKL/Leroy 07-09.xlsx', 'leroy-merlin'],
+  ['MIRAKL/Sprinter 21-09.xlsx', 'sprinter'],
+  ['MIRAKL/Planeta 07-09.xlsx', 'planeta-huerto'],
+  ['MIRAKL/Worten 07-09.xlsx', 'worten'],
+  ['MIRAKL/Mediamarkt 21-09.xlsx', 'mediamarkt'],
+]
+const MIRAKL = new Set(MIRAKL_CASES.map(([, p]) => p))
 
 describe.skipIf(!hasGoldenDir())('detectFile con exports reales', () => {
   it('están todos los ficheros', () => {
-    expect(missingGolden(...CASES.map(([f]) => f), 'TIKTOK/INPUT_SEGUIMIENTO_TIKTOK.xlsx')).toEqual([])
+    expect(missingGolden(...[...CASES, ...MIRAKL_CASES].map(([f]) => f), 'TIKTOK/INPUT_SEGUIMIENTO_TIKTOK.xlsx')).toEqual([])
   })
 
   it.each(CASES)('%s → %s', (file, platform) => {
     const det = detectFile(readBytes(golden(file)))
     expect(det[0]?.kind).toBe('orders')
     expect(detectedPlatforms(det)).toEqual([platform])
+  })
+
+  it.each(MIRAKL_CASES)('%s → %s (y otros Mirakl)', (file, platform) => {
+    const det = detectFile(readBytes(golden(file)))
+    expect(det[0]?.kind).toBe('orders')
+    const platforms = detectedPlatforms(det)
+    expect(platforms).toContain(platform)
+    expect(platforms.filter((p) => !MIRAKL.has(p))).toEqual([])
   })
 
   it('el listado de seguimiento de TikTok sale como CTT', () => {

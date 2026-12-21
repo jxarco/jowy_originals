@@ -165,13 +165,14 @@ Shein, TikTok, Temu, Miravia, Decathlon y los marketplaces Mirakl (Carrefour, Le
 | `shein` | Shein | marketplace | SEUR | ES, PT | Sí |
 | `tiktok` | TikTok | marketplace | CTT | ES | Sí (también el seguimiento) |
 | `temu` | Temu | marketplace | CTT | ES | Sí |
-| `miravia` | Miravia | marketplace | (sin etiquetas) | ES, PT, FR, IT | No |
-| `decathlon` | Decathlon | mirakl | SEUR | ES, PT | No |
-| `carrefour`, `leroy-merlin`, `sprinter`, `planeta-huerto`, `worten`, `mediamarkt` | Mirakl | mirakl | SEUR | ES, PT, FR | No |
+| `miravia` | Miravia | marketplace | (sin etiquetas) | ES, PT, FR, IT | Sí (IVA/Albarán) |
+| `decathlon` | Decathlon | mirakl | SEUR | ES, PT | Sí (sin el seguimiento) |
+| `carrefour`, `leroy-merlin`, `sprinter`, `planeta-huerto`, `worten`, `mediamarkt` | Mirakl | mirakl | SEUR | ES, PT, FR | Sí (sin el seguimiento) |
 
 - **Sin verificar:** las plataformas que no están en `GOLDEN_VERIFIED` (`shared/src/platforms/index.ts`) llevan un aviso "Sin probar con exports reales" en la cabecera.
 - **Seguimiento:** la pestaña solo se activa en las que están en `TRACKING_VERIFIED` (`web/src/lib/tools.ts`).
 - **Miravia** no genera etiquetas ni seguimiento, porque los gestiona la propia plataforma.
+- **Mirakl:** golden con un export real de cada marketplace (21/12/2026): stock, etiquetas, IVA y albaranes (`golden/mirakl.golden.test.ts`; los listados de stock, en un solo .txt por secciones: `fichero.txt#TITULO`). Los 7 comparten cabeceras, así que la detección no distingue un marketplace Mirakl de otro: al cargar un export en cualquiera de ellos no avisa.
 
 ### 5.2 Pestañas de cada plataforma
 
@@ -673,7 +674,7 @@ Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
 | `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
 | `access` | Build de Cloudflare (`npm run build:cloudflare`: modo `cloudflare`, `web/.env.cloudflare` pone `VITE_AUTH=access`) | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
 
-- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró y **Cerrar sesión**. La pantalla de Inicio (todas las herramientas) es el primer ítem del menú, suelto, sin grupo.
+- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró, **Administrar webs** (el wp-admin de Jowy, HxG y Bathby en otra pestaña, como los logos de la app actual) y **Cerrar sesión**. La pantalla de Inicio (todas las herramientas) es el primer ítem del menú, suelto, sin grupo.
 - **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
 - **El autor de los cambios de datos no sale de aquí:** lo pone el Worker con el email de Access (§8.9). En local sigue siendo "Este navegador".
 - En desarrollo, `__jowyExpireSession()` en la consola enseña el aviso.
@@ -740,7 +741,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 
 Cada pedido que pasa por la app se guarda **línea a línea, anónimo y solo** (sin botón ni confirmación: decidido). Sirve para el Dashboard, para buscar por nº de pedido o tracking, para avisar de "ya cargado" o "ya enviado" y, más adelante, para la contabilidad con memoria.
 
-**Estado:** servidor hecho (tablas, `POST/GET /api/imports`, tests). En la web están conectadas **Shein, TikTok, Temu y Miravia** (pedidos y etiquetas; Miravia, con AliExpress aparte). El resto se conectará plataforma a plataforma, con exports reales.
+**Estado:** servidor hecho (tablas, `POST/GET /api/imports`, tests). En la web están conectadas **Shein, TikTok, Temu, Miravia, Decathlon y los 6 Mirakl** (pedidos y etiquetas; Miravia, con AliExpress aparte; en Mirakl la clave de línea es el "N.º de asiento de pedido"). Faltan las tiendas web.
 
 ### 20.1 Cuándo se guarda
 
@@ -803,7 +804,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
   - Al cargar un export de pedidos (`lib/loader.ts`): un lote por fichero, con la huella de sus filas (no se guarda dos veces el mismo fichero).
   - Al descargar el fichero de etiquetas (`PlatformWorkspace`): esas líneas pasan a `shipped`, con la fecha de hoy y el transportista.
   - El Seguimiento de Shein sigue desactivado (sin probar con un listado real), así que todavía no guarda trackings.
-- **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), "23 Jul 2026 21:55" (Miravia), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, TikTok, Temu y Miravia, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
+- **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), "23 Jul 2026 21:55" (Miravia), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, TikTok, Temu, Miravia y los 7 Mirakl, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
 - **Nunca bloquea:** se manda en segundo plano y en orden (una cola). Si la API o D1 no responden, el lote se guarda en IndexedDB (`history-outbox`) y se reintenta al volver la conexión, cada 5 minutos o al pulsar el indicador. Un 400 (no debería pasar) se descarta con un aviso para no atascar la cola. Un 401 enseña "sesión caducada".
 - **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
 - **Historial** (`/historial`, `pages/HistoryPage.tsx`, `lib/imports.ts`): los lotes con filtros (canal, paso, solo los míos) y "Cargar más". Al pulsar una fila salen sus líneas (Nueva / Modificada). "Deshacer" pide confirmación con lo que va a pasar (lo calcula el servidor en ese momento) o, si no se puede, con los lotes que hay que deshacer antes (enlazados). El tooltip del punto de cada plataforma enlaza al historial de ese canal.

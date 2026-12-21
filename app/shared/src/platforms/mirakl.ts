@@ -7,7 +7,7 @@ import type { Row } from '../xlsx'
 // Marketplaces Mirakl: src/apps/mirakl_app.js (MiraklTemplateApp: Carrefour, Leroy Merlin, Sprinter, Planeta Huerto,
 // Worten, MediaMarkt) y src/apps/decathlon_app.js, que es la misma app con cuatro diferencias (ver `decathlon` abajo).
 // Etiquetas y seguimiento de SEUR; los pedidos que van por CBL no entran en ninguno de los dos.
-// Sin exports reales todavía: no verificado con golden.
+// Verificado con golden (exports reales del 21/12/2026), salvo el seguimiento.
 
 const ORDER = 'Número de pedido'
 const ORDER_LINE = 'N.º de asiento de pedido'
@@ -102,6 +102,8 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
       if (o.priceIsOrderTotal) row[o.price] = Number.parseFloat(row[o.price]) / qnt
     },
     orders,
+    // Historial: cada línea trae su id (N.º de asiento de pedido), único en el pedido
+    history: { lineKey: (row) => row[ORDER_LINE] },
     stock: { transport: (row) => row[TRANSPORT], platform: o.stockName },
     tracking: {
       carrier: 'SEUR',
@@ -191,5 +193,5 @@ export const decathlon = miraklConfig({
   priceIsOrderTotal: false,
   cityInLabels: true,
   defaultEmail: false,
-  stockName: 'Decathlon',
+  stockName: 'DECATHLON',
 })
