@@ -708,6 +708,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 - `ACCESS_TEAM_DOMAIN`: dominio del equipo, `<equipo>.cloudflareaccess.com`.
 - `ACCESS_AUD`: "Application Audience (AUD) Tag" de la aplicación de Access.
 - **Por defecto cierra:** mientras estén vacíos, solo responde `/api/health`.
+- **Activo desde el 21/12/2026:** aplicación self-hosted de Access sobre `tools.comercialhxg.workers.dev` (toda la URL, web y API), con política de emails y login por One-time PIN. `preview_urls: false` en `wrangler.jsonc`: las URLs de previsualización por versión no pasan por Access.
 
 **En local** (`npm run dev:api`): copiar `app/.dev.vars.example` como `app/.dev.vars` (ignorado por git). `DEV_USER_EMAIL` hace de usuario sin Access, pero solo si la petición llega a localhost: en Cloudflare no se pone nunca y, aunque se pusiera, no valdría.
 
@@ -783,7 +784,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 **Sin D1** (límite del día agotado o caído): la API responde 503 y la web guardará lo pendiente en el navegador para reintentarlo, sin bloquear nada (MEJORAS §1.1).
 
-**En local:** `npm run dev:api` aplica las migraciones a la base local de wrangler (`app/.wrangler/`, ignorada) y arranca. Solo migraciones: `npm run db:migrate:local`. La base de Cloudflare no existe todavía: `wrangler deploy` debería crearla la primera vez (`d1_databases` sin `database_id`); si no, `npx wrangler d1 create tools` y poner su `database_id`. Después, aplicar las migraciones con `npx wrangler d1 migrations apply tools --remote`.
+**En local:** `npm run dev:api` aplica las migraciones a la base local de wrangler (`app/.wrangler/`, ignorada) y arranca. Solo migraciones: `npm run db:migrate:local`. La base de Cloudflare (`tools`, Europa occidental) se creó con `npx wrangler d1 create tools`; su `database_id` está en `wrangler.jsonc`. Cada migración nueva se aplica con `npx wrangler d1 migrations apply tools --remote` **antes** de desplegar el código que la usa.
 
 ### 20.5 En la web (`web/src/lib/history.ts`)
 

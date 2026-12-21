@@ -2,6 +2,9 @@
 {
   "name": "tools",
   "compatibility_date": "2026-12-01",
+  // Solo la URL de workers.dev, que es la que protege Access. Las de previsualización (por versión) quedarían fuera.
+  "workers_dev": true,
+  "preview_urls": false,
   // La API (api/). Solo se ejecuta para /api/* (run_worker_first); el resto lo sirve Cloudflare directamente.
   "main": "./api/src/index.ts",
   // Access (README §17.2). No son secretos. Mientras estén vacíos, la API no deja pasar a nadie (solo /api/health).
@@ -9,12 +12,12 @@
   "vars": {
     // Empresa de este despliegue: todas las filas de D1 llevan company_id (README §20)
     "COMPANY_ID": "inout",
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "shiny-frog-6b17.cloudflareaccess.com",
+    "ACCESS_AUD": "ba35dce7dc95d85e30498f4c22e21796f396364005d10751ea92f8314732834f"
   },
-  // Historial de pedidos (README §20). Sin database_id: wrangler crea la base la primera vez que se despliega.
+  // Historial de pedidos (README §20). Base creada con `wrangler d1 create tools` (Europa occidental).
   "d1_databases": [
-    { "binding": "DB", "database_name": "tools", "migrations_dir": "./api/migrations" }
+    { "binding": "DB", "database_name": "tools", "database_id": "b705ffe0-03ec-4680-89ca-ad7cd1f37216", "migrations_dir": "./api/migrations" }
   ],
   "assets": {
     "directory": "./web/dist",
