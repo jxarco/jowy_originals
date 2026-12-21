@@ -748,7 +748,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 | Cargar el export de pedidos | `orders` | La línea: fecha, país, provincia, SKU de plataforma e interno, cantidad e importes. Estado `received`. |
 | Descargar el fichero de etiquetas | `labels` | `shipped`, fecha de envío y transportista. |
 | Cargar el listado de seguimiento | `tracking` | El tracking. |
-| WooCommerce (previsto) | — | El Worker cada noche, y el histórico desde el 1/1/2026. |
+| WooCommerce (previsto) | — | El Worker cada noche (solo el día a día). El histórico no se carga hasta que se pida, en las fechas que se decidan. |
 
 - **El estado solo avanza:** `received` → `shipped`; `cancelled` y `returned` son finales. Volver a cargar el export de pedidos no "desenvía" nada.
 - **Lo que no viene no borra:** si un lote trae un campo vacío (importe, tracking…), se conserva el que había.
@@ -770,7 +770,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 - `order_lines`: una línea de pedido por fila, con `first_import_id` (quién la creó: para deshacer un lote) y `last_import_id`.
 - Todas las filas llevan `company_id` (`COMPANY_ID` en `wrangler.jsonc`, hoy `inout`).
 - **Índices** (cada uno es una escritura más por fila en el plan gratuito, así que solo los necesarios): por fecha, por nº de pedido, por tracking y por lote.
-- **Límite de escrituras:** el plan gratuito permite unas 100.000 filas escritas al día, y cada línea nueva gasta unas 6 (fila e índices). El día a día va sobrado, pero **el histórico (WooCommerce desde el 1/1/2026 y exports antiguos) hay que cargarlo repartido en varios días**.
+- **Límite de escrituras:** el plan gratuito permite unas 100.000 filas escritas al día, y cada línea nueva gasta unas 6 (fila e índices). El día a día va sobrado, pero **el histórico (WooCommerce y exports antiguos) solo se carga cuando se pida, en las fechas que se digan y repartido en varios días**.
 
 ### 20.4 API
 
