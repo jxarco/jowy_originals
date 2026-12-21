@@ -34,7 +34,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 
 ## 1. Puesta en marcha
 
-Requisitos: Node 22 (probado con 22.15) y npm.
+Requisitos: Node 22.19 o superior (probado con 22.24; `app/.node-version`) y npm.
 
 Todo se lanza desde `app/`:
 
@@ -633,13 +633,16 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 ## 17. Despliegue y backend
 
-**Hoy no hay despliegue de esta versión.** Se usa en local con `npm run dev` o con el build (`web/dist`, una web estática). La app actual se sirve desde GitHub Pages (raíz del repo).
+**Despliegue:** un Worker de Cloudflare con ficheros estáticos (`app/wrangler.jsonc`, nombre `tools`) sirve `web/dist`. Las rutas de la app devuelven `index.html` (`not_found_handling: single-page-application`). La API (`/api/*`) se añadirá a este mismo Worker: así web y API comparten dominio y sesión de Access. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
-**Arquitectura prevista** (pendiente de la cuenta de Cloudflare):
+- A mano, desde `app/`: `npm run build` y `npx wrangler deploy` (antes, `npx wrangler login`), o todo junto con `npm run deploy`. Wrangler va fijado como dependencia de `app/`.
+- Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build`, despliegue `npx wrangler deploy`.
+
+**Arquitectura prevista:**
 
 | Pieza | Uso |
 |---|---|
-| **Cloudflare Pages** | Sirve `web/dist`. El build se lanza desde `app/` con `npm run build`, en el dominio de la empresa. |
+| **Worker con ficheros estáticos** | Sirve `web/dist` (`app/wrangler.jsonc`), en el dominio de la empresa. |
 | **Cloudflare Access** | Login delante de la web: **Google** como forma principal y un **código por email** de reserva. Solo entran los emails de la lista (Gmail personales, uno a uno). La app no tiene pantalla de login propia: ver §17.1. |
 | **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
 | **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
