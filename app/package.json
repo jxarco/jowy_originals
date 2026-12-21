@@ -5,10 +5,11 @@
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
+    "build:cloudflare": "npm run build:cloudflare -w web",
     "test": "npm run test -w shared",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w web",
     "lint": "npm run lint -w web",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build:cloudflare && wrangler deploy"
   },
   "devDependencies": {
     "wrangler": "^4.176.0"

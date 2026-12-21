@@ -635,8 +635,8 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 **Despliegue:** un Worker de Cloudflare con ficheros estáticos (`app/wrangler.jsonc`, nombre `tools`) sirve `web/dist`. Las rutas de la app devuelven `index.html` (`not_found_handling: single-page-application`). La API (`/api/*`) se añadirá a este mismo Worker: así web y API comparten dominio y sesión de Access. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
-- A mano, desde `app/`: `npm run build` y `npx wrangler deploy` (antes, `npx wrangler login`), o todo junto con `npm run deploy`. Wrangler va fijado como dependencia de `app/`.
-- Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build`, despliegue `npx wrangler deploy`.
+- A mano, desde `app/`: `npm run deploy` (antes, `npx wrangler login`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
+- Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
 
 **Arquitectura prevista:**
 
@@ -657,7 +657,7 @@ Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
 | Fuente | Cuándo | Quién es | Cerrar sesión |
 |---|---|---|---|
 | `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
-| `access` | Build de Cloudflare con `VITE_AUTH=access` | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
+| `access` | Build de Cloudflare (`npm run build:cloudflare`: modo `cloudflare`, `web/.env.cloudflare` pone `VITE_AUTH=access`) | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
 
 - **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró y **Cerrar sesión**. La pantalla de Inicio (todas las herramientas) es el primer ítem del menú, suelto, sin grupo.
 - **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
