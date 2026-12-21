@@ -1,10 +1,11 @@
-import { LogOut } from 'lucide-react'
+import { WOO_STORE_IDS, WOO_STORES } from '@jowy/shared'
+import { ExternalLink, LogOut } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar'
 import { authSource, initials, logout, methodLabel, type SessionUser, useSession } from '@/lib/auth'
 
 // Cabecera del menú: avatar con las iniciales de quien ha entrado (Cloudflare Access), la marca y debajo el usuario.
-// Al pulsarlo: cómo entró y cerrar sesión. Sin Cloudflare, el usuario local.
+// Al pulsarlo: cómo entró, el wp-admin de cada tienda (como los logos de la app actual) y cerrar sesión. Sin Cloudflare, el usuario local.
 
 function Avatar({ user }: { user: SessionUser | null }) {
   return (
@@ -40,6 +41,16 @@ export function UserMenu() {
               {!local && user?.name && <p className="truncate">{user.email}</p>}
               <p>{local ? 'Usuario de prueba: la app no está detrás de Cloudflare Access.' : method ? `Entraste con ${method}.` : null}</p>
             </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Administrar webs</DropdownMenuLabel>
+            {WOO_STORE_IDS.map((id) => (
+              <DropdownMenuItem key={id} onClick={() => window.open(WOO_STORES[id].admin, '_blank', 'noreferrer')}>
+                <ExternalLink />
+                {WOO_STORES[id].name}
+              </DropdownMenuItem>
+            ))}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <DropdownMenuItem disabled={local} onClick={logout}>
