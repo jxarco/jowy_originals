@@ -1,5 +1,6 @@
 import { WOO_WRITABLE_STATUSES, WooClient, type WooWritableStatus } from '@jowy/shared/src/woo/client'
 import { trackingMessage } from '@jowy/shared/src/woo/shipments'
+import { wooInvoice } from '@jowy/shared/src/woo/invoice'
 import { WOO_STORE_IDS, WOO_STORES, type WooStoreId } from '@jowy/shared/src/woo/stores'
 import { Hono } from 'hono'
 import type { Env, HonoEnv } from './types'
@@ -120,4 +121,37 @@ woo.post('/woo/:store/orders/:id/tracking-note', async (c) => {
   const noteId = await client(c.env, store).addCustomerNote(id, trackingMessage(store, tracking, transport))
   console.log(JSON.stringify({ woo: 'tracking-note', user: c.var.user.email, store, order: id, transport, tracking, noteId }))
   return c.json({ noteId })
+})
+
+/** Fecha de factura admitida: desde un año atrás hasta un mes adelante (un error de fecha no debe colarse). */
+const INVOICE_PAST_S = 366 * 86_400
+const INVOICE_FUTURE_S = 31 * 86_400
+
+/**
+ * Factura un pedido en WP Overnight PDF Invoices: `{ number, timestamp }` (segundos Unix de la fecha y hora de factura).
+ * El prefijo es el de la tienda (WOO_STORES). Si el pedido ya tiene factura, no se toca (409): la app actual tampoco
+ * deja facturar dos veces desde el listado. Devuelve el pedido tal como queda.
+ */
+woo.post('/woo/:store/orders/:id/invoice', async (c) => {
+  const store = c.req.param('store') as WooStoreId
+  const id = Number(c.req.param('id'))
+  const body = (await c.req.json().catch(() => null)) as { number?: unknown; timestamp?: unknown } | null
+  const number = body?.number
+  const timestamp = body?.timestamp
+  const now = Date.now() / 1000
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: 'Pedido no válido' }, 400)
+  if (!Number.isSafeInteger(number) || (number as number) <= 0 || (number as number) > 999_999_999) return c.json({ error: 'Número de factura no válido' }, 400)
+  if (!Number.isSafeInteger(timestamp) || (timestamp as number) < now - INVOICE_PAST_S || (timestamp as number) > now + INVOICE_FUTURE_S) {
+    return c.json({ error: 'Fecha de factura no válida' }, 400)
+  }
+  if (!writeAllowed(c.env, store, [id])) return c.json({ error: 'Escritura no permitida en este pedido (WOO_WRITE_ALLOW)' }, 403)
+
+  const wc = client(c.env, store)
+  const existing = wooInvoice(await wc.order(id))
+  if (existing) return c.json({ error: `El pedido ya tiene la factura ${existing.numberFormatted} (${existing.date})` }, 409)
+
+  const prefix = WOO_STORES[store].invoicePrefix
+  const order = await wc.setInvoice(id, { number: number as number, timestamp: timestamp as number, prefix })
+  console.log(JSON.stringify({ woo: 'invoice', user: c.var.user.email, store, order: id, number, prefix, timestamp }))
+  return c.json(order)
 })

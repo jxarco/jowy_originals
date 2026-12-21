@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MasterData } from '../master'
-import { WooClient } from './client'
+import { invoicePayload, WooClient } from './client'
 import { type WooOrder, webOrderLines, webOrderLineTsv, webTransport, wooInvoice } from './orders'
 import { shipmentOrderIds, shipmentOrderNumber, shipmentRefBase, splitShipments, trackingMessage } from './shipments'
 import { WOO_STORES, wooOrderUrl } from './stores'
@@ -146,9 +146,9 @@ describe('WooClient', () => {
     expect(u.searchParams.get('include[1]')).toBe('9')
   })
 
-  it('solo escribe el cambio de estado y la nota al cliente', () => {
+  it('solo escribe el cambio de estado, la nota al cliente y la factura', () => {
     const proto = Object.getOwnPropertyNames(WooClient.prototype)
-    expect(proto.sort()).toEqual(['addCustomerNote', 'constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping', 'request', 'setStatus'])
+    expect(proto.sort()).toEqual(['addCustomerNote', 'constructor', 'get', 'getAllPages', 'order', 'ordersByFilter', 'ordersByIds', 'ping', 'request', 'setInvoice', 'setStatus'])
   })
 
   it('cambio de estado: uno con PUT, varios con batch de 100 en 100, y separa los fallidos', async () => {
@@ -202,5 +202,29 @@ describe('WooClient', () => {
   it('error con el mensaje de WooCommerce', async () => {
     const fetchFn = vi.fn(async () => new Response(JSON.stringify({ message: 'Clave no válida' }), { status: 401 }))
     await expect(new WooClient('https://t.test', 'a', 'b', fetchFn).ping()).rejects.toThrow('WooCommerce 401: Clave no válida')
+  })
+})
+
+describe('invoicePayload', () => {
+  it('monta el número y los metadatos como updateInvoice de la app actual', () => {
+    const ts = Math.floor(Date.UTC(2026, 11, 21, 15, 5) / 1000)
+    const p = invoicePayload(59422, { number: 123, timestamp: ts, prefix: '4-' })
+    expect(p.wpo_wcpdf_invoice_number).toBe('4-000123')
+    expect(p.meta_data).toEqual([
+      {
+        key: '_wcpdf_invoice_number_data',
+        value: { number: 123, formatted_number: '4-000123', prefix: '4-', suffix: '', document_type: 'invoice', order_id: 59422, padding: 6 },
+      },
+      { key: '_wcpdf_invoice_number', value: '4-000123' },
+      { key: '_wcpdf_invoice_date', value: ts },
+      { key: '_wcpdf_invoice_date_formatted', value: '2026-12-21T15:05:00.000Z' },
+      { key: '_wcpdf_invoice_display_date', value: 'document_date' },
+      { key: '_wcpdf_invoice_creation_trigger', value: 'document_data' },
+    ])
+  })
+
+  it('lo que escribe se lee luego como factura', () => {
+    const p = invoicePayload(1, { number: 7, timestamp: 1_800_000_000, prefix: '2-' })
+    expect(wooInvoice({ meta_data: p.meta_data } as unknown as WooOrder)).toMatchObject({ number: 7, numberFormatted: '2-000007' })
   })
 })

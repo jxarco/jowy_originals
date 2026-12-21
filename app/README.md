@@ -124,7 +124,7 @@ Principios que se siguen en todo el código:
 - **Configuración declarativa.** Las plataformas no son clases copiadas unas de otras: cada una es un objeto de configuración (columnas, transformaciones, hooks) y el motor común hace el resto.
 - **Ids explícitos.** Las plataformas se identifican por id (`shein`, `leroy-merlin`…), nunca por su título. Los códigos de contabilidad se buscan por id.
 - **Nada bloquea por el backend.** Lo básico (cargar exports, etiquetas, seguimiento, IVA/albaranes, calculadora) funciona sin servidor. Lo que necesita servidor se apaga con un aviso si no está.
-- **Solo lectura donde aún no se ha probado escribir.** En WooCommerce ya se cambian estados (§21); facturar y las notas salen desactivados.
+- **Solo lectura donde aún no se ha probado escribir.** En WooCommerce ya se cambian estados, se mandan notas al cliente y se factura (§21); "Guardar estado" del pedido suelto sigue desactivado.
 - **Ordenar y filtrar no cambia los datos.** Los ficheros se generan siempre a partir de los datos originales, no de lo que se ve en la tabla.
 
 ---
@@ -268,7 +268,7 @@ El transportista sale de `webTransport`:
 
 Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wcpdf_invoice_number`, `_wcpdf_invoice_date`…) y el mensaje de seguimiento. Los mensajes salen de 3 plantillas HTML por marca (`trackingMessage`), las mismas que la app actual, y se muestran aislados en un iframe sin permisos.
 
-"Abrir pedidos" abre los seleccionados en wp-admin, y pide confirmación si son varios. **Facturar, enviar notas y cambiar estados** salen desactivados en esta versión.
+"Abrir pedidos" abre los seleccionados en wp-admin, y pide confirmación si son varios. Facturar, enviar la nota de seguimiento y cambiar estados van por el Worker (§21).
 
 ---
 
@@ -720,7 +720,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 - **El repo es público.** No se suben claves, secretos ni datos personales: ni en el código, ni en este README, ni en los commits.
 - **Datos personales:** `export_tests/` y los `.xlsx`/`.xls` de la raíz tienen datos personales de clientes y están en `.gitignore`. Los tests no citan campos personales.
 - **Claves de WooCommerce:** secretos del Worker (`wrangler secret put`), nunca en el navegador ni en el build (§21). En local, en `app/.dev.vars` (ignorado por git).
-- **Escrituras:** en WooCommerce, solo el cambio de estado, a través del Worker, con confirmación y registro de quién lo hizo (§21). Notas y facturas todavía no; en Mirakl, nada.
+- **Escrituras:** en WooCommerce, cambio de estado, nota de seguimiento al cliente y factura, a través del Worker, con confirmación y registro de quién lo hizo (§21). En Mirakl, nada.
 - **Backend:** lo que se guarda en D1 es anónimo (país, provincia, fechas, SKUs, cantidades e importes), sin nombres, direcciones ni contacto. `checkImport` rechaza cualquier campo que no esté en su lista (§20). El único email que se guarda es el del empleado que hizo la carga.
 - **Mensajes:** los mensajes HTML de seguimiento se pintan en un iframe con `sandbox=""`.
 
@@ -827,4 +827,7 @@ Las tiendas web (Jowy, HxG, Bathby) se leen **a través de la API**: la web llam
   - En la web (Gestión de pedidos): "Marcar como…" en cada pedido y "Marcar seleccionados", con las mismas condiciones que la app actual (`STATUS_RULES` en `WebTrackingPage.tsx`: Enviado si está Procesando o En espera y tiene factura; 1a Reseña y Completado si el envío está Entregado) y un diálogo de confirmación con la lista de pedidos.
   - **Registro:** cada cambio queda en Workers Logs (`observability` en `wrangler.jsonc`) con el email de quien lo hizo, la tienda, el estado y los pedidos.
   - **Para probar:** `WOO_WRITE_ALLOW=bathby:59422` (en `app/.dev.vars`) solo deja escribir en esos pedidos; cualquier otro, 403. En producción no se pone. Pedido de prueba: el 59422 de Bathby (probado el 21/12/2026: Procesando → Enviado → 1a Reseña → Completado).
-- **Pendiente:** notas al cliente con el mensaje de seguimiento, y facturas (WP Overnight).
+- **Nota de seguimiento** (`POST /api/woo/:tienda/orders/:id/tracking-note`, `{ tracking, transport }`): el texto lo monta el Worker con la plantilla de la marca (`trackingMessage`), así que la API no manda a los clientes un texto cualquiera. Localizador `[A-Za-z0-9 ./-]`, transporte CBL, SEUR, CTT o GLS. Responde `{ noteId }`. Probada en el 59422 el 21/12/2026, desde producción.
+- **Factura** (`POST /api/woo/:tienda/orders/:id/invoice`, `{ number, timestamp }`): los mismos metadatos que `updateInvoice` de la app actual (`invoicePayload` en `shared/src/woo/client.ts`), con el prefijo de la tienda (`WOO_STORES[...].invoicePrefix`) y 6 cifras. `timestamp` = fecha elegida con la hora y minuto actuales, en hora local (la calcula la web, `invoiceTimestamp`); solo de un año atrás a un mes adelante. El Worker lee antes el pedido y **no factura dos veces**: si ya tiene factura, 409 con la que tiene (en "Seguimiento por pedido" la app actual sí la sobrescribía). Responde el pedido tal como queda.
+  - En la web: "Facturar" en el mensaje de cada envío (con "Añadir nota de seguimiento", marcado por defecto: primero la nota y luego la factura, como la app actual) y en "Seguimiento por pedido" (solo la factura). Diálogo de confirmación con número, prefijo y fecha (`components/web/InvoiceDialog.tsx`).
+- **Pendiente:** "Guardar estado" del pedido suelto (la app actual deja cualquier estado; el Worker solo admite los 3 de arriba).

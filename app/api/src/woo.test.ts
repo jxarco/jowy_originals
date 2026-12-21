@@ -143,4 +143,61 @@ describe('/api/woo', () => {
       expect(fetchFn).not.toHaveBeenCalled()
     })
   })
+
+  describe('factura', () => {
+    const post = (body: unknown, e: Env = env, id = '59422') =>
+      app.request(`http://localhost/api/woo/bathby/orders/${id}/invoice`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }, e)
+    const now = () => Math.floor(Date.now() / 1000)
+    const invoiced = {
+      meta_data: [
+        { key: '_wcpdf_invoice_number', value: '4-000050' },
+        { key: '_wcpdf_invoice_date', value: 1 },
+        { key: '_wcpdf_invoice_date_formatted', value: '2026-12-01T10:00:00.000Z' },
+        { key: '_wcpdf_invoice_number_data', value: { number: 50 } },
+      ],
+    }
+
+    it('lee el pedido, factura con el prefijo de la tienda y lo deja en el registro', async () => {
+      const ts = now()
+      const fetchFn = vi.fn(async (_url: string, init?: RequestInit) => json(init?.method === 'PUT' ? { id: 59422, ...invoiced } : { id: 59422, meta_data: [] }))
+      setWooFetch(fetchFn)
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+      const r = await post({ number: 123, timestamp: ts })
+      expect(r.status).toBe(200)
+      expect(await r.json()).toMatchObject({ id: 59422 })
+      const [getUrl, getInit] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+      expect(getInit.method).toBe('GET')
+      expect(new URL(getUrl).pathname).toBe('/wp-json/wc/v3/orders/59422')
+      const [putUrl, putInit] = fetchFn.mock.calls[1] as unknown as [string, RequestInit]
+      expect(putInit.method).toBe('PUT')
+      expect(new URL(putUrl).pathname).toBe('/wp-json/wc/v3/orders/59422')
+      const sent = JSON.parse(String(putInit.body)) as { wpo_wcpdf_invoice_number: string; meta_data: { key: string; value: unknown }[] }
+      expect(sent.wpo_wcpdf_invoice_number).toBe('4-000123')
+      expect(sent.meta_data.find((m) => m.key === '_wcpdf_invoice_date')?.value).toBe(ts)
+      expect(JSON.parse(String(log.mock.calls[0]![0]))).toMatchObject({ woo: 'invoice', user: 'ana@example.com', order: 59422, number: 123, prefix: '4-' })
+      log.mockRestore()
+    })
+
+    it('no vuelve a facturar un pedido que ya tiene factura', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 59422, ...invoiced }))
+      setWooFetch(fetchFn)
+      const r = await post({ number: 123, timestamp: now() })
+      expect(r.status).toBe(409)
+      expect(((await r.json()) as { error: string }).error).toContain('4-000050')
+      expect(fetchFn).toHaveBeenCalledTimes(1)
+    })
+
+    it('rechaza números y fechas raros, y respeta WOO_WRITE_ALLOW', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 1, meta_data: [] }))
+      setWooFetch(fetchFn)
+      expect((await post({ number: 0, timestamp: now() })).status).toBe(400)
+      expect((await post({ number: '12', timestamp: now() })).status).toBe(400)
+      expect((await post({ number: 1.5, timestamp: now() })).status).toBe(400)
+      expect((await post({ number: 12, timestamp: now() - 400 * 86_400 })).status).toBe(400)
+      expect((await post({ number: 12, timestamp: now() + 40 * 86_400 })).status).toBe(400)
+      expect((await post({ number: 12, timestamp: now() }, env, 'abc')).status).toBe(400)
+      expect((await post({ number: 12, timestamp: now() }, { ...env, WOO_WRITE_ALLOW: 'bathby:59422' }, '100')).status).toBe(403)
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+  })
 })

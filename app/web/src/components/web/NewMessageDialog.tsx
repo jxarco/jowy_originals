@@ -8,12 +8,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { copyToClipboard } from '@/lib/files'
-import { sendTrackingNote } from '@/lib/woo'
+import { parseInvoiceNumber, sendTrackingNote, todayInput } from '@/lib/woo'
 import { Choice, MessagePreview } from './Choice'
+import { InvoiceDialog } from './InvoiceDialog'
 
 const READ_ONLY = 'Solo lectura por ahora: hazlo desde la app actual'
 
-/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento para un pedido suelto. Factura y estado, aún desactivados. */
+/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento, nota y factura para un pedido suelto. Estado, aún desactivado. */
 export function NewMessageDialog({
   open,
   onOpenChange,
@@ -31,11 +32,21 @@ export function NewMessageDialog({
   const message = trackingMessage(store, tracking, transport)
   const [confirmNote, setConfirmNote] = useState(false)
   const [sending, setSending] = useState(false)
+  const [invoiceNumber, setInvoiceNumber] = useState('')
+  const [invoiceDate, setInvoiceDate] = useState(todayInput)
+  const [confirmInvoice, setConfirmInvoice] = useState<number | null>(null)
 
   const orderId = /^\d+$/.test(order.trim()) ? Number(order.trim()) : null
   const askNote = () => {
     if (!orderId || !tracking.trim()) toast.error('Rellena todos campos necesarios.')
     else setConfirmNote(true)
+  }
+  const askInvoice = () => {
+    const n = parseInvoiceNumber(invoiceNumber)
+    if (!orderId) toast.error('Escribe el número de pedido.')
+    else if (n === null) toast.error('Escribe un número de factura válido.')
+    else if (!invoiceDate) toast.error('Elige la fecha de factura.')
+    else setConfirmInvoice(n)
   }
   const sendNote = async () => {
     if (!orderId) return
@@ -84,10 +95,13 @@ export function NewMessageDialog({
             </Button>
             <Separator />
             <Row label="Número de factura">
-              <Input disabled placeholder="000000" />
+              <Input inputMode="numeric" placeholder="000000" value={invoiceNumber} onChange={(e) => setInvoiceNumber(e.target.value)} />
             </Row>
-            <Button variant="outline" className="w-full" disabled title={READ_ONLY}>
-              <FilePlus /> Facturar (solo lectura)
+            <Row label="Fecha de factura">
+              <Input type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+            </Row>
+            <Button variant="outline" className="w-full" onClick={askInvoice}>
+              <FilePlus /> Facturar
             </Button>
             <Separator />
             <Row label="Estado">
@@ -120,6 +134,18 @@ export function NewMessageDialog({
           </div>
         </div>
       </DialogContent>
+
+      {confirmInvoice !== null && orderId && (
+        <InvoiceDialog
+          open
+          onOpenChange={(v) => !v && setConfirmInvoice(null)}
+          store={store}
+          orderId={orderId}
+          number={confirmInvoice}
+          date={invoiceDate}
+          onDone={() => setInvoiceNumber('')}
+        />
+      )}
 
       <Dialog open={confirmNote} onOpenChange={(v) => !v && !sending && setConfirmNote(false)}>
         <DialogContent>

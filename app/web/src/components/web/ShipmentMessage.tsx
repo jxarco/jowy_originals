@@ -10,13 +10,15 @@ import {
   wooOrderUrl,
 } from '@jowy/shared'
 import { ArrowLeft, ArrowRight, ArrowRightToLine, CircleAlert, Copy, ExternalLink, FilePlus, Table2 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { copyToClipboard } from '@/lib/files'
+import { parseInvoiceNumber, todayInput } from '@/lib/woo'
+import { InvoiceDialog } from './InvoiceDialog'
 import { MessagePreview } from './Choice'
 import { StatusBadge } from './StatusBadge'
 
@@ -44,6 +46,7 @@ export function ShipmentMessage({
   transport,
   onIndex,
   onClose,
+  onOrderUpdated,
 }: {
   store: WooStoreId
   list: Row[]
@@ -52,6 +55,8 @@ export function ShipmentMessage({
   transport: string
   onIndex: (i: number) => void
   onClose: () => void
+  /** El pedido ha cambiado en WooCommerce (p. ej. al facturar). */
+  onOrderUpdated?: (order: WooOrder) => void
 }) {
   const row = list[index]
   if (!row) {
@@ -116,16 +121,13 @@ export function ShipmentMessage({
                 <p className="font-medium">{invoice.date}</p>
               </>
             ) : (
-              <>
-                <Label>Número de factura</Label>
-                <Input disabled placeholder="000000" />
-                <Label>Fecha de factura</Label>
-                <Input disabled placeholder="d/m/aaaa" />
-                <span />
-                <Button disabled title="Solo lectura por ahora: factura desde la app actual">
-                  <FilePlus /> Facturar (solo lectura)
-                </Button>
-              </>
+              <InvoiceForm
+                key={order.id}
+                store={store}
+                orderId={order.id}
+                note={{ tracking: String(row['LOCALIZADOR'] ?? ''), transport }}
+                onDone={onOrderUpdated}
+              />
             )}
           </CardContent>
         </Card>
@@ -165,6 +167,60 @@ export function ShipmentMessage({
         </div>
       </div>
     </div>
+  )
+}
+
+/** Número y fecha de factura y botón Facturar (con confirmación) de un pedido sin factura. */
+function InvoiceForm({
+  store,
+  orderId,
+  note,
+  onDone,
+}: {
+  store: WooStoreId
+  orderId: number
+  note: { tracking: string; transport: string }
+  onDone?: (order: WooOrder) => void
+}) {
+  const [number, setNumber] = useState('')
+  const [date, setDate] = useState(todayInput)
+  const [confirm, setConfirm] = useState<number | null>(null)
+  const ask = () => {
+    const n = parseInvoiceNumber(number)
+    if (n === null) toast.error('Escribe un número de factura válido.')
+    else if (!date) toast.error('Elige la fecha de factura.')
+    else setConfirm(n)
+  }
+  return (
+    <>
+      <Label htmlFor="invoice-number">Número de factura</Label>
+      <Input
+        id="invoice-number"
+        inputMode="numeric"
+        placeholder="000000"
+        value={number}
+        onChange={(e) => setNumber(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && ask()}
+      />
+      <Label htmlFor="invoice-date">Fecha de factura</Label>
+      <Input id="invoice-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      <span />
+      <Button onClick={ask}>
+        <FilePlus /> Facturar
+      </Button>
+      {confirm !== null && (
+        <InvoiceDialog
+          open
+          onOpenChange={(v) => !v && setConfirm(null)}
+          store={store}
+          orderId={orderId}
+          number={confirm}
+          date={date}
+          note={note}
+          onDone={onDone}
+        />
+      )}
+    </>
   )
 }
 

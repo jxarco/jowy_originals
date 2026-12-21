@@ -1,7 +1,7 @@
 // Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js). Lo usa el Worker (las claves solo están allí);
 // la web pasa por /api/woo (web/src/lib/woo.ts).
 // Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (WOO_WRITABLE_STATUSES) y la
-// nota al cliente (el mensaje de seguimiento). Facturas, más adelante.
+// nota al cliente (el mensaje de seguimiento) y la factura de WP Overnight PDF Invoices.
 
 import type { WooOrder } from './orders'
 
@@ -43,6 +43,37 @@ export interface StatusResult {
  * referente (21/12/2026: bloqueó la del usuario al probar en local). El navegador lo pone solo; el Worker, no.
  */
 export const USER_AGENT = 'InoutTools/1.0 (+https://tools.comercialhxg.workers.dev)'
+
+/** Datos de una factura nueva. `timestamp`: segundos Unix de la fecha y hora de factura (la web la calcula en hora local). */
+export interface InvoiceInput {
+  number: number
+  timestamp: number
+  prefix: string
+  suffix?: string
+  padding?: number
+}
+
+/**
+ * Cuerpo del PUT que factura un pedido, idéntico al de updateInvoice de la app actual: el número con formato
+ * (`<prefijo><número con ceros>`) y los metadatos que guarda WP Overnight PDF Invoices.
+ */
+export function invoicePayload(orderId: number, { number, timestamp, prefix, suffix = '', padding = 6 }: InvoiceInput) {
+  const formattedNumber = `${prefix}${String(number).padStart(padding, '0')}${suffix}`
+  return {
+    wpo_wcpdf_invoice_number: formattedNumber,
+    meta_data: [
+      {
+        key: '_wcpdf_invoice_number_data',
+        value: { number, formatted_number: formattedNumber, prefix, suffix, document_type: 'invoice', order_id: orderId, padding },
+      },
+      { key: '_wcpdf_invoice_number', value: formattedNumber },
+      { key: '_wcpdf_invoice_date', value: timestamp },
+      { key: '_wcpdf_invoice_date_formatted', value: new Date(timestamp * 1000).toISOString() },
+      { key: '_wcpdf_invoice_display_date', value: 'document_date' },
+      { key: '_wcpdf_invoice_creation_trigger', value: 'document_data' },
+    ],
+  }
+}
 
 export class WooClient implements WooReader {
   readonly store: string
@@ -150,6 +181,16 @@ export class WooClient implements WooReader {
       }
     }
     return result
+  }
+
+  /** Un pedido. */
+  async order(orderId: number): Promise<WooOrder> {
+    return (await this.get<WooOrder>(`orders/${orderId}`)).data
+  }
+
+  /** Factura el pedido (updateInvoice). Devuelve el pedido tal como queda. */
+  async setInvoice(orderId: number, input: InvoiceInput): Promise<WooOrder> {
+    return (await this.request<WooOrder>('PUT', `orders/${orderId}`, {}, invoicePayload(orderId, input))).data
   }
 
   /** Nota al cliente en el pedido (createOrderNote): WooCommerce se la manda por email. Devuelve el id de la nota. */

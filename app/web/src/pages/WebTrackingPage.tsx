@@ -39,13 +39,13 @@ import { Choice } from '@/components/web/Choice'
 import { NewMessageDialog } from '@/components/web/NewMessageDialog'
 import { ShipmentMessage } from '@/components/web/ShipmentMessage'
 import { StatusBadge } from '@/components/web/StatusBadge'
-import { ReadOnlyNote, WooGate, WooStatus } from '@/components/web/WooGate'
+import { WooGate, WooStatus } from '@/components/web/WooGate'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, readXlsxFiles } from '@/lib/files'
 import { setWooStatus } from '@/lib/woo'
 
 // "Seguimiento/Facturas" (cbl_tracking_app.js): listado de envíos de CBL/SEUR repartido por marca, cruzado con los
-// pedidos de WooCommerce, y mensaje de seguimiento de cada envío. Solo lectura: facturar, notas y estados, desactivados.
+// pedidos de WooCommerce, y mensaje de seguimiento de cada envío, con factura, nota al cliente y cambio de estado.
 
 const HEADER = ['NPEDIDO', 'ESTADO', 'NFACTURA', 'F_DOC', 'SITUACIÓN', 'F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'NOMBRE', 'POBLACION']
 const HIDDEN = ['F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'POBLACION']
@@ -96,7 +96,6 @@ export function WebTrackingPage() {
       <PageHeader
         title="Gestión de pedidos WEB"
         icon={PackageSearch}
-        titleExtra={<ReadOnlyNote label="Notas y facturas: app actual" title="Marcar estados ya funciona aquí. Mandar el mensaje de seguimiento y facturar, todavía en la app actual." />}
         meta={
           <p className="text-sm text-muted-foreground">
             {file ? `${file.name} · ${file.rows.length} envíos` : 'Carga un listado de envíos (.xlsx) de CBL o SEUR.'}
@@ -206,6 +205,7 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
         transport={transport}
         onIndex={setMessage}
         onClose={() => setMessage(null)}
+        onOrderUpdated={(o) => setOrders((prev) => (prev ? { ...prev, [String(o.number)]: o } : prev))}
       />
     )
   }

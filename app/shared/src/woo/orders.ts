@@ -3,6 +3,7 @@
 import { normalizeCountry } from '../countries'
 import { type MasterData, mapSku } from '../master'
 import { formatDateDMY } from '../util/dates'
+export { type WooInvoice, wooInvoice } from './invoice'
 
 /** Lo que se usa de un pedido de la API (wc/v3/orders). */
 export interface WooOrder {
@@ -101,26 +102,3 @@ export function webOrderLineTsv(l: WebOrderLine): string {
   return [l.date, l.sku, '', l.quantity, l.transport, l.platform, l.country, l.notes].join('\t')
 }
 
-export interface WooInvoice {
-  number: number
-  numberFormatted: string
-  /** d/m/yyyy */
-  date: string
-}
-
-/** Factura de WP Overnight PDF Invoices guardada en los metadatos del pedido, o null si no está facturado. */
-export function wooInvoice(order: WooOrder | undefined): WooInvoice | null {
-  const meta = order?.meta_data
-  if (!meta) return null
-  const find = (key: string) => meta.find((m) => m.key === key)?.value
-  const number = find('_wcpdf_invoice_number')
-  const date = find('_wcpdf_invoice_date')
-  const dateFormatted = find('_wcpdf_invoice_date_formatted')
-  const numberData = find('_wcpdf_invoice_number_data') as { number?: unknown } | undefined
-  if (!number || !date || !dateFormatted || !numberData) return null
-  return {
-    number: Number.parseInt(String(numberData.number), 10),
-    numberFormatted: String(number),
-    date: formatDateDMY(new Date(String(dateFormatted))),
-  }
-}
