@@ -4,7 +4,8 @@ import { createApp } from './index'
 import type { Env } from './types'
 
 const ASSETS = { fetch: async () => new Response('web') } as unknown as Fetcher
-const configured: Env = { ASSETS, ACCESS_TEAM_DOMAIN: 'equipo.cloudflareaccess.com', ACCESS_AUD: 'aud' }
+const DB = {} as D1Database
+const configured: Env = { ASSETS, DB, COMPANY_ID: 'inout', ACCESS_TEAM_DOMAIN: 'equipo.cloudflareaccess.com', ACCESS_AUD: 'aud' }
 
 // Claves que no conocen ningún kid: cualquier token se rechaza (la verificación en sí se prueba en access.test.ts)
 const app = createApp(requireUser(() => async () => null))
@@ -17,7 +18,7 @@ describe('api', () => {
   })
 
   it('sin Access configurado no deja pasar a nadie (503)', async () => {
-    const r = await app.request('https://tools.example/api/me', {}, { ASSETS })
+    const r = await app.request('https://tools.example/api/me', {}, { ASSETS, DB, COMPANY_ID: 'inout' })
     expect(r.status).toBe(503)
   })
 

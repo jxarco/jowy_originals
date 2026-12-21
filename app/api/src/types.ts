@@ -5,6 +5,10 @@ import type { AccessUser } from './access'
 export interface Env {
   /** La web (web/dist). Solo llega aquí lo que empieza por /api/ (run_worker_first en wrangler.jsonc). */
   ASSETS: Fetcher
+  /** Historial de pedidos (README §20). */
+  DB: D1Database
+  /** Empresa de este despliegue (todas las tablas llevan company_id: multiempresa desde el principio). */
+  COMPANY_ID: string
   /** Dominio del equipo de Access (`<equipo>.cloudflareaccess.com`). Vacío = Access sin configurar: la API no deja pasar a nadie. */
   ACCESS_TEAM_DOMAIN?: string
   /** "Application Audience (AUD) Tag" de la aplicación de Access. */

@@ -7,9 +7,15 @@
   // Access (README §17.2). No son secretos. Mientras estén vacíos, la API no deja pasar a nadie (solo /api/health).
   // Se sacan de Zero Trust: Settings (dominio del equipo) y Access → Applications → la app (AUD Tag).
   "vars": {
+    // Empresa de este despliegue: todas las filas de D1 llevan company_id (README §20)
+    "COMPANY_ID": "inout",
     "ACCESS_TEAM_DOMAIN": "",
     "ACCESS_AUD": ""
   },
+  // Historial de pedidos (README §20). Sin database_id: wrangler crea la base la primera vez que se despliega.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "tools", "migrations_dir": "./api/migrations" }
+  ],
   "assets": {
     "directory": "./web/dist",
     "binding": "ASSETS",

@@ -9,7 +9,8 @@
     "test": "npm run test -w shared && npm run test -w api",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w api && npm run typecheck -w web",
     "lint": "npm run lint -w web",
-    "dev:api": "npm run build && wrangler dev",
+    "dev:api": "npm run build && wrangler d1 migrations apply tools --local && wrangler dev",
+    "db:migrate:local": "wrangler d1 migrations apply tools --local",
     "deploy": "npm run build:cloudflare && wrangler deploy"
   },
   "devDependencies": {

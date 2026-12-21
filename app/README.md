@@ -29,6 +29,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 17. [Despliegue y backend](#17-despliegue-y-backend)
 18. [Seguridad y datos personales](#18-seguridad-y-datos-personales)
 19. [Convenciones](#19-convenciones)
+20. [Historial de pedidos (D1)](#20-historial-de-pedidos-d1)
 
 ---
 
@@ -87,11 +88,13 @@ app/
 │       ├── normalize.ts        Normalización de CP, nombres y direcciones
 │       ├── woo/                Cliente de WooCommerce (solo lectura), pedidos, listado de envíos, mensajes de seguimiento
 │       ├── stats/              Agregaciones del Dashboard
+│       ├── history/            Lote del historial de pedidos (formato, comprobación, importe sin IVA) (§20)
 │       ├── xlsx.ts             Lectura y escritura de xlsx (SheetJS)
 │       ├── util/               Fechas y formato
 │       └── golden/             Tests golden contra exports reales
 ├── api/                    API: Worker de Cloudflare con Hono (§17). Solo atiende /api/*.
-│   └── src/                index.ts (rutas), access.ts + auth.ts (sesión de Access), types.ts (bindings)
+│   ├── migrations/         Tablas de D1 (§20)
+│   └── src/                index.ts (rutas), access.ts + auth.ts (sesión de Access), history.ts (historial), types.ts (bindings)
 └── web/                    Interfaz: Vite + React 19 + shadcn/ui (base-nova) + Tailwind 4 + react-router 7
     └── src/
         ├── App.tsx             Rutas
@@ -621,7 +624,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 `npm test` lanza vitest sobre `shared` y `api`.
 
-- **API** (`api/src/*.test.ts`): las rutas con `app.request()` de Hono, sin Cloudflare.
+- **API** (`api/src/*.test.ts`): las rutas con `app.request()` de Hono, sin Cloudflare. El historial se prueba contra SQLite de Node (`node:sqlite`) con las migraciones de verdad (`api/src/test/d1.ts`).
 
 - **Unitarios:** junto a cada módulo (`*.test.ts`). Cubren normalización, países, códigos de cliente, transporte, calculadora, detección, Mirakl, Miravia, seguimiento, WooCommerce, estadísticas y datos maestros.
 - **Golden** (`shared/src/golden/`): comparan los ficheros de la app nueva con los de la app actual sobre exports reales de `export_tests/<PLATAFORMA>/`, en la raíz del repo, o de `JOWY_GOLDEN_DIR`.
@@ -715,7 +718,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 - **Datos personales:** `export_tests/` y los `.xlsx`/`.xls` de la raíz tienen datos personales de clientes y están en `.gitignore`. Los tests no citan campos personales.
 - **Claves de WooCommerce:** solo en el navegador de cada persona o en `.env.development.local`, que no entra en el build.
 - **Escrituras:** no se escribe en WooCommerce ni en Mirakl desde esta versión. El cliente es solo GET a propósito.
-- **Backend:** lo que se guarde en D1 será anónimo (país, provincia, fechas, SKUs, cantidades e importes), sin nombres, direcciones ni contacto.
+- **Backend:** lo que se guarda en D1 es anónimo (país, provincia, fechas, SKUs, cantidades e importes), sin nombres, direcciones ni contacto. `checkImport` rechaza cualquier campo que no esté en su lista (§20). El único email que se guarda es el del empleado que hizo la carga.
 - **Mensajes:** los mensajes HTML de seguimiento se pintan en un iframe con `sandbox=""`.
 
 ---
@@ -727,3 +730,56 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 - **Datos maestros:** los xlsx de `app/data/` los cambia la empresa. Desde la app, a través de §8, nunca a mano en el código.
 - **Paridad:** cualquier diferencia de comportamiento con la app actual se decide y se documenta. Lo que afecta a IVA, LAL o ALB se valida con un export real antes de darlo por bueno.
 - **No quitar funciones:** la reescritura no quita ninguna función de la app actual: solo añade.
+
+---
+
+## 20. Historial de pedidos (D1)
+
+Cada pedido que pasa por la app se guarda **línea a línea, anónimo y solo** (sin botón ni confirmación: decidido). Sirve para el Dashboard, para buscar por nº de pedido o tracking, para avisar de "ya cargado" o "ya enviado" y, más adelante, para la contabilidad con memoria.
+
+**Estado:** hecha la parte del servidor (tablas, `POST/GET /api/imports`, tests). Falta engancharlo en la web, plataforma a plataforma, empezando por Shein.
+
+### 20.1 Cuándo se guarda
+
+Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos escriben sobre la misma línea (clave única: empresa + canal + nº de pedido + clave de línea), así que repetir un paso **actualiza**, nunca duplica.
+
+| Paso | `kind` | Qué añade |
+|---|---|---|
+| Cargar el export de pedidos | `orders` | La línea: fecha, país, provincia, SKU de plataforma e interno, cantidad e importes. Estado `received`. |
+| Descargar el fichero de etiquetas | `labels` | `shipped`, fecha de envío y transportista. |
+| Cargar el listado de seguimiento | `tracking` | El tracking. |
+| WooCommerce (previsto) | — | El Worker cada noche, y el histórico desde el 1/1/2026. |
+
+- **El estado solo avanza:** `received` → `shipped`; `cancelled` y `returned` son finales. Volver a cargar el export de pedidos no "desenvía" nada.
+- **Lo que no viene no borra:** si un lote trae un campo vacío (importe, tracking…), se conserva el que había.
+- **Mismo fichero:** si el lote trae la huella (SHA-256) de un fichero ya guardado en ese paso y canal, la API responde 409 con quién y cuándo, y no hace nada.
+- **Todo o nada:** las líneas de un lote van en un solo `batch` (una transacción). Si falla, no queda ni el lote.
+
+### 20.2 Qué se guarda (`shared/src/history/import.ts`)
+
+`HistoryLine`: `orderId`, `lineKey`, `orderDate` (AAAA-MM-DD), `country` (ES, PT, FR, IT: `COUNTRY_CODES`), `province` (2 primeros dígitos del CP: `provinceFromZip`), `platformSku`, `sku` (interno; los packs, separados por comas), `quantity`, `amountNet`, `amountGross` y, según el paso, `status`, `shippedAt`, `carrier` y `tracking`.
+
+- **Importe (decidido):** `amountNet` es el **sin IVA del albarán**: `cantidad × PVP / IVA del país`, redondeado igual (`netAmount`, misma fórmula que "PRECIO SIN IVA" en `engine/albaran.ts`). `amountGross` es el importe tal como viene (con IVA). Si se decide otra cifra para el Dashboard, se calcula a partir de estas dos.
+- **Clave de línea:** el id de línea de la plataforma si lo trae; si no, uno estable que calcula la web (p. ej. SKU de plataforma + posición en el pedido). Se decide plataforma a plataforma con exports reales.
+- **Canales:** los ids de plataforma (`shein`, `leroy-merlin`…) y `web-jowy`, `web-hxg`, `web-bathby` (`HISTORY_CHANNELS`).
+- **Comprobación** (`checkImport`): la usan la web y la API. Rechaza cualquier campo que no esté en la lista (así no se cuela un dato personal), fechas, países o cantidades no válidos, líneas repetidas y lotes de más de `MAX_IMPORT_LINES` (1.000; la web los parte).
+
+### 20.3 Tablas (`api/migrations/`)
+
+- `imports`: un lote por fila (canal, paso, huella y nombre del fichero, email de quien lo hizo, cuántas líneas y cuántas nuevas, `undone_at` para deshacer).
+- `order_lines`: una línea de pedido por fila, con `first_import_id` (quién la creó: para deshacer un lote) y `last_import_id`.
+- Todas las filas llevan `company_id` (`COMPANY_ID` en `wrangler.jsonc`, hoy `inout`).
+- **Índices** (cada uno es una escritura más por fila en el plan gratuito, así que solo los necesarios): por fecha, por nº de pedido, por tracking y por lote.
+- **Límite de escrituras:** el plan gratuito permite unas 100.000 filas escritas al día, y cada línea nueva gasta unas 6 (fila e índices). El día a día va sobrado, pero **el histórico (WooCommerce desde el 1/1/2026 y exports antiguos) hay que cargarlo repartido en varios días**.
+
+### 20.4 API
+
+| Ruta | Qué hace |
+|---|---|
+| `POST /api/imports` | Guarda un lote. 200 `{ importId, total, new, updated }`; 409 `{ duplicate: { importId, at, by } }`; 400 `{ errors }`; **503 `{ retry: true }` si D1 no está disponible**. |
+| `GET /api/imports?limit=20` | Últimos lotes de la empresa (máx. 100). |
+
+**Sin D1** (límite del día agotado o caído): la API responde 503 y la web guardará lo pendiente en el navegador para reintentarlo, sin bloquear nada (MEJORAS §1.1).
+
+**En local:** `npm run dev:api` aplica las migraciones a la base local de wrangler (`app/.wrangler/`, ignorada) y arranca. Solo migraciones: `npm run db:migrate:local`. La base de Cloudflare no existe todavía: `wrangler deploy` debería crearla la primera vez (`d1_databases` sin `database_id`); si no, `npx wrangler d1 create tools` y poner su `database_id`. Después, aplicar las migraciones con `npx wrangler d1 migrations apply tools --remote`.
+
