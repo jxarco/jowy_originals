@@ -1,6 +1,6 @@
-import { addDays, ALWAYS_CBL, CBL_RULES, type DateRange, filterLines, type MasterData, type Product, type SaleLine } from '@jowy/shared'
+import { addDays, ALWAYS_CBL, CBL_RULES, type DateRange, filterLines, type MasterData, type Product } from '@jowy/shared'
 import { ArrowLeft, Calculator, FlaskConical, History, ImageIcon, Package, Pencil, PiggyBank, Plus } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ProductForm } from '@/components/data/ProductForm'
 import { SkuMapForm } from '@/components/data/SkuMapForm'
@@ -15,7 +15,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { dashboardSource, HISTORY_START, today } from '@/lib/dashboard'
+import { dashboardSource, HISTORY_START, today, useSaleLines } from '@/lib/dashboard'
 import { useMaster } from '@/lib/master'
 import { useDraft, useDraftMaster } from '@/lib/draft'
 import { platformSkusOf, productPath, quickQuotes, REFERENCE_DESTINATION, transportPath } from '@/lib/products'
@@ -297,15 +297,7 @@ const SALES_RANGES: { value: SalesRangeId; label: string }[] = [
 function SalesCard({ sku }: { sku: string }) {
   const now = today()
   const [rangeId, setRangeId] = useState<SalesRangeId>('90d')
-  const [all, setAll] = useState<SaleLine[] | null>(null)
-
-  useEffect(() => {
-    let alive = true
-    dashboardSource.load({ from: HISTORY_START, to: now }).then((l) => alive && setAll(l))
-    return () => {
-      alive = false
-    }
-  }, [now])
+  const { lines: all, error } = useSaleLines(now)
 
   const range: DateRange = useMemo(
     () => ({ from: rangeId === 'all' ? HISTORY_START : addDays(now, rangeId === '30d' ? -29 : -89), to: now }),
@@ -324,7 +316,7 @@ function SalesCard({ sku }: { sku: string }) {
               Datos de ejemplo, sin conectar a D1: las cifras son inventadas.
             </span>
           ) : (
-            'Tiendas web y plataformas.'
+            'Pedidos que han pasado por la app nueva (historial D1). Importes sin IVA.'
           )}
         </CardDescription>
         <CardAction>
@@ -339,7 +331,15 @@ function SalesCard({ sku }: { sku: string }) {
           </Tabs>
         </CardAction>
       </CardHeader>
-      <CardContent>{all ? <ProductSales sku={sku} lines={lines} range={range} wide /> : <Skeleton className="h-64" />}</CardContent>
+      <CardContent>
+        {error ? (
+          <p className="text-sm text-destructive">No se han podido leer las ventas: {error}</p>
+        ) : all ? (
+          <ProductSales sku={sku} lines={lines} range={range} wide />
+        ) : (
+          <Skeleton className="h-64" />
+        )}
+      </CardContent>
     </Card>
   )
 }

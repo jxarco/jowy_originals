@@ -128,3 +128,27 @@ describe('GET /api/imports', () => {
     expect(list[0]).toMatchObject({ channel: 'shein', kind: 'orders', total: 1, new: 1, createdBy: 'ana@example.com' })
   })
 })
+
+describe('GET /api/history/lines', () => {
+  const get = (env: Env, q: string) => app.request(`http://localhost/api/history/lines${q}`, {}, env)
+
+  it('devuelve las líneas del rango, solo de la empresa y sin datos de cliente', async () => {
+    const { env } = setup()
+    await post(env, orders([line(), line({ orderId: 'P2', orderDate: '2026-11-01' })]))
+    await post({ ...env, COMPANY_ID: 'otra' }, orders([line({ orderId: 'P3' })]))
+    const r = await get(env, '?from=2026-12-01&to=2026-12-31')
+    expect(r.status).toBe(200)
+    const body = (await r.json()) as { lines: Record<string, unknown>[]; truncated: boolean }
+    expect(body.truncated).toBe(false)
+    expect(body.lines).toEqual([
+      { channel: 'shein', orderId: 'P1', orderDate: '2026-12-01', country: 'ES', province: '08', platformSku: 'PLAT-1', sku: 'JW-D20', quantity: 1, amountNet: 10, amountGross: 12.1, status: 'received', carrier: null },
+    ])
+  })
+
+  it('400 con fechas mal y 503 sin D1', async () => {
+    const { env } = setup()
+    expect((await get(env, '?from=2026-12-31&to=2026-12-01')).status).toBe(400)
+    expect((await get(env, '?from=ayer&to=2026-12-01')).status).toBe(400)
+    expect((await get({ ...env, DB: brokenD1 }, '?from=2026-01-01&to=2026-12-31')).status).toBe(503)
+  })
+})

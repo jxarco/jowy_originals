@@ -230,3 +230,4 @@ export function productDetail(lines: readonly SaleLine[], sku: string): ProductD
       .sort((a, b) => b.value - a.value),
   }
 }
+export * from './history'

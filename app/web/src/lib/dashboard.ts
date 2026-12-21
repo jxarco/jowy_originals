@@ -1,8 +1,10 @@
-import { addDays, PLATFORMS, type DateRange, type SaleLine, WOO_STORES } from '@jowy/shared'
+import { addDays, type DateRange, type HistoryRow, PLATFORMS, type SaleLine, saleLinesFromHistory, WOO_STORES } from '@jowy/shared'
+import { useEffect, useState } from 'react'
+import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 import { loadMaster } from '@/lib/master'
 
-// De dónde saca el Dashboard sus datos. Hoy, datos de ejemplo generados aquí. Cuando exista D1, una fuente
-// `d1` que pida las mismas líneas a la API: la página no cambia.
+// De dónde sacan el Dashboard y las fichas de producto las ventas: del historial de pedidos (D1) a través de la API.
+// Quedan también los datos de ejemplo (`demoSource`), que se generan aquí.
 
 export interface DashboardSource {
   kind: 'demo' | 'd1'
@@ -35,8 +37,10 @@ export const CHANNEL_GROUP_LABEL: Record<ChannelGroup, string> = {
 }
 
 export const CHANNELS: Channel[] = [
-  ...Object.values(WOO_STORES).map((s) => ({ id: `web:${s.id}`, label: `Web ${s.name}`, group: 'web' as const })),
+  // Mismos ids que en D1 (HISTORY_CHANNELS)
+  ...Object.values(WOO_STORES).map((s) => ({ id: `web-${s.id}`, label: `Web ${s.name}`, group: 'web' as const })),
   ...PLATFORMS.map((p) => ({ id: p.id, label: p.title, group: p.group })),
+  { id: 'aliexpress', label: 'AliExpress', group: 'marketplace' },
 ]
 
 const CHANNEL_BY_ID = new Map(CHANNELS.map((c) => [c.id, c]))
@@ -50,9 +54,9 @@ export const channelGroup = (id: string): ChannelGroup => CHANNEL_BY_ID.get(id)?
 
 /** Pedidos medios al día por canal (inventado). */
 const DEMO_ORDERS_PER_DAY: Record<string, number> = {
-  'web:jowy': 6,
-  'web:hxg': 4,
-  'web:bathby': 1.5,
+  'web-jowy': 6,
+  'web-hxg': 4,
+  'web-bathby': 1.5,
   'shein': 5,
   'tiktok': 3,
   'temu': 2,
@@ -141,5 +145,62 @@ export const demoSource: DashboardSource = {
   },
 }
 
-/** La fuente activa. Cuando haya D1: `import.meta.env.VITE_API_URL ? d1Source : demoSource`. */
-export const dashboardSource: DashboardSource = demoSource
+// ── D1 ──────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Las líneas se piden una vez y se guardan un rato (el Dashboard y las fichas leen lo mismo). */
+const D1_CACHE_MS = 5 * 60_000
+let d1Cache: { key: string; at: number; lines: Promise<SaleLine[]> } | null = null
+
+async function fetchD1(range: DateRange): Promise<SaleLine[]> {
+  let r: Response
+  try {
+    r = await fetch(`/api/history/lines?from=${range.from}&to=${range.to}`, { credentials: 'same-origin', redirect: 'manual' })
+  } catch {
+    throw new Error('No hay conexión con el servidor.')
+  }
+  if (isSessionResponse(r)) {
+    reportSessionExpired()
+    throw new Error('La sesión ha caducado.')
+  }
+  if (r.status === 503) throw new Error('El historial (D1) no responde ahora mismo. Prueba en un rato.')
+  if (!r.ok) throw new Error(`El servidor ha respondido ${r.status} (¿está arrancada la API? npm run dev:api).`)
+  const body = (await r.json()) as { lines: HistoryRow[] }
+  const master = await loadMaster().catch(() => null)
+  return saleLinesFromHistory(body.lines, master)
+}
+
+export const d1Source: DashboardSource = {
+  kind: 'd1',
+  load(range) {
+    const key = `${range.from}|${range.to}`
+    if (!d1Cache || d1Cache.key !== key || Date.now() - d1Cache.at > D1_CACHE_MS) {
+      const lines = fetchD1(range)
+      const entry = { key, at: Date.now(), lines }
+      d1Cache = entry
+      // Un error no se guarda: la próxima vez se vuelve a pedir
+      lines.catch(() => {
+        if (d1Cache === entry) d1Cache = null
+      })
+    }
+    return d1Cache.lines
+  },
+}
+
+/** La fuente activa: el historial de D1. */
+export const dashboardSource: DashboardSource = d1Source
+
+/** Todas las ventas desde HISTORY_START hasta hoy. `lines` null mientras carga; `error` si no se han podido leer. */
+export function useSaleLines(now: string): { lines: SaleLine[] | null; error: string | null } {
+  const [state, setState] = useState<{ lines: SaleLine[] | null; error: string | null }>({ lines: null, error: null })
+  useEffect(() => {
+    let alive = true
+    dashboardSource.load({ from: HISTORY_START, to: now }).then(
+      (lines) => alive && setState({ lines, error: null }),
+      (err: unknown) => alive && setState({ lines: null, error: err instanceof Error ? err.message : String(err) }),
+    )
+    return () => {
+      alive = false
+    }
+  }, [now])
+  return state
+}

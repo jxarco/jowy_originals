@@ -132,3 +132,29 @@ history.get('/imports', async (c) => {
   return c.json(results)
 })
 
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+/** Tope de líneas por petición (plan gratuito: cada fila leída cuenta). Con el histórico actual sobra. */
+export const LINES_LIMIT = 100_000
+
+/**
+ * Líneas de pedido entre dos fechas (incluidas), para el Dashboard y las fichas de producto. Anónimas como todo D1.
+ * `truncated: true` si hay más de LINES_LIMIT (se devuelven las primeras por fecha).
+ */
+history.get('/history/lines', async (c) => {
+  const from = c.req.query('from') ?? ''
+  const to = c.req.query('to') ?? ''
+  if (!DATE.test(from) || !DATE.test(to) || from > to) return c.json({ error: 'Fechas no válidas (from y to, AAAA-MM-DD)' }, 400)
+  const { results } = await d1(() =>
+    c.env.DB.prepare(
+      `SELECT channel, order_id AS orderId, order_date AS orderDate, country, province, platform_sku AS platformSku, sku,
+              quantity, amount_net AS amountNet, amount_gross AS amountGross, status, carrier
+       FROM order_lines WHERE company_id = ? AND order_date BETWEEN ? AND ?
+       ORDER BY order_date LIMIT ?`,
+    )
+      .bind(c.env.COMPANY_ID, from, to, LINES_LIMIT + 1)
+      .all(),
+  )
+  const truncated = results.length > LINES_LIMIT
+  return c.json({ lines: truncated ? results.slice(0, LINES_LIMIT) : results, truncated })
+})

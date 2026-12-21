@@ -36,10 +36,11 @@ function trendOf(current: number, previous: number) {
 }
 
 // Tarjetas como las de dashboard-01 de shadcn: cifra grande, variación en un badge y el detalle debajo
-export function KpiCards({ current, previous }: { current: Kpis; previous: Kpis }) {
+export function KpiCards({ current, previous, hide = [] }: { current: Kpis; previous: Kpis; hide?: (keyof Kpis)[] }) {
+  const defs = KPI_DEFS.filter((k) => !hide.includes(k.key))
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {KPI_DEFS.map((k) => {
+    <div className={cn('grid gap-4 sm:grid-cols-2 lg:grid-cols-3', defs.length === 4 ? 'lg:grid-cols-4' : 'xl:grid-cols-5')}>
+      {defs.map((k) => {
         const t = trendOf(current[k.key], previous[k.key])
         return (
           <Card key={k.key} className="@container/card">

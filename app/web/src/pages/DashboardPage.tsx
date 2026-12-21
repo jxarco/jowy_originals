@@ -8,12 +8,11 @@ import {
   type Metric,
   previousRange,
   ranking,
-  type SaleLine,
   skuFamily,
   timeSeries,
 } from '@jowy/shared'
-import { CalendarRange, FileDown, FlaskConical, LayoutDashboard, Map as MapIcon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { CalendarRange, Database, FileDown, FlaskConical, LayoutDashboard, Map as MapIcon, TriangleAlert } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { BreakdownBars, KpiCards, Section, TrendChart } from '@/components/dashboard/charts'
 import { ProductSheet } from '@/components/dashboard/ProductSheet'
 import { fmtMetric, fmtPct, seriesConfig } from '@/components/dashboard/format'
@@ -32,11 +31,12 @@ import {
   dashboardSource,
   HISTORY_START,
   today,
+  useSaleLines,
 } from '@/lib/dashboard'
 import { useMaster } from '@/lib/master'
 import { cn } from '@/lib/utils'
 
-// Dashboard de ventas (MEJORAS §2). Esqueleto con datos de ejemplo hasta que exista D1.
+// Dashboard de ventas (MEJORAS §2). Lee el historial de pedidos de D1 (lib/dashboard.ts).
 
 type RangeId = '7d' | '30d' | '90d' | 'month' | 'prevMonth' | 'year'
 
@@ -108,21 +108,14 @@ export function DashboardPage() {
   const [dimension, setDimension] = useState<Dimension>('channel')
   const [showAll, setShowAll] = useState(false)
   const [sku, setSku] = useState<string | null>(null)
-  const [all, setAll] = useState<SaleLine[] | null>(null)
   const masterState = useMaster()
   const master = masterState.status === 'ready' ? masterState.master : null
 
   const range = useMemo(() => rangeOf(rangeId, now), [rangeId, now])
   const prev = useMemo(() => previousRange(range), [range])
 
-  // Se carga todo el histórico una vez; el rango y los filtros se aplican aquí (con D1, la API filtrará)
-  useEffect(() => {
-    let alive = true
-    dashboardSource.load({ from: HISTORY_START, to: now }).then((l) => alive && setAll(l))
-    return () => {
-      alive = false
-    }
-  }, [now])
+  // Se carga todo el histórico una vez; el rango y los filtros se aplican aquí
+  const { lines: all, error } = useSaleLines(now)
 
   const filters = useMemo(
     () => ({ channels: channelsOf(channel), country: country === 'all' ? null : country, family: family === 'all' ? null : family }),
@@ -178,6 +171,15 @@ export function DashboardPage() {
           </p>
         </div>
       )}
+      {dashboardSource.kind === 'd1' && (
+        <div className="flex items-start gap-3 rounded-lg border px-4 py-3 text-sm">
+          <Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+          <p className="text-muted-foreground">
+            <span className="font-medium text-foreground">Historial de pedidos (D1).</span> Solo cuentan los pedidos que han pasado por la app nueva
+            (de momento Shein, TikTok, Temu, Miravia y AliExpress). Importes sin IVA, como en el albarán. D1 no guarda clientes, así que no se cuentan.
+          </p>
+        </div>
+      )}
 
       {/* Filtros, en una fila encima de todo */}
       <div className="flex flex-wrap items-center gap-2">
@@ -193,7 +195,14 @@ export function DashboardPage() {
         </Tabs>
       </div>
 
-      {!all ? (
+      {error ? (
+        <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <p>
+            <span className="font-medium">No se han podido leer las ventas.</span> <span className="text-muted-foreground">{error}</span>
+          </p>
+        </div>
+      ) : !all ? (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24" />)}
@@ -202,7 +211,7 @@ export function DashboardPage() {
         </div>
       ) : (
         <>
-          <KpiCards current={kpis(current)} previous={kpis(previous)} />
+          <KpiCards current={kpis(current)} previous={kpis(previous)} hide={dashboardSource.kind === 'd1' ? ['customers'] : []} />
 
           <Section
             title="Evolución"

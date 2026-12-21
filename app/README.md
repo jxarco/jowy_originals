@@ -539,7 +539,7 @@ Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes
 Ruta `/dashboard`. Se carga aparte (`React.lazy`) porque incluye Recharts.
 
 - **Agregaciones:** funciones puras en `shared/src/stats/`, con tests: `filterLines`, `kpis`, `timeSeries`, `ranking`, `breakdown`, `productDetail` y `previousRange`. Trabajan sobre `SaleLine`: una línea de pedido **anónima**, con canal, pedido, fecha, SKU interno, unidades, importe, país, provincia (2 dígitos del CP), transportista, clave anónima de cliente y estado.
-- **Fuente:** la página lee de `dashboardSource` (`web/src/lib/dashboard.ts`). Hoy son **datos de ejemplo**: inventados, con semilla fija, a partir de los SKUs reales y desde el 1/1/2026. Mientras sea así, la página lleva un aviso fijo que lo dice.
+- **Fuente:** la página lee de `dashboardSource` (`web/src/lib/dashboard.ts`, hook `useSaleLines`), que desde el 21/12/2026 es el **historial de D1** (§20): `GET /api/history/lines` y `saleLinesFromHistory` (`shared/src/stats/history.ts`) convierte cada línea en `SaleLine`: packs desglosados como en el LAL, importe **sin IVA** (`amount_net`), país por nombre, cancelado y devuelto fuera. D1 no guarda clientes, así que la cifra "Clientes distintos" no sale. Los canales usan los ids de D1 (`web-jowy`…, `aliexpress`). Solo cuenta lo que ha pasado por la app nueva: la página lo dice en un aviso. Los datos de ejemplo (`demoSource`, semilla fija) siguen en el mismo fichero, sin usar.
 - **Contenido:**
   - Filtros: periodo, canal o tipo de canal, país, familia de SKU y métrica (facturación o unidades).
   - Las 5 cifras clave comparadas con el periodo anterior.
@@ -782,6 +782,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 | `POST /api/imports` | Guarda un lote. 200 `{ importId, total, new, updated }`; 409 `{ duplicate: { importId, at, by } }`; 400 `{ errors }`; **503 `{ retry: true }` si D1 no está disponible**. |
 | `GET /api/imports?limit=20` | Últimos lotes de la empresa (máx. 100). |
 | `GET /api/history/status` | ¿Responde D1? (`SELECT 1`, no lee filas). Para el indicador de la web. |
+| `GET /api/history/lines?from=&to=` | Líneas de pedido entre dos fechas (AAAA-MM-DD, incluidas), anónimas: `{ lines, truncated }` (tope 100.000). Para el Dashboard y las fichas de producto; la web las guarda 5 min. |
 
 **Sin D1** (límite del día agotado o caído): la API responde 503 y la web guardará lo pendiente en el navegador para reintentarlo, sin bloquear nada (MEJORAS §1.1).
 
