@@ -1,4 +1,4 @@
-import { type StatusResult, WOO_STORE_IDS, WOO_STORES, type WooOrder, type WooReader, type WooStoreId, type WooWritableStatus } from '@jowy/shared'
+import { type StatusResult, WOO_STORE_IDS, WOO_STORES, type WooOrder, type WooReader, type WooStoreId } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 
@@ -80,8 +80,11 @@ class ApiWooReader implements WooReader {
   }
 }
 
-/** Cambia el estado de pedidos en WooCommerce (por su id, no su número). Solo los estados que usa la app. */
-export function setWooStatus(id: WooStoreId, orderIds: number[], status: WooWritableStatus): Promise<StatusResult> {
+/**
+ * Cambia el estado de pedidos en WooCommerce (por su id, no su número). Varios: solo WOO_WRITABLE_STATUSES; uno,
+ * cualquier estado de la app (statusAllowed).
+ */
+export function setWooStatus(id: WooStoreId, orderIds: number[], status: string): Promise<StatusResult> {
   return api(`${id}/orders/status`, { ids: orderIds, status })
 }
 

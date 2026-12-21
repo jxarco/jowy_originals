@@ -1,4 +1,4 @@
-import { WOO_WRITABLE_STATUSES, WooClient, type WooWritableStatus } from '@jowy/shared/src/woo/client'
+import { statusAllowed, WooClient } from '@jowy/shared/src/woo/client'
 import { trackingMessage } from '@jowy/shared/src/woo/shipments'
 import { wooInvoice } from '@jowy/shared/src/woo/invoice'
 import { WOO_STORE_IDS, WOO_STORES, type WooStoreId } from '@jowy/shared/src/woo/stores'
@@ -83,7 +83,8 @@ function writeAllowed(env: Env, store: WooStoreId, ids: number[]): boolean {
 }
 
 /**
- * Cambia el estado de uno o varios pedidos: `{ ids: [id…], status }`, solo a los estados de WOO_WRITABLE_STATUSES.
+ * Cambia el estado de uno o varios pedidos: `{ ids: [id…], status }`. Uno: cualquier estado de la app; varios, solo
+ * los de WOO_WRITABLE_STATUSES (statusAllowed).
  * Cada escritura queda en el registro del Worker con quién la hizo (Workers Logs).
  */
 woo.post('/woo/:store/orders/status', async (c) => {
@@ -92,10 +93,10 @@ woo.post('/woo/:store/orders/status', async (c) => {
   const ids = Array.isArray(body?.ids) ? body.ids : []
   const status = body?.status
   if (!ids.length || ids.length > 500 || !ids.every((n) => Number.isSafeInteger(n) && (n as number) > 0)) return c.json({ error: 'ids no válidos' }, 400)
-  if (!(WOO_WRITABLE_STATUSES as readonly unknown[]).includes(status)) return c.json({ error: 'Estado no permitido' }, 400)
+  if (!statusAllowed(status, ids.length)) return c.json({ error: 'Estado no permitido' }, 400)
   if (!writeAllowed(c.env, store, ids as number[])) return c.json({ error: 'Escritura no permitida en este pedido (WOO_WRITE_ALLOW)' }, 403)
 
-  const result = await client(c.env, store).setStatus(ids as number[], status as WooWritableStatus)
+  const result = await client(c.env, store).setStatus(ids as number[], status as string)
   console.log(JSON.stringify({ woo: 'status', user: c.var.user.email, store, status, updated: result.updated.map((u) => u.id), failed: result.failed }))
   return c.json(result)
 })

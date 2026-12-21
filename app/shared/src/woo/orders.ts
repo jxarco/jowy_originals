@@ -26,19 +26,6 @@ export interface WooLineItem {
   image?: { src?: string }
 }
 
-/** Estados de pedido con su nombre en la app (core.orderStatus). */
-export const WOO_ORDER_STATUS: Record<string, string> = {
-  'pending': 'Pendiente de pago',
-  'processing': 'Procesando',
-  'on-hold': 'En espera',
-  'enviado': 'Enviado',
-  'completed': 'Completado',
-  'cancelled': 'Cancelado',
-  'refunded': 'Reembolsado',
-  'failed': 'Fallido',
-  'trash': 'Borrador',
-  'recordatorio-rese': '1a Reseña',
-}
 
 /** Estados que salen en "Web: Pedidos". */
 export const WOO_PENDING_STATUSES = ['processing', 'on-hold']

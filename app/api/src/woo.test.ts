@@ -85,10 +85,21 @@ describe('/api/woo', () => {
       log.mockRestore()
     })
 
+    it('un pedido suelto puede pasar a cualquier estado de la app (Guardar estado)', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 59422, status: 'cancelled' }))
+      setWooFetch(fetchFn)
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      const r = await post({ ids: [59422], status: 'cancelled' })
+      expect(await r.json()).toEqual({ updated: [{ id: 59422, status: 'cancelled' }], failed: [] })
+      vi.restoreAllMocks()
+    })
+
     it('rechaza estados que la app no usa e ids raros, sin llamar a WooCommerce', async () => {
       const fetchFn = vi.fn(async () => json({}))
       setWooFetch(fetchFn)
-      expect((await post({ ids: [1], status: 'cancelled' })).status).toBe(400)
+      expect((await post({ ids: [1, 2], status: 'cancelled' })).status).toBe(400)
+      expect((await post({ ids: [1], status: 'inventado' })).status).toBe(400)
+      expect((await post({ ids: [1], status: 'toString' })).status).toBe(400)
       expect((await post({ ids: ['1'], status: 'enviado' })).status).toBe(400)
       expect((await post({ ids: [], status: 'enviado' })).status).toBe(400)
       expect(fetchFn).not.toHaveBeenCalled()

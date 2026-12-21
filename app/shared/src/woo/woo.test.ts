@@ -195,7 +195,7 @@ describe('WooClient', () => {
 
   it('no deja poner otros estados', async () => {
     const fetchFn = vi.fn(async () => json({}))
-    await expect(new WooClient('https://t.test', 'a', 'b', fetchFn).setStatus([1], 'cancelled' as never)).rejects.toThrow('no permitido')
+    await expect(new WooClient('https://t.test', 'a', 'b', fetchFn).setStatus([1, 2], 'cancelled')).rejects.toThrow('no permitido')
     expect(fetchFn).not.toHaveBeenCalled()
   })
 

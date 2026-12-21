@@ -1,6 +1,6 @@
 // Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js). Lo usa el Worker (las claves solo están allí);
 // la web pasa por /api/woo (web/src/lib/woo.ts).
-// Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (WOO_WRITABLE_STATUSES) y la
+// Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (statusAllowed) y la
 // nota al cliente (el mensaje de seguimiento) y la factura de WP Overnight PDF Invoices.
 
 import type { WooOrder } from './orders'
@@ -28,9 +28,33 @@ export interface WooReader {
   ordersByIds(ids: number[]): Promise<WooOrder[]>
 }
 
-/** Estados a los que la app puede pasar un pedido ("Marcar como…" de Gestión de pedidos). */
+/** Estados de pedido con su nombre en la app (core.orderStatus). */
+export const WOO_ORDER_STATUS: Record<string, string> = {
+  'pending': 'Pendiente de pago',
+  'processing': 'Procesando',
+  'on-hold': 'En espera',
+  'enviado': 'Enviado',
+  'completed': 'Completado',
+  'cancelled': 'Cancelado',
+  'refunded': 'Reembolsado',
+  'failed': 'Fallido',
+  'trash': 'Borrador',
+  'recordatorio-rese': '1a Reseña',
+}
+
+/** Estados a los que la app pasa pedidos en lote ("Marcar como…" de Gestión de pedidos). */
 export const WOO_WRITABLE_STATUSES = ['enviado', 'recordatorio-rese', 'completed'] as const
 export type WooWritableStatus = (typeof WOO_WRITABLE_STATUSES)[number]
+
+/**
+ * ¿Se puede pasar a `status` este número de pedidos? Uno solo ("Guardar estado" del pedido suelto, como la app
+ * actual): cualquier estado de WOO_ORDER_STATUS. Varios: solo WOO_WRITABLE_STATUSES.
+ */
+export function statusAllowed(status: unknown, count: number): boolean {
+  if (typeof status !== 'string') return false
+  if (count === 1) return Object.hasOwn(WOO_ORDER_STATUS, status)
+  return (WOO_WRITABLE_STATUSES as readonly string[]).includes(status)
+}
 
 /** Resultado de un cambio de estado: los que se han cambiado y los que no (con el motivo de WooCommerce). */
 export interface StatusResult {
@@ -164,8 +188,8 @@ export class WooClient implements WooReader {
    * Cambia el estado de uno o varios pedidos (updateOrderStatus / batchUpdateOrders). Uno: PUT orders/<id>;
    * varios: POST orders/batch, de 100 en 100 (el máximo de WooCommerce).
    */
-  async setStatus(ids: number[], status: WooWritableStatus): Promise<StatusResult> {
-    if (!(WOO_WRITABLE_STATUSES as readonly string[]).includes(status)) throw new WooError(`Estado no permitido: ${status}`)
+  async setStatus(ids: number[], status: string): Promise<StatusResult> {
+    if (!statusAllowed(status, ids.length)) throw new WooError(`Estado no permitido: ${status}`)
     const result: StatusResult = { updated: [], failed: [] }
     if (ids.length === 1) {
       const r = await this.request<{ id: number; status: string }>('PUT', `orders/${ids[0]}`, {}, { status })

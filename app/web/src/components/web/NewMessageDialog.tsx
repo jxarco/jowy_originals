@@ -8,13 +8,11 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { copyToClipboard } from '@/lib/files'
-import { parseInvoiceNumber, sendTrackingNote, todayInput } from '@/lib/woo'
+import { parseInvoiceNumber, sendTrackingNote, setWooStatus, todayInput } from '@/lib/woo'
 import { Choice, MessagePreview } from './Choice'
 import { InvoiceDialog } from './InvoiceDialog'
 
-const READ_ONLY = 'Solo lectura por ahora: hazlo desde la app actual'
-
-/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento, nota y factura para un pedido suelto. Estado, aún desactivado. */
+/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento, nota, factura y estado de un pedido suelto. */
 export function NewMessageDialog({
   open,
   onOpenChange,
@@ -35,6 +33,8 @@ export function NewMessageDialog({
   const [invoiceNumber, setInvoiceNumber] = useState('')
   const [invoiceDate, setInvoiceDate] = useState(todayInput)
   const [confirmInvoice, setConfirmInvoice] = useState<number | null>(null)
+  const [confirmStatus, setConfirmStatus] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const orderId = /^\d+$/.test(order.trim()) ? Number(order.trim()) : null
   const askNote = () => {
@@ -47,6 +47,24 @@ export function NewMessageDialog({
     else if (n === null) toast.error('Escribe un número de factura válido.')
     else if (!invoiceDate) toast.error('Elige la fecha de factura.')
     else setConfirmInvoice(n)
+  }
+  const askStatus = () => {
+    if (!orderId) toast.error('Escribe el número de pedido.')
+    else setConfirmStatus(true)
+  }
+  const saveStatus = async () => {
+    if (!orderId) return
+    setSaving(true)
+    try {
+      const r = await setWooStatus(store, [orderId], status)
+      if (r.updated.length) toast.success(`Pedido ${orderId} (${WOO_STORES[store].name}) marcado como ${WOO_ORDER_STATUS[status] ?? status}.`)
+      for (const f of r.failed) toast.error(`Pedido ${f.id}: ${f.error}`, { duration: Infinity })
+    } catch (e) {
+      toast.error(`WooCommerce: ${e instanceof Error ? e.message : String(e)}`, { duration: Infinity })
+    } finally {
+      setSaving(false)
+      setConfirmStatus(false)
+    }
   }
   const sendNote = async () => {
     if (!orderId) return
@@ -112,8 +130,8 @@ export function NewMessageDialog({
                 onChange={setStatus}
               />
             </Row>
-            <Button variant="outline" className="w-full" disabled title={READ_ONLY}>
-              <Save /> Guardar estado (solo lectura)
+            <Button variant="outline" className="w-full" onClick={askStatus}>
+              <Save /> Guardar estado
             </Button>
           </div>
           <div className="space-y-2">
@@ -146,6 +164,26 @@ export function NewMessageDialog({
           onDone={() => setInvoiceNumber('')}
         />
       )}
+
+      <Dialog open={confirmStatus} onOpenChange={(v) => !v && !saving && setConfirmStatus(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Actualizar pedido</DialogTitle>
+            <DialogDescription>
+              Vas a marcar el pedido <strong>{orderId}</strong> de {WOO_STORES[store].name} como <strong>{WOO_ORDER_STATUS[status] ?? status}</strong> en
+              WooCommerce. ¿Quieres continuar?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={saving} onClick={() => setConfirmStatus(false)}>
+              Cerrar
+            </Button>
+            <Button disabled={saving} onClick={() => void saveStatus()}>
+              {saving && <LoaderCircle className="animate-spin" />} Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={confirmNote} onOpenChange={(v) => !v && !sending && setConfirmNote(false)}>
         <DialogContent>
