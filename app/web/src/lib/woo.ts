@@ -43,14 +43,14 @@ async function api<T>(path: string, payload?: unknown): Promise<T> {
       ...(payload !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
     })
   } catch {
-    throw new WooApiError('Sin conexión con la API')
+    throw new WooApiError('Sin conexión con el servidor')
   }
   if (isSessionResponse(r)) {
     reportSessionExpired()
     throw new WooApiError('La sesión ha caducado')
   }
   const body = (await r.json().catch(() => null)) as (T & { error?: string }) | null
-  if (!r.ok) throw new WooApiError(body?.error ?? `La API respondió ${r.status}`)
+  if (!r.ok) throw new WooApiError(body?.error ?? `El servidor ha dado un error (${r.status})`)
   return body as T
 }
 

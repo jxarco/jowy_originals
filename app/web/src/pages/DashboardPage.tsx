@@ -164,7 +164,7 @@ export function DashboardPage() {
         <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
           <FlaskConical className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <p>
-            <span className="font-medium">Datos de ejemplo, sin conectar a D1.</span>{' '}
+            <span className="font-medium">Datos de ejemplo.</span>{' '}
             <span className="text-muted-foreground">
               Las cifras son inventadas (los SKUs y canales sí son los reales). Sirven para ver cómo quedará el Dashboard cuando se guarden los pedidos.
             </span>

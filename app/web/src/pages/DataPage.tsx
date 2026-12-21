@@ -94,12 +94,12 @@ function Summary() {
         <Card>
           <CardHeader>
             <CardTitle>Versión actual</CardTitle>
-            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor: base en app/data/ del repo y versiones en este navegador.' : 'Servidor (R2).'}</CardDescription>
+            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor: base en app/data/ del repo y versiones en este navegador.' : 'La que usan ahora todas las herramientas, para todos.'}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-1 text-sm">
-            <Row label="Origen">{fromRepo ? 'Ficheros de app/data/ del repo' : `Guardada por ${v.author}`}</Row>
+            <Row label="Origen">{fromRepo ? 'Datos iniciales de la app' : `Guardada por ${v.author}`}</Row>
             {!fromRepo && <Row label="Fecha">{new Date(v.createdAt).toLocaleString('es-ES')}</Row>}
-            {v.note && <Row label="Nota">{v.note}</Row>}
+            {v.note && !fromRepo && <Row label="Nota">{v.note}</Row>}
             <Row label="Id">
               <span className="font-mono">{v.id}</span>
             </Row>
@@ -137,7 +137,7 @@ function Summary() {
         <Card>
           <CardHeader>
             <CardTitle>Acciones</CardTitle>
-            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor, los cambios se pasan al repo con los ficheros.' : 'Los cambios se guardan en el servidor para todos. Los ficheros son solo una copia.'}</CardDescription>
+            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor, los cambios se pasan al repo con los ficheros.' : 'Los cambios se guardan para todos al momento. La descarga es solo una copia en Excel.'}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             <Button variant="outline" onClick={() => reloadMasterData().then(() => toast.success('Datos recargados.'))}>
@@ -148,10 +148,10 @@ function Summary() {
               disabled={fromRepo}
               onClick={async () => {
                 const n = await downloadDataFiles(contentOf(ds))
-                if (!n) toast.info('La versión actual es igual que la del repo: no hay ficheros que cambiar.')
+                if (!n) toast.info('No hay cambios respecto a los datos iniciales: no hay nada que descargar.')
               }}
             >
-              <Download /> Descargar ficheros para app/data/
+              <Download /> Descargar los Excel con los cambios
             </Button>
             {masterSource.kind === 'local' && (
               <Button

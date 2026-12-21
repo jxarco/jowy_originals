@@ -64,7 +64,7 @@ async function call<T>(path: string, method: 'GET' | 'POST' = 'GET'): Promise<T>
     throw new ImportsError('La sesión ha caducado.')
   }
   const body = (await r.json().catch(() => null)) as (Record<string, unknown> & T) | null
-  if (r.status === 503) throw new ImportsError('El historial (D1) no responde ahora mismo. Prueba en un rato.')
+  if (r.status === 503) throw new ImportsError('El historial no responde ahora mismo. Prueba en un rato.')
   if (!r.ok) throw new ImportsError(typeof body?.error === 'string' ? body.error : `El servidor ha respondido ${r.status}.`, body)
   return body as T
 }

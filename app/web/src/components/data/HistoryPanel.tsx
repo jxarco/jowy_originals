@@ -12,7 +12,7 @@ import { DiffView } from './DiffView'
 // Historial de versiones de los datos: qué cambió en cada una y "volver a esta" (crea una versión nueva con su
 // contenido, así nada se pierde). En local, las guardadas en este navegador; en Cloudflare, las de todos (R2).
 
-const when = (v: DatasetVersion) => (v.author === null ? 'Ficheros del repo' : new Date(v.createdAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }))
+const when = (v: DatasetVersion) => (v.author === null ? 'Datos iniciales' : new Date(v.createdAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }))
 
 export function HistoryPanel() {
   const data = useMasterData()
@@ -67,7 +67,7 @@ export function HistoryPanel() {
                 {i === currentAt && <Badge variant="outline">Actual</Badge>}
               </div>
               <div className="truncate text-xs text-muted-foreground">
-                {v.author ?? 'data/'} · {v.note ?? 'Sin nota'} · <span className="font-mono">{v.id.slice(0, 8)}</span>
+                {v.author ?? 'App'} · {v.note ?? 'Sin nota'} · <span className="font-mono">{v.id.slice(0, 8)}</span>
               </div>
             </div>
             <Button variant="ghost" size="sm" onClick={() => show(i)}>

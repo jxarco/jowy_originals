@@ -2,8 +2,8 @@ import { Download, Eye, Pencil, Plus, RotateCcw, Trash2, Upload } from 'lucide-r
 import type { Guide } from '../types'
 
 // Cómo se cambian los datos de la empresa (productos, mapa de SKUs, mensajes, tarifas).
-// Describe el método con el servidor (Cloudflare R2), que es el previsto. Mientras no esté,
-// guardar descarga un ZIP: se explica en el capítulo "Mientras no esté el servidor".
+// Describe el método con el servidor (Cloudflare R2, README de app/ §8.9). En local (npm run dev) guardar también
+// descarga un ZIP, pero eso no lo ve la empresa y no sale aquí.
 
 export const dataGuide: Guide = {
   id: 'datos',
@@ -276,27 +276,16 @@ export const dataGuide: Guide = {
       ],
     },
     {
-      title: 'Mientras no esté el servidor',
+      title: 'Copia en Excel',
       intro: [
-        {
-          type: 'p',
-          text: 'Hasta que el servidor esté en marcha, todo funciona igual salvo el último paso. **Guardar** hace dos cosas:',
-        },
-        {
-          type: 'list',
-          items: [
-            'guarda la versión **solo en este navegador** (el resto de personas no la ven);',
-            'descarga un ZIP (`datos_<fecha>.zip`) con los Excel de `app/data/` que han cambiado. Ese ZIP se pasa a quien mantiene la app para que lo suba, y así llega a todo el mundo.',
-          ],
-        },
         {
           type: 'action',
           icon: Download,
-          title: 'Descargar ficheros para app/data/',
+          title: 'Descargar los Excel con los cambios',
           blocks: [
             {
               type: 'p',
-              text: 'En **Ajustes → Datos → Resumen**. Vuelve a descargar los Excel de la versión actual, por si se ha perdido el ZIP.',
+              text: 'En **Ajustes → Datos → Resumen**. Descarga un ZIP (`datos_<fecha>.zip`) con los Excel de los datos que han cambiado respecto a los datos iniciales de la app. Es solo una copia de seguridad: la app no los necesita para nada.',
             },
           ],
         },

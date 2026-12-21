@@ -220,8 +220,8 @@ export function ProfilePanel() {
       <div className="flex items-start gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <p className="text-muted-foreground">
-          <span className="font-medium text-foreground">Preparado, aún sin conectar.</span> Estos valores salen del código. Se pueden editar y guardar como el resto, pero el
-          cálculo de IVA/albaranes y el transporte siguen usando los del código: cambiarlos aquí todavía no cambia ningún fichero.{masterSource.kind === 'local' && (<> Al guardar se descarga <code>perfil.json</code> para pasarlo al código.</>)}
+          <span className="font-medium text-foreground">Todavía no se usa.</span> Se pueden revisar y guardar, pero de momento el IVA, los albaranes y el
+          transporte siguen saliendo con los valores de siempre: cambiar algo aquí aún no cambia ningún fichero.{masterSource.kind === 'local' && (<> Al guardar se descarga <code>perfil.json</code> para pasarlo al código.</>)}
         </p>
       </div>
       <ClientCodes profile={profile} />

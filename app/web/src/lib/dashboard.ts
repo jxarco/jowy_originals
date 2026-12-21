@@ -162,8 +162,8 @@ async function fetchD1(range: DateRange): Promise<SaleLine[]> {
     reportSessionExpired()
     throw new Error('La sesión ha caducado.')
   }
-  if (r.status === 503) throw new Error('El historial (D1) no responde ahora mismo. Prueba en un rato.')
-  if (!r.ok) throw new Error(`El servidor ha respondido ${r.status} (¿está arrancada la API? npm run dev:api).`)
+  if (r.status === 503) throw new Error('Las ventas no se pueden cargar ahora mismo. Prueba en un rato.')
+  if (!r.ok) throw new Error(`El servidor ha dado un error (${r.status}). Prueba en un rato.`)
   const body = (await r.json()) as { lines: HistoryRow[] }
   const master = await loadMaster().catch(() => null)
   return saleLinesFromHistory(body.lines, master)

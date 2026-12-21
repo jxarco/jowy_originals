@@ -53,7 +53,7 @@ export function ProductPage() {
               <Package />
             </EmptyMedia>
             <EmptyTitle>No existe el producto {sku}</EmptyTitle>
-            <EmptyDescription>No está en app/data/products.xlsx.</EmptyDescription>
+            <EmptyDescription>No está en el catálogo de productos.</EmptyDescription>
           </EmptyHeader>
         </Empty>
       </div>
@@ -151,7 +151,7 @@ function DataCard({ product: p }: { product: Product }) {
     <Card>
       <CardHeader>
         <CardTitle>Datos</CardTitle>
-        <CardDescription>De app/data/products.xlsx, por unidad.</CardDescription>
+        <CardDescription>Del catálogo de productos, por unidad.</CardDescription>
         {p.EXCLUIR && (
           <CardAction>
             <Badge variant="outline">Excluido</Badge>
@@ -313,7 +313,7 @@ function SalesCard({ sku }: { sku: string }) {
           {dashboardSource.kind === 'demo' ? (
             <span className="inline-flex items-center gap-1.5">
               <FlaskConical className="size-3.5 text-amber-600 dark:text-amber-400" />
-              Datos de ejemplo, sin conectar a D1: las cifras son inventadas.
+              Datos de ejemplo: las cifras son inventadas.
             </span>
           ) : (
             'Tiendas web y plataformas.'

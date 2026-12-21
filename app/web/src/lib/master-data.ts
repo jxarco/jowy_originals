@@ -66,7 +66,7 @@ export function loadRepoData(): Promise<RepoData> {
     fetchBytes(salvatUrl, 'salvat.xlsx'),
   ]).then(([products, CBL, SEUR, SALVAT]) => ({
     productsBytes: products,
-    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Ficheros de app/data/ del repo' }),
+    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Datos iniciales de la app' }),
   }))
   repoPromise.catch(() => (repoPromise = null))
   return repoPromise
@@ -199,7 +199,7 @@ export const workerSource: MasterSource = {
     if (base === null) {
       // Primera vez: la versión de partida (ficheros de app/data/) queda como primera versión del servidor
       const repo = await loadRepoData()
-      base = (await postVersion(contentOf(repo.dataset), 'Importado de app/data/', null)).version.id
+      base = (await postVersion(contentOf(repo.dataset), 'Datos iniciales de la app', null)).version.id
     }
     return postVersion(content, note, base)
   },

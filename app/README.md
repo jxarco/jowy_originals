@@ -433,7 +433,7 @@ En Cloudflare los datos maestros están en el bucket R2 `tools-data` (Europa occ
 | Momento | Fuente de verdad | Papel de los xlsx de `app/data/` |
 |---|---|---|
 | Hoy (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
-| R2 vacío | Los xlsx de `app/data/`. Al primer guardado, la web sube antes esa versión de partida con la nota "Importado de app/data/", así queda en el Historial. | Origen de la primera versión. |
+| R2 vacío | Los xlsx de `app/data/`. Al primer guardado, la web sube antes esa versión de partida con la nota "Datos iniciales de la app", así queda en el Historial. | Origen de la primera versión. |
 | Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar ficheros para app/data/". La app no los lee. |
 
 Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.

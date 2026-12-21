@@ -48,7 +48,7 @@ export function ProductsPage() {
         icon={Boxes}
         meta={
           <p className="text-muted-foreground">
-            Catálogo de app/data/products.xlsx{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.
+            Catálogo de productos{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.
           </p>
         }
         right={<NewProductButton />}
