@@ -509,9 +509,8 @@ El perfil editado se guarda como el resto, pero **el cálculo sigue usando los v
 
 - **Datos:** medidas, peso, unidades por bulto, volumen y peso volumétrico (×220 CBL, ×200 SEUR).
 - **Transporte:**
-  - Precio de 1 unidad a Barcelona (08001) con CBL y SEUR, combustible incluido, marcando el más barato.
+  - Precio a Barcelona (08001) con CBL y SEUR, combustible incluido, marcando el más barato. Por defecto 1 unidad; se puede ver con 5 o 20 (`PREVIEW_UNITS`), con el precio por unidad. Para otro destino o cantidad, el botón "Calcular transporte" de la cabecera.
   - La regla con la que lo envía la app en los pedidos.
-  - Un botón a la calculadora con el producto ya puesto.
 - **En plataformas:** los SKUs de plataforma y packs que acaban en este producto, con sus unidades y su parte del precio. Se pueden añadir y editar.
 - **Ventas:** con la misma fuente que el Dashboard (§12).
 - **Edición:** botón "Editar" y la estrella de favorito.

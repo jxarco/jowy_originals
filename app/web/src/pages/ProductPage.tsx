@@ -182,10 +182,14 @@ function transportRule(sku: string): string {
   return 'Por SEUR.'
 }
 
+/** Unidades de la vista previa de la tarjeta de transporte (para más, la calculadora). */
+const PREVIEW_UNITS = [1, 5, 20] as const
+
 function TransportCard({ product }: { master: MasterData; product: Product }) {
   const sku = product['CÓDIGO']
   const tariffs = useTariffs()
-  const quotes = tariffs.status === 'ready' ? quickQuotes(tariffs.tariffs, product) : null
+  const [units, setUnits] = useState<number>(1)
+  const quotes = tariffs.status === 'ready' ? quickQuotes(tariffs.tariffs, product, units) : null
   const prices = quotes?.map((q) => q.price).filter((p): p is number => p !== null) ?? []
   const min = prices.length ? Math.min(...prices) : null
   return (
@@ -193,8 +197,19 @@ function TransportCard({ product }: { master: MasterData; product: Product }) {
       <CardHeader>
         <CardTitle>Transporte</CardTitle>
         <CardDescription>
-          1 unidad a {REFERENCE_DESTINATION.city} ({REFERENCE_DESTINATION.postalCode}), con combustible.
+          {units} {units === 1 ? 'unidad' : 'unidades'} a {REFERENCE_DESTINATION.city} ({REFERENCE_DESTINATION.postalCode}), con combustible.
         </CardDescription>
+        <CardAction>
+          <Tabs value={String(units)} onValueChange={(v) => setUnits(Number(v))}>
+            <TabsList>
+              {PREVIEW_UNITS.map((n) => (
+                <TabsTrigger key={n} value={String(n)}>
+                  {n} ud.
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </CardAction>
       </CardHeader>
       <CardContent className="space-y-3 text-sm">
         {!quotes ? (
@@ -205,6 +220,7 @@ function TransportCard({ product }: { master: MasterData; product: Product }) {
               <Row key={q.carrier} label={q.carrier}>
                 <span className={cn(q.price !== null && q.price === min && prices.length > 1 && 'font-semibold text-[#006c10] dark:text-[#53c556]')}>
                   {q.price === null ? 'Sin tarifa' : fmtEur2(q.price)}
+                  {q.price !== null && units > 1 && <span className="font-normal text-muted-foreground"> ({fmtEur2(q.price / units)}/ud.)</span>}
                   {q.price !== null && q.price === min && prices.length > 1 && ' · más barato'}
                 </span>
               </Row>
@@ -214,10 +230,6 @@ function TransportCard({ product }: { master: MasterData; product: Product }) {
         <p className="text-muted-foreground">
           <span className="font-medium text-foreground">En los pedidos:</span> {transportRule(sku)}
         </p>
-        <Button variant="outline" size="sm" className="w-full" nativeButton={false} render={<Link to={transportPath(sku)} />}>
-          <Calculator />
-          Otro destino o más unidades
-        </Button>
       </CardContent>
     </Card>
   )
