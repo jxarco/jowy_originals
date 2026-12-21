@@ -31,6 +31,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 19. [Convenciones](#19-convenciones)
 20. [Historial de pedidos (D1)](#20-historial-de-pedidos-d1)
 21. [WooCommerce por el Worker](#21-woocommerce-por-el-worker-apisrcwoots)
+22. [Facturación de Cloudflare](#22-facturación-de-cloudflare-límites-y-qué-hacer-si-llega-un-aviso)
 
 ---
 
@@ -303,7 +304,7 @@ La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`,
 - **Base:** los xlsx de `app/data/`. Se descargan como ficheros estáticos del propio build.
 - **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
 - **Ficheros del repo más nuevos:** si `app/data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
-- **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
+- **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`); con `workerSource` y sin copia (navegador nuevo), los ficheros de `app/data/`. La app sigue funcionando y solo se desactiva el guardado.
 
 `workerSource` habla con `/api/master` (§8.9). La copia del navegador y el guardado desactivado sin conexión funcionan igual.
 
@@ -859,3 +860,94 @@ Las tiendas web (Jowy, HxG, Bathby) se leen **a través de la API**: la web llam
 - **Factura** (`POST /api/woo/:tienda/orders/:id/invoice`, `{ number, timestamp }`): los mismos metadatos que `updateInvoice` de la app actual (`invoicePayload` en `shared/src/woo/client.ts`), con el prefijo de la tienda (`WOO_STORES[...].invoicePrefix`) y 6 cifras. `timestamp` = fecha elegida con la hora y minuto actuales, en hora local (la calcula la web, `invoiceTimestamp`); solo de un año atrás a un mes adelante. El Worker lee antes el pedido y **no factura dos veces**: si ya tiene factura, 409 con la que tiene (en "Seguimiento por pedido" la app actual sí la sobrescribía). Responde el pedido tal como queda. Probada en el 59422 el 21/12/2026 desde producción (factura de prueba 4-999999).
   - En la web: "Facturar" en el mensaje de cada envío (con "Añadir nota de seguimiento", marcado por defecto: primero la nota y luego la factura, como la app actual) y en "Seguimiento por pedido" (solo la factura). Diálogo de confirmación con número, prefijo y fecha (`components/web/InvoiceDialog.tsx`).
 - **Guardar estado** del pedido suelto ("Seguimiento por pedido"): como la app actual, **cualquier** estado de `WOO_ORDER_STATUS` (también Cancelado, Reembolsado…), con confirmación. El Worker lo permite solo para un pedido; en lote, solo los 3 de arriba (`statusAllowed`).
+
+---
+
+## 22. Facturación de Cloudflare (límites y qué hacer si llega un aviso)
+
+Comprobado el 21/12/2026 en la documentación de Cloudflare: [Workers](https://developers.cloudflare.com/workers/platform/pricing/) y sus [límites](https://developers.cloudflare.com/workers/platform/limits/), [ficheros estáticos](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [D1](https://developers.cloudflare.com/d1/platform/pricing/), [R2](https://developers.cloudflare.com/r2/pricing/), [registros](https://developers.cloudflare.com/observability/pricing/) y [Zero Trust](https://www.cloudflare.com/plans/zero-trust-services/). Los precios cambian: ante la duda, mirar esas páginas.
+
+### 22.1 Resumen
+
+**Hoy no se paga nada.** La cuenta está en el plan **Workers Free**, sin el plan de pago (Workers Paid, 5 $/mes), y Zero Trust en el plan **Free**. Lo único que costaría dinero:
+
+| Qué | Cuándo se paga | Cuánto |
+|---|---|---|
+| **Dominio** (cuando se compre, MEJORAS §1) | Siempre: es una compra anual, con renovación automática. | Precio de coste del registro, sin margen de Cloudflare: un `.com` ronda los 10-11 $ al año. |
+| **R2** (datos maestros, §8.9) | **Solo si se pasa de lo gratis del mes.** Es el único servicio de la cuenta que cobra por uso: por eso pidió un método de pago (PayPal) al activarlo. | Ver §22.3. Con el uso de esta app, muy lejos de pasarse. |
+
+Todo lo demás (Worker, ficheros estáticos, D1, Access, registros) **no puede generar cargos** en el plan gratis: al llegar al límite **deja de funcionar** hasta que se reinicia el contador, no cobra. Solo se cobraría si alguien contrata el plan Workers Paid o pasa Zero Trust a un plan de pago. **No hacerlo sin decidirlo antes.**
+
+### 22.2 Límites de cada cosa y qué pasa al pasarlos
+
+Los contadores diarios se reinician a las **00:00 UTC** (la 1:00 en España en invierno, las 2:00 en verano).
+
+**Worker `tools` (web + API)**
+
+| Límite (gratis) | Qué cuenta | Qué pasa al pasarlo | Uso esperado |
+|---|---|---|---|
+| **100.000 peticiones al día** | Solo las de `/api/*` (`run_worker_first`). Las páginas, el JS, el CSS y los xlsx de `app/data/` son ficheros estáticos: **gratis e ilimitados**, no cuentan. | Hasta las 00:00 UTC, `/api/*` responde 429. La web sigue abriendo y las herramientas de ficheros funcionan; fallan WooCommerce y la sesión de la API; el historial guarda los lotes en el navegador y los manda después (§20); los datos maestros salen de la copia del navegador, sin poder guardar (§8.2). | Unos cientos o pocos miles al día (cada pestaña: comprobar sesión y versión de datos al abrir, el historial cada 5 min solo si tiene algo pendiente, y lo que se use de WooCommerce). |
+| **10 ms de CPU por petición** | Cálculo del Worker. Esperar a D1, R2 o WooCommerce no cuenta. | Esa petición da error; las demás siguen. | Muy por debajo: el Worker solo valida y reenvía. |
+| 20.000 ficheros y 25 MiB por fichero en los estáticos | El build de `web/dist`. | El despliegue falla (no se rompe lo que ya está). | Unos pocos ficheros. |
+
+**D1 `tools` (historial de pedidos, §20)**
+
+| Límite (gratis) | Qué pasa al pasarlo | Uso esperado |
+|---|---|---|
+| **5 millones de filas leídas al día** (una consulta que recorre la tabla cuenta todas sus filas) | Hasta las 00:00 UTC, las consultas dan error: la API responde 503, el Dashboard y las fichas no tienen ventas y los lotes esperan en el navegador. Nada más se para. | El Dashboard lee las líneas del periodo elegido; con miles de líneas al año, lejos del límite. Por eso MEJORAS §2 habla de tabla resumen y caché si crece. |
+| **100.000 filas escritas al día** | Igual: no se guardan lotes hasta el reinicio (se quedan en el navegador). | Una fila por línea de pedido y lote, más el "antes" de cada línea que cambia. |
+| **500 MB por base** (5 GB entre todas, 10 bases) | No se puede escribir hasta borrar datos. Leer sigue funcionando. | Las líneas son pequeñas y anónimas: años de margen. |
+
+**R2 `tools-data` (datos maestros, §8.9)**: ver §22.3; aquí no se para nada: se cobra.
+
+**Cloudflare Access (Zero Trust Free)**
+
+| Límite (gratis) | Qué pasa al pasarlo |
+|---|---|
+| **50 usuarios** | No se puede pasar de 50 en el plan gratis: para más, habría que contratar el de pago (por usuario y mes). Hoy son unos pocos. |
+
+**Registros del Worker (Workers Logs, `observability` en `wrangler.jsonc`)**
+
+| Límite (gratis) | Qué pasa al pasarlo |
+|---|---|
+| Cupo diario de ingestión (0,5 GB al día desde el 1/12/2026), 7 días de retención | Se dejan de guardar registros nuevos hasta las 00:00 UTC. La app no se entera. Ojo: es donde queda quién escribe en WooCommerce (§21). |
+
+### 22.3 R2: lo único que puede cobrar
+
+Gratis **cada mes**, en la clase de almacenamiento Standard (la del bucket; la "Infrequent Access" no tiene parte gratis y no se usa):
+
+| Concepto | Gratis al mes | Precio por encima | Uso de la app |
+|---|---|---|---|
+| Almacenamiento | 10 GB-mes | 0,015 $ por GB-mes | Cada versión ocupa unos 90 KB: 10 GB son más de 100.000 guardados. |
+| Operaciones de clase A (escrituras: `put`, listados) | 1 millón | 4,50 $ por millón | 3 por cada guardado de datos (versión, lista y puntero). |
+| Operaciones de clase B (lecturas: `get`, `head`) | 10 millones | 0,36 $ por millón | 1 o 2 cada vez que alguien abre la app (versión actual y, si ha cambiado, la versión) y 1 por guardado. |
+| Salida de datos (descargas) | Gratis siempre | — | — |
+
+Las operaciones se redondean hacia arriba al millón (1.000.001 se cobra como 2 millones). Para que R2 costase algo, alguien tendría que abrir la app millones de veces al mes o guardar cientos de miles de veces: solo pasaría con un error que llamase a la API en bucle, o con un uso de R2 que no es el de esta app (por ejemplo, subir copias de todos los ficheros generados, MEJORAS §1, que habría que calcular antes).
+
+### 22.4 Vigilarlo
+
+- **Uso:** panel de Cloudflare → *Workers & Pages* → `tools` (peticiones y errores); *Storage & databases* → *D1* → `tools` → *Metrics* (filas leídas y escritas); *R2* → `tools-data` → *Metrics* (operaciones y tamaño).
+- **Lo que se va a cobrar:** *Billing* (Facturación) → uso facturable (*Billable usage*), por días.
+- **Aviso por email:** *Billing* → alertas de presupuesto (*Budget alerts*), con un importe bajo (p. ej. 1 $). Recomendado tenerla puesta: es lo que avisa antes de que haya una factura.
+
+### 22.5 Si llega un aviso de facturación (!)
+
+Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que sea:
+
+**R2 (lo más probable, porque es lo único que cobra por uso):**
+
+1. Mirar en *R2* → `tools-data` → *Metrics* si son operaciones (un bucle) o tamaño. Si es un bucle, el registro del Worker (*Workers & Pages* → `tools` → *Logs*) dice qué ruta se llama.
+2. **Cortar ya** (la app sigue funcionando con la copia de los datos de cada navegador o con `app/data/`; solo no se puede guardar):
+   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar ficheros para app/data/".
+   - O vaciar y borrar el bucket: *R2* → `tools-data` → *Settings* → *Empty bucket* y luego *Delete bucket* (hay que vaciarlo antes). Se pierden las versiones: descargar antes la copia.
+3. **Darse de baja de R2:** *Billing* → *Subscriptions* → R2 → *Cancel*, con un motivo y *Confirm*. La baja es al final del periodo de facturación y no devuelve lo ya cobrado. Si no deja cancelar, desactivar antes R2 (pasos de arriba).
+4. **Quitar el PayPal:** *Billing* → *Payment info*. Cloudflare no deja quitarlo mientras haya suscripciones activas, y lo usado en los últimos 30 días se puede cobrar todavía: esperar 30 días desde la baja.
+
+**Workers o D1:** en el plan gratis no cobran. Si aparecen en la factura, es que alguien contrató **Workers Paid**: *Billing* → *Subscriptions* → Workers Paid → *Cancel* (mismas reglas que arriba). Para pararlos del todo sin borrar nada: *Workers & Pages* → `tools` → *Settings* → *Domains & Routes* → desactivar `workers.dev` (la web y la API dejan de responder; se vuelve a activar igual). Borrarlos: `npx wrangler delete` (Worker) y `npx wrangler d1 delete tools` (base: **se pierde el historial**, exportarlo antes con `npx wrangler d1 export tools --remote --output historial.sql`, fichero con datos de pedidos: no subirlo al repo).
+
+**Zero Trust (Access):** solo cobra si se pasó a un plan de pago. *Zero Trust* → *Settings* → *Account* → *Plan* (o *Billing* → *Subscriptions*) → volver a Free. Si hay más de 50 usuarios, quitar los que sobran antes.
+
+**Dominio:** es una compra anual, no un aviso raro. Para no renovarlo: *Domain Registration* → el dominio → desactivar la renovación automática (*Auto-renew*). Si caduca, la web deja de verse en ese dominio (`tools.comercialhxg.workers.dev` sigue).
+
+**Nunca** contratar un plan de pago "para que vuelva a funcionar" al llegar a un límite diario: basta esperar a las 00:00 UTC, y la app sigue funcionando sin la API mientras tanto.

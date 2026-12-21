@@ -261,7 +261,9 @@ async function fetchState(): Promise<MasterDataState> {
   } catch (e) {
     // Sin fuente: la última copia buena del navegador
     const cached = await idbGet<Dataset>(K_CACHE).catch(() => undefined)
-    if (cached) publish(readyState(cached, { offline: true }))
+    // Sin copia (navegador nuevo) y el servidor no responde: los ficheros de app/data/, también sin poder guardar
+    const fallback = cached ?? (masterSource.kind === 'worker' ? await loadRepoData().then((r) => r.dataset, () => undefined) : undefined)
+    if (fallback) publish(readyState(fallback, { offline: true }))
     else publish({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
   return state
