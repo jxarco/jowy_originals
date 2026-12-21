@@ -48,6 +48,12 @@ function undoSummary(created: number, restored: number): string {
   return text[0]!.toUpperCase() + text.slice(1)
 }
 
+/** AAAA-MM-DD → d/m/aaaa */
+const fmtDate = (iso: string) => {
+  const [y, m, d] = iso.split('-')
+  return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : iso
+}
+
 const lotName = (i: ImportRow) => `${channelLabel(i.channel)} · ${KIND_LABEL[i.kind] ?? i.kind} · ${fmtDateTime(i.createdAt)}`
 
 export function HistoryPage() {
@@ -280,37 +286,40 @@ function LotLines({ detail, undone }: { detail: ImportDetail | 'loading' | { err
   if ('error' in detail) return <p className="text-sm text-destructive">No se han podido leer las líneas: {detail.error}</p>
   if (undone) return <p className="text-sm text-muted-foreground">Lote deshecho: sus líneas ya no están en el historial.</p>
   if (!detail.lines.length) return <p className="text-sm text-muted-foreground">Sin líneas.</p>
+  const hasTracking = detail.lines.some((l) => l.tracking)
   return (
     <div className="space-y-2">
       {detail.blockedBy.length > 0 && <BlockedNote blockedBy={detail.blockedBy} />}
       <div className="max-h-96 overflow-auto rounded-md border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Pedido</TableHead>
-              <TableHead>Fecha</TableHead>
-              <TableHead>SKU</TableHead>
-              <TableHead className="text-right">Uds.</TableHead>
-              <TableHead>País</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Tracking</TableHead>
-              <TableHead />
+        <Table className="w-auto min-w-full">
+          <TableHeader className="sticky top-0 z-10 bg-muted">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-3">Pedido</TableHead>
+              <TableHead className="px-3">Fecha</TableHead>
+              <TableHead className="px-3">SKU</TableHead>
+              <TableHead className="px-3 text-center">Uds.</TableHead>
+              <TableHead className="px-3">País</TableHead>
+              <TableHead className="px-3">Estado</TableHead>
+              {hasTracking && <TableHead className="px-3">Tracking</TableHead>}
+              <TableHead className="px-3">Cambio</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {detail.lines.map((l) => (
               <TableRow key={l.id}>
-                <TableCell className="font-mono text-xs">{l.orderId}</TableCell>
-                <TableCell className="tabular-nums">{l.orderDate}</TableCell>
-                <TableCell title={l.platformSku}>{l.sku ?? l.platformSku}</TableCell>
-                <TableCell className="text-right tabular-nums">{l.quantity}</TableCell>
-                <TableCell>{l.country}</TableCell>
-                <TableCell>
+                <TableCell className="px-3 tabular-nums">{l.orderId}</TableCell>
+                <TableCell className="px-3 tabular-nums">{fmtDate(l.orderDate)}</TableCell>
+                <TableCell className="px-3" title={l.sku && l.sku !== l.platformSku ? `En la plataforma: ${l.platformSku}` : undefined}>
+                  {l.sku ?? l.platformSku}
+                </TableCell>
+                <TableCell className="px-3 text-center tabular-nums">{l.quantity}</TableCell>
+                <TableCell className="px-3">{l.country}</TableCell>
+                <TableCell className="px-3">
                   {LINE_STATUS_LABEL[l.status] ?? l.status}
                   {l.carrier && <span className="text-muted-foreground"> · {l.carrier}</span>}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{l.tracking ?? ''}</TableCell>
-                <TableCell>
+                {hasTracking && <TableCell className="px-3 tabular-nums">{l.tracking ?? ''}</TableCell>}
+                <TableCell className="px-3">
                   <Badge variant="outline" title={l.created ? 'Deshacer la borra' : 'Deshacer la devuelve a como estaba'}>
                     {l.created ? 'Nueva' : 'Modificada'}
                   </Badge>
