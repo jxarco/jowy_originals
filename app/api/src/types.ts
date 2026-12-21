@@ -1,8 +1,16 @@
-// Lo que Cloudflare le da al Worker (bindings) y los tipos comunes de la API.
+// Lo que Cloudflare le da al Worker (bindings y variables) y los tipos comunes de la API.
+
+import type { AccessUser } from './access'
 
 export interface Env {
   /** La web (web/dist). Solo llega aquí lo que empieza por /api/ (run_worker_first en wrangler.jsonc). */
   ASSETS: Fetcher
+  /** Dominio del equipo de Access (`<equipo>.cloudflareaccess.com`). Vacío = Access sin configurar: la API no deja pasar a nadie. */
+  ACCESS_TEAM_DOMAIN?: string
+  /** "Application Audience (AUD) Tag" de la aplicación de Access. */
+  ACCESS_AUD?: string
+  /** Solo en local (`app/.dev.vars`): usuario de prueba sin Access. Se ignora si la petición no llega a localhost. */
+  DEV_USER_EMAIL?: string
 }
 
-export type HonoEnv = { Bindings: Env }
+export type HonoEnv = { Bindings: Env; Variables: { user: AccessUser } }

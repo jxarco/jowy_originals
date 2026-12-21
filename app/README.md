@@ -91,7 +91,7 @@ app/
 │       ├── util/               Fechas y formato
 │       └── golden/             Tests golden contra exports reales
 ├── api/                    API: Worker de Cloudflare con Hono (§17). Solo atiende /api/*.
-│   └── src/                index.ts (rutas), types.ts (bindings)
+│   └── src/                index.ts (rutas), access.ts + auth.ts (sesión de Access), types.ts (bindings)
 └── web/                    Interfaz: Vite + React 19 + shadcn/ui (base-nova) + Tailwind 4 + react-router 7
     └── src/
         ├── App.tsx             Rutas
@@ -684,6 +684,28 @@ Reglas del plan gratuito, que se respetan desde el diseño:
 Y la app funciona sin D1: si se agota el límite del día o no responde, todo lo básico sigue igual y solo se apaga lo que depende de él, con un aviso.
 
 Para conectar los datos maestros al Worker basta con una `MasterSource` de tipo `worker` y elegirla en `masterSource` (`web/src/lib/master-data.ts`). El resto de la app no cambia.
+
+### 17.2 Sesión en la API (`api/src/access.ts`, `auth.ts`)
+
+Access va delante del Worker, pero la API no se fía solo de eso: comprueba en cada petición el token que Access añade (cabecera `Cf-Access-Jwt-Assertion` o cookie `CF_Authorization`). Mira la firma con las claves públicas del equipo (`https://<equipo>/cdn-cgi/access/certs`, en memoria una hora y se vuelven a pedir si la clave ha rotado), la caducidad, el emisor (el equipo) y la audiencia (la aplicación). El email que usa la API sale de ahí, nunca de lo que diga el navegador.
+
+| Ruta | Sesión |
+|---|---|
+| `GET /api/health` | No hace falta. Devuelve `{ ok: true }` |
+| Todo lo demás (`/api/me` devuelve el email) | Obligatoria |
+
+| Respuesta | Cuándo |
+|---|---|
+| **401** | Sin token, o el token no vale (caducado, firma, otra aplicación…). La web lo trata como sesión caducada (`isSessionResponse`). |
+| **503** | Access sin configurar en el Worker, o no se han podido pedir las claves. |
+
+**Configuración** (`app/wrangler.jsonc`, `vars`; no son secretos):
+
+- `ACCESS_TEAM_DOMAIN`: dominio del equipo, `<equipo>.cloudflareaccess.com`.
+- `ACCESS_AUD`: "Application Audience (AUD) Tag" de la aplicación de Access.
+- **Por defecto cierra:** mientras estén vacíos, solo responde `/api/health`.
+
+**En local** (`npm run dev:api`): copiar `app/.dev.vars.example` como `app/.dev.vars` (ignorado por git). `DEV_USER_EMAIL` hace de usuario sin Access, pero solo si la petición llega a localhost: en Cloudflare no se pone nunca y, aunque se pusiera, no valdría.
 
 ---
 

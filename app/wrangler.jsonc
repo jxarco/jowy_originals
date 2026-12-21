@@ -4,6 +4,12 @@
   "compatibility_date": "2026-12-01",
   // La API (api/). Solo se ejecuta para /api/* (run_worker_first); el resto lo sirve Cloudflare directamente.
   "main": "./api/src/index.ts",
+  // Access (README §17.2). No son secretos. Mientras estén vacíos, la API no deja pasar a nadie (solo /api/health).
+  // Se sacan de Zero Trust: Settings (dominio del equipo) y Access → Applications → la app (AUD Tag).
+  "vars": {
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
   "assets": {
     "directory": "./web/dist",
     "binding": "ASSETS",
