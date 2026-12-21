@@ -1,11 +1,14 @@
-// Despliegue en Cloudflare (Worker con ficheros estáticos). Ver README §17.
-// Hoy solo sirve la web (web/dist). El Worker de la API (/api/*) se añadirá aquí mismo.
+// Despliegue en Cloudflare: un solo Worker con la web (ficheros estáticos) y la API. Ver README §17.
 {
   "name": "tools",
   "compatibility_date": "2026-12-01",
+  // La API (api/). Solo se ejecuta para /api/* (run_worker_first); el resto lo sirve Cloudflare directamente.
+  "main": "./api/src/index.ts",
   "assets": {
     "directory": "./web/dist",
+    "binding": "ASSETS",
     // Rutas de la app (/productos/..., /manual/...) devuelven index.html
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
   }
 }

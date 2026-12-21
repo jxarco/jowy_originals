@@ -41,10 +41,11 @@ Todo se lanza desde `app/`:
 ```sh
 npm install
 npm run dev        # servidor de desarrollo en http://localhost:5174
-npm test           # tests de shared (vitest)
-npm run typecheck  # TypeScript en shared y web
+npm test           # tests de shared y api (vitest)
+npm run typecheck  # TypeScript en shared, api y web
 npm run lint       # oxlint en web
 npm run build      # build de producción en web/dist
+npm run dev:api    # web + API juntas como en Cloudflare (wrangler dev, http://localhost:8787)
 ```
 
 Antes de dar por bueno un cambio se pasan los cuatro: `test`, `typecheck`, `lint` y `build`.
@@ -89,6 +90,8 @@ app/
 │       ├── xlsx.ts             Lectura y escritura de xlsx (SheetJS)
 │       ├── util/               Fechas y formato
 │       └── golden/             Tests golden contra exports reales
+├── api/                    API: Worker de Cloudflare con Hono (§17). Solo atiende /api/*.
+│   └── src/                index.ts (rutas), types.ts (bindings)
 └── web/                    Interfaz: Vite + React 19 + shadcn/ui (base-nova) + Tailwind 4 + react-router 7
     └── src/
         ├── App.tsx             Rutas
@@ -616,7 +619,9 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 ## 16. Tests
 
-`npm test` lanza vitest sobre `shared`.
+`npm test` lanza vitest sobre `shared` y `api`.
+
+- **API** (`api/src/*.test.ts`): las rutas con `app.request()` de Hono, sin Cloudflare.
 
 - **Unitarios:** junto a cada módulo (`*.test.ts`). Cubren normalización, países, códigos de cliente, transporte, calculadora, detección, Mirakl, Miravia, seguimiento, WooCommerce, estadísticas y datos maestros.
 - **Golden** (`shared/src/golden/`): comparan los ficheros de la app nueva con los de la app actual sobre exports reales de `export_tests/<PLATAFORMA>/`, en la raíz del repo, o de `JOWY_GOLDEN_DIR`.
@@ -633,7 +638,11 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 ## 17. Despliegue y backend
 
-**Despliegue:** un Worker de Cloudflare con ficheros estáticos (`app/wrangler.jsonc`, nombre `tools`) sirve `web/dist`. Las rutas de la app devuelven `index.html` (`not_found_handling: single-page-application`). La API (`/api/*`) se añadirá a este mismo Worker: así web y API comparten dominio y sesión de Access. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
+**Despliegue:** un Worker de Cloudflare con ficheros estáticos (`app/wrangler.jsonc`, nombre `tools`) sirve `web/dist`. Las rutas de la app devuelven `index.html` (`not_found_handling: single-page-application`). La API (`api/`, `/api/*`) va en este mismo Worker: así web y API comparten dominio y sesión de Access. Gracias a `run_worker_first: ["/api/*"]`, el código del Worker solo se ejecuta para la API; la web la sirve Cloudflare directamente (no gasta peticiones del Worker).
+
+- **En local:** `npm run dev:api` hace el build y arranca `wrangler dev` con la web y la API juntas. Para trabajar en la interfaz se sigue usando `npm run dev`.
+- **API de hoy:** solo `GET /api/health` (`{ ok: true }`). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
+- **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
 - A mano, desde `app/`: `npm run deploy` (antes, `npx wrangler login`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
 - Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
@@ -644,7 +653,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 |---|---|
 | **Worker con ficheros estáticos** | Sirve `web/dist` (`app/wrangler.jsonc`), en el dominio de la empresa. |
 | **Cloudflare Access** | Login delante de la web: **Google** como forma principal y un **código por email** de reserva. Solo entran los emails de la lista (Gmail personales, uno a uno). La app no tiene pantalla de login propia: ver §17.1. |
-| **Worker** (`api/`, por crear) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
+| **Worker** (`api/`) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
 | **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
 | **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
 

@@ -1,14 +1,15 @@
 {
   "name": "jowy-app",
   "private": true,
-  "workspaces": ["shared", "web"],
+  "workspaces": ["shared", "api", "web"],
   "scripts": {
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
     "build:cloudflare": "npm run build:cloudflare -w web",
-    "test": "npm run test -w shared",
-    "typecheck": "npm run typecheck -w shared && npm run typecheck -w web",
+    "test": "npm run test -w shared && npm run test -w api",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w api && npm run typecheck -w web",
     "lint": "npm run lint -w web",
+    "dev:api": "npm run build && wrangler dev",
     "deploy": "npm run build:cloudflare && wrangler deploy"
   },
   "devDependencies": {
