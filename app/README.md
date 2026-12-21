@@ -20,7 +20,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 8. [Datos maestros](#8-datos-maestros)
 9. [Perfil de empresa](#9-perfil-de-empresa)
 10. [Catálogo y ficha de producto](#10-catálogo-y-ficha-de-producto)
-11. [Calculadora de transporte](#11-calculadora-de-transporte) (y Respuestas rápidas, §11.1)
+11. [Calculadora de transporte](#11-calculadora-de-transporte) (y Respuestas rápidas, §11.1, y Packer SEUR, §11.2)
 12. [Dashboard](#12-dashboard)
 13. [Manual](#13-manual)
 14. [Interfaz](#14-interfaz)
@@ -142,7 +142,7 @@ El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola 
 | Herramientas | Productos (catálogo) | `/productos`, `/productos/:sku` | `ProductsPage`, `ProductPage` |
 | | Transporte | `/otros/transporte` | `TransportPage` |
 | | Respuestas rápidas | `/otros/respuestas` | `AcMessagesPage` |
-| | Packer SEUR | `/otros/packer-seur` | sin portar (`ToolPage`) |
+| | Packer SEUR | `/otros/packer-seur` | `PackerPage` (§11.2) |
 | Análisis | Dashboard | `/dashboard` | `DashboardPage` (se carga aparte) |
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
 | | Ajustes | `/ajustes` | `SettingsPage` |
@@ -532,6 +532,17 @@ Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes
 - **Teclado:** ↑ ↓ cambian de mensaje e Intro copia. El doble clic también copia.
 - **Tipos:** `info`, `failed`, `refund` y `out_of_stock` salen con el icono de la app actual, en castellano y con color. Otro tipo sale con su nombre y en gris.
 - **Datos:** se ven con los cambios sin guardar, como el catálogo. Es el único sitio donde se editan: Editar y Nuevo usan `MessageForm` y van al borrador, como el resto de datos (Ajustes → Datos ya no tiene pestaña de mensajes; su Resumen lleva aquí).
+
+### 11.2 Packer SEUR
+
+Ruta `/otros/packer-seur` (`pages/PackerPage.tsx`, lógica en `shared/src/engine/packer.ts`). Junta en un solo fichero (`ETIQUETAS_SEUR_TODOS_<fecha>.xlsx`) las etiquetas SEUR de todas las plataformas que van por SEUR: Shein, Decathlon y los 6 Mirakl. Es el paso "un fichero de etiquetas por transportista" del flujo unificado (FEATURES fase 2).
+
+- **Sin volver a soltar nada:** lee los pedidos ya cargados en cada plataforma (el mismo espacio de trabajo) y saca sus etiquetas igual que su "Exportar etiquetas". Una fila por plataforma con su nº de ficheros y etiquetas, una casilla para dejarla fuera, un botón para cargar pedidos en ella y otro para quitarlos.
+- **Faltan datos:** si una plataforma tiene etiquetas con datos que faltan, se queda fuera con un aviso. Se corrigen al exportar en su pantalla (diálogo de errores) y ese fichero se suelta aquí.
+- **Ficheros sueltos:** como en la app actual, se pueden soltar ficheros de etiquetas SEUR ya exportados (se reconocen por sus columnas: `isSeurLabelsFile`). Se guardan en el espacio de trabajo como `packer-seur`. Un export de pedidos que solo puede ser de una plataforma SEUR (Shein) va a su plataforma; uno de Mirakl avisa, porque no se sabe de qué marketplace es (se carga con el botón de su fila).
+- **Fichero:** columnas `SEUR_PACKER_COLUMNS`, filas ordenadas por SKU (las del mismo SKU, en orden de carga) y todo como texto, igual que la app actual (que lee los ficheros de etiquetas con formato). La tabla enseña además la columna Origen, que no sale en el fichero.
+- **Historial:** al exportar, las líneas de cada plataforma incluida pasan a enviadas, como al exportar sus etiquetas. Si ya se guardaron esas mismas etiquetas en esta pestaña del navegador (desde la plataforma o desde aquí), no se crea otro lote.
+- **Golden** (`golden/packer.golden.test.ts`): con los 7 ficheros de etiquetas SEUR de Mirakl, la hoja sale idéntica a la del Packer de la app actual (huella SHA-256 sacada en el navegador, sin copiar datos personales), tanto desde los ficheros de etiquetas como desde los exports de pedidos.
 
 ---
 

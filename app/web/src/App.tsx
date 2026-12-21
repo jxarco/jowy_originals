@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import { AcMessagesPage } from '@/pages/AcMessagesPage'
+import { PackerPage } from '@/pages/PackerPage'
 import { DataPage } from '@/pages/DataPage'
 import { HistoryPage } from '@/pages/HistoryPage'
 import { HomePage } from '@/pages/HomePage'
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="plataformas/:id" element={<PlatformPage />} />
           <Route path="otros/transporte" element={<TransportPage />} />
           <Route path="otros/respuestas" element={<AcMessagesPage />} />
+          <Route path="otros/packer-seur" element={<PackerPage />} />
           <Route path="web/pedidos" element={<WebOrdersPage />} />
           <Route path="web/seguimiento" element={<WebTrackingPage />} />
           {ALL_TOOLS.filter((t) => !t.path.startsWith('/plataformas/') && !TOOL_PAGES.includes(t.path)).map((t) => (

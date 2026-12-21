@@ -214,10 +214,18 @@ export async function saveOrdersHistory(config: PlatformConfig, master: MasterDa
   enqueue(items)
 }
 
+// Etiquetas ya guardadas en esta pestaña del navegador, por plataforma: exportarlas otra vez (desde la plataforma o
+// desde el Packer SEUR) no crea otro lote igual.
+const savedLabels = new Map<string, string>()
+
 /** Al descargar el fichero de etiquetas: esas líneas pasan a enviadas hoy, con su transportista. */
 export function saveLabelsHistory(config: PlatformConfig, prepared: PreparedRows) {
   if (!config.history || !config.labels) return
-  const { byChannel, skipped } = historyLines(labelRows(prepared, config), config, {
+  const rows = labelRows(prepared, config)
+  const signature = fileSignature(rows.rows)
+  if (savedLabels.get(config.id) === signature) return
+  savedLabels.set(config.id, signature)
+  const { byChannel, skipped } = historyLines(rows, config, {
     status: 'shipped',
     shippedAt: today(),
     carrier: config.labels.carrier,

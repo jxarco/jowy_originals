@@ -153,6 +153,13 @@ export function repeatedRows(files: LoadedFile[]): Record<string, number> {
   return out
 }
 
+/** Estado de cualquier plataforma, reactivo (para pantallas que juntan varias, como el Packer SEUR). */
+export function usePlatformStates(): (id: string) => PlatformState {
+  const store = useContext(StoreContext)
+  if (!store) throw new Error('usePlatformStates fuera de WorkspaceProvider')
+  return store.get
+}
+
 /** Plataformas con ficheros cargados (para marcarlas como "en uso" en el menú). */
 export function usePlatformsInUse(): string[] {
   const store = useContext(StoreContext)
