@@ -7,7 +7,7 @@ import {
   WOO_PENDING_STATUSES,
   WOO_STORE_IDS,
   WOO_STORES,
-  type WooClient,
+  type WooReader,
   type WooStoreId,
   wooOrderUrl,
 } from '@jowy/shared'
@@ -118,7 +118,7 @@ function OrdersTable({
   onCount,
 }: {
   store: WooStoreId
-  client: WooClient
+  client: WooReader
   days: number
   master: MasterData
   onCount: (n: number) => void

@@ -1,4 +1,5 @@
-// Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js), SOLO LECTURA.
+// Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js), SOLO LECTURA. Lo usa el Worker (las claves
+// solo están allí); la web lee a través de /api/woo con un `WooReader` (web/src/lib/woo.ts).
 // A propósito no tiene PUT/POST: cambiar estados, notas y facturas se añadirá más adelante, con permiso.
 
 import type { WooOrder } from './orders'
@@ -19,7 +20,14 @@ export class WooError extends Error {
   }
 }
 
-export class WooClient {
+/** Lo que la app lee de una tienda. Lo cumplen WooClient (Worker) y el cliente de la web por /api/woo. */
+export interface WooReader {
+  readonly store: string
+  ordersByFilter(opts: { after?: Date; before?: Date; status?: string[] }): Promise<WooOrder[]>
+  ordersByIds(ids: number[]): Promise<WooOrder[]>
+}
+
+export class WooClient implements WooReader {
   readonly store: string
   private readonly ck: string
   private readonly cs: string

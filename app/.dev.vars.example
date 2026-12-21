@@ -1,3 +1,11 @@
 # Copiar como app/.dev.vars (ignorado por git) para `npm run dev:api`.
 # Usuario de prueba sin Access: solo funciona llamando a localhost, nunca en Cloudflare.
 DEV_USER_EMAIL=prueba@example.com
+
+# Claves de la API REST de WooCommerce (las mismas que en el Worker). Sin ellas, Web dice "Faltan las claves".
+WOO_JOWY_CK=
+WOO_JOWY_CS=
+WOO_HXG_CK=
+WOO_HXG_CS=
+WOO_BATHBY_CK=
+WOO_BATHBY_CS=

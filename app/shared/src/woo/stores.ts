@@ -1,5 +1,5 @@
 // Tiendas WooCommerce de la empresa (core.data jowy/hxg/bathby de la app actual).
-// Sin claves: las pone cada usuario en la app y se guardan solo en su navegador.
+// Sin claves: son secretos del Worker (WOO_<TIENDA>_CK/CS, README §21), nunca llegan al navegador.
 
 export const WOO_STORE_IDS = ['jowy', 'hxg', 'bathby'] as const
 export type WooStoreId = (typeof WOO_STORE_IDS)[number]

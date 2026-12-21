@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createApp } from './index'
+import type { Env } from './types'
+import { setWooFetch } from './woo'
+
+const ASSETS = { fetch: async () => new Response('web') } as unknown as Fetcher
+const env: Env = { ASSETS, DB: {} as D1Database, COMPANY_ID: 'inout', DEV_USER_EMAIL: 'ana@example.com', WOO_BATHBY_CK: 'ck_b', WOO_BATHBY_CS: 'cs_b' }
+const app = createApp()
+const get = (path: string, e: Env = env) => app.request(`http://localhost/api${path}`, {}, e)
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { 'X-WP-Total': '1', 'X-WP-TotalPages': '1' } })
+
+afterEach(() => setWooFetch((url, init) => fetch(url, init)))
+
+describe('/api/woo', () => {
+  it('dice qué tiendas tienen claves, sin enseñarlas', async () => {
+    const r = await get('/woo/stores')
+    expect(await r.json()).toEqual({ jowy: false, hxg: false, bathby: true })
+  })
+
+  it('tienda sin claves: 503; tienda desconocida: 404', async () => {
+    expect((await get('/woo/jowy/ping')).status).toBe(503)
+    expect((await get('/woo/amazon/ping')).status).toBe(404)
+  })
+
+  it('pedidos por id: llama a la tienda con las claves del Worker', async () => {
+    const fetchFn = vi.fn(async () => json([{ id: 4529 }]))
+    setWooFetch(fetchFn)
+    const r = await get('/woo/bathby/orders?ids=4529,12')
+    expect(await r.json()).toEqual([{ id: 4529 }])
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+    const u = new URL(url)
+    expect(u.origin).toBe('https://bathby.com')
+    expect(u.searchParams.get('include[0]')).toBe('4529')
+    expect(u.searchParams.get('consumer_key')).toBe('ck_b')
+    expect(init.method).toBe('GET')
+  })
+
+  it('pedidos por fecha y estado', async () => {
+    const fetchFn = vi.fn(async () => json([]))
+    setWooFetch(fetchFn)
+    await get('/woo/bathby/orders?after=2026-12-01T00:00:00.000Z&status=processing,on-hold')
+    const u = new URL((fetchFn.mock.calls[0] as unknown as [string])[0])
+    expect(u.searchParams.get('after')).toBe('2026-12-01T00:00:00.000Z')
+    expect(u.searchParams.get('status')).toBe('processing,on-hold')
+  })
+
+  it('rechaza filtros raros', async () => {
+    setWooFetch(vi.fn(async () => json([])))
+    expect((await get('/woo/bathby/orders?ids=1,abc')).status).toBe(400)
+    expect((await get('/woo/bathby/orders?after=ayer')).status).toBe(400)
+    expect((await get('/woo/bathby/orders?status=a%26b')).status).toBe(400)
+  })
+
+  it('error de WooCommerce: 502 con su mensaje (nunca 401, que sería sesión caducada)', async () => {
+    setWooFetch(vi.fn(async () => json({ message: 'Clave no válida' }, 401)))
+    const r = await get('/woo/bathby/ping')
+    expect(r.status).toBe(502)
+    expect(await r.json()).toEqual({ error: 'WooCommerce 401: Clave no válida', wooStatus: 401 })
+  })
+
+  it('sin sesión no se llega a WooCommerce', async () => {
+    const fetchFn = vi.fn(async () => json([]))
+    setWooFetch(fetchFn)
+    const r = await app.request('https://tools.example/api/woo/bathby/orders?ids=1', {}, { ...env, ACCESS_TEAM_DOMAIN: 'e.cloudflareaccess.com', ACCESS_AUD: 'a' })
+    expect(r.status).toBe(401)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})

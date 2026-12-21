@@ -30,6 +30,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 18. [Seguridad y datos personales](#18-seguridad-y-datos-personales)
 19. [Convenciones](#19-convenciones)
 20. [Historial de pedidos (D1)](#20-historial-de-pedidos-d1)
+21. [WooCommerce por el Worker](#21-woocommerce-por-el-worker-apisrcwoots)
 
 ---
 
@@ -55,15 +56,16 @@ El puerto es fijo (5174, `strictPort`) para no chocar con otros proyectos en 517
 
 ### Variables de entorno
 
-Solo en desarrollo, en `web/.env.development.local` (ignorado por git y **nunca** incluido en el build):
+La web no tiene claves: las de WooCommerce son del Worker (§21). En local van en `app/.dev.vars` (ignorado por git; plantilla en `app/.dev.vars.example`) y hace falta `npm run dev:api`:
 
-| Variable | Para qué |
+| Variable (`app/.dev.vars`) | Para qué |
 |---|---|
-| `VITE_WOO_JOWY_CK`, `VITE_WOO_JOWY_CS` | Claves de la API de WooCommerce de Jowy (cliente y secreta). |
-| `VITE_WOO_HXG_CK`, `VITE_WOO_HXG_CS` | Las de HxG. |
-| `VITE_WOO_BATHBY_CK`, `VITE_WOO_BATHBY_CS` | Las de Bathby. |
+| `DEV_USER_EMAIL` | Usuario de prueba sin Access (solo en localhost, §17.2). |
+| `WOO_JOWY_CK`, `WOO_JOWY_CS` | Claves de la API de WooCommerce de Jowy (cliente y secreta). |
+| `WOO_HXG_CK`, `WOO_HXG_CS` | Las de HxG. |
+| `WOO_BATHBY_CK`, `WOO_BATHBY_CS` | Las de Bathby. |
 
-Si están, las tiendas web se conectan solas al abrirlas. Si no, la app pide las claves en un formulario. Los tipos están en `web/src/vite-env.d.ts`.
+En la web solo hay `VITE_AUTH` (`web/.env.cloudflare`); los tipos, en `web/src/vite-env.d.ts`.
 
 ---
 
@@ -243,7 +245,7 @@ Código en `shared/src/woo/` y en `web/src/pages/WebOrdersPage.tsx` y `WebTracki
 
 `WooClient` (`woo/client.ts`) usa la API REST `wc/v3`, con las claves como parámetros de la URL, y **solo hace peticiones GET**: `ping`, `ordersByFilter` (por fechas y estado) y `ordersByIds`. Pagina de 100 en 100 hasta `X-WP-TotalPages`.
 
-Las claves se piden por tienda en un formulario y se guardan en este navegador (`<tienda>_wooc_ck` / `_cs`). En desarrollo pueden salir de `.env.development.local`. La conexión se gestiona en `web/src/lib/woo.ts`.
+Lo usa el Worker, que es quien tiene las claves; la web lee por `/api/woo` con un `WooReader` (`web/src/lib/woo.ts`). Detalle en §21.
 
 ### 7.3 Pedidos pendientes
 
@@ -604,7 +606,6 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 | `jowy.webOrdersDays` | Días de Pedidos pendientes. |
 | `jowy.dataDraft` | Borrador de cambios en los datos maestros. |
 | `jowy.manualIndex` | Índice del Manual abierto (`1`) o cerrado (`0`). |
-| `<tienda>_wooc_ck`, `<tienda>_wooc_cs` | Claves de WooCommerce de cada tienda (`jowy`, `hxg`, `bathby`). |
 
 **IndexedDB** (base `jowy`, almacén `kv`, en `lib/idb.ts`):
 
@@ -718,7 +719,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 
 - **El repo es público.** No se suben claves, secretos ni datos personales: ni en el código, ni en este README, ni en los commits.
 - **Datos personales:** `export_tests/` y los `.xlsx`/`.xls` de la raíz tienen datos personales de clientes y están en `.gitignore`. Los tests no citan campos personales.
-- **Claves de WooCommerce:** solo en el navegador de cada persona o en `.env.development.local`, que no entra en el build.
+- **Claves de WooCommerce:** secretos del Worker (`wrangler secret put`), nunca en el navegador ni en el build (§21). En local, en `app/.dev.vars` (ignorado por git).
 - **Escrituras:** no se escribe en WooCommerce ni en Mirakl desde esta versión. El cliente es solo GET a propósito.
 - **Backend:** lo que se guarda en D1 es anónimo (país, provincia, fechas, SKUs, cantidades e importes), sin nombres, direcciones ni contacto. `checkImport` rechaza cualquier campo que no esté en su lista (§20). El único email que se guarda es el del empleado que hizo la carga.
 - **Mensajes:** los mensajes HTML de seguimiento se pintan en un iframe con `sandbox=""`.
@@ -803,3 +804,22 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 - **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
 - **En local:** Vite manda `/api` a `wrangler dev` (puerto 8787, `server.proxy` en `vite.config.ts`). Con `npm run dev:api` en otra terminal, el punto sale verde. Sin él, rojo, y la app funciona igual.
 
+---
+
+## 21. WooCommerce por el Worker (`api/src/woo.ts`)
+
+Las tiendas web (Jowy, HxG, Bathby) se leen **a través de la API**: la web llama a `/api/woo/…` (con sesión de Access) y el Worker llama a WooCommerce con sus claves. El navegador nunca ve las claves.
+
+- **Claves:** secretos del Worker, uno por tienda y clave: `WOO_JOWY_CK`, `WOO_JOWY_CS`, `WOO_HXG_CK`, `WOO_HXG_CS`, `WOO_BATHBY_CK`, `WOO_BATHBY_CS`. Se ponen con `npx wrangler secret put WOO_JOWY_CK` (pide el valor; no queda en ningún fichero). En local, en `app/.dev.vars`.
+- **Rutas** (solo estas; no es un proxy genérico):
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/woo/stores` | Qué tiendas tienen claves (`{ jowy: true, … }`), sin enseñarlas. |
+| `GET /api/woo/:tienda/ping` | Comprueba tienda y claves. |
+| `GET /api/woo/:tienda/orders?ids=1,2` | Pedidos por id (hasta 500 por llamada; la web parte). |
+| `GET /api/woo/:tienda/orders?after=&before=&status=a,b` | Pedidos por fecha de creación (ISO) y estado. |
+
+- **Errores:** tienda sin claves → 503; tienda desconocida → 404; filtro raro → 400; error de WooCommerce (claves, tienda caída) → **502** con su mensaje. Nunca 401: la web lo tomaría por sesión caducada.
+- **Web** (`web/src/lib/woo.ts`, `components/web/WooGate.tsx`): al abrir una tienda se conecta sola (`ping`); si falla, el motivo y "Reintentar". Las claves que guardaba antes la app nueva en el navegador (`<tienda>_wooc_ck/cs`) se borran al cargar.
+- **Escrituras:** todavía no (estados, notas y facturas, en ese orden, probando solo con el pedido de prueba de Bathby).

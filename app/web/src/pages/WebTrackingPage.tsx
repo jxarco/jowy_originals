@@ -10,7 +10,7 @@ import {
   WOO_ORDER_STATUS,
   WOO_STORE_IDS,
   WOO_STORES,
-  type WooClient,
+  type WooReader,
   type WooOrder,
   type WooStoreId,
   wooInvoice,
@@ -150,7 +150,7 @@ export function WebTrackingPage() {
 }
 
 /** Pedidos del listado de una tienda (getCompOrders), con tabla y mensajes. */
-function StoreShipments({ store, client, list, transport }: { store: WooStoreId; client: WooClient; list: Row[]; transport: string }) {
+function StoreShipments({ store, client, list, transport }: { store: WooStoreId; client: WooReader; list: Row[]; transport: string }) {
   const [reload, setReload] = useState(0)
   const [orders, setOrders] = useState<Record<string, WooOrder> | null>(null)
   const [error, setError] = useState<string | null>(null)

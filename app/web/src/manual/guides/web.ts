@@ -31,12 +31,7 @@ export const webGuide: Guide = {
           blocks: [
             {
               type: 'p',
-              text: 'Para utilizar la aplicación es necesario disponer de la **Clave de cliente** y la **Clave secreta** de cada compañía. Estas credenciales permiten establecer la conexión con la API oficial de WooCommerce.',
-            },
-            { type: 'shot', caption: 'Formulario de conexión de una tienda' },
-            {
-              type: 'p',
-              text: 'Por seguridad, **no guardes las claves en el navegador** (para el autocompletado). La aplicación las recuerda en este equipo para la próxima vez; con **Olvidar claves** se borran.',
+              text: 'No hay que poner ninguna clave: la aplicación se conecta sola con cada tienda al abrirla. Las claves de WooCommerce están guardadas en el servidor y no salen de allí. Si una tienda no conecta, sale el motivo y un botón **Reintentar**.',
             },
           ],
         },

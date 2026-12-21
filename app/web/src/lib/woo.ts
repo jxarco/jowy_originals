@@ -1,14 +1,14 @@
-import { WooClient, WOO_STORES, type WooStoreId } from '@jowy/shared'
+import { WOO_STORE_IDS, WOO_STORES, type WooOrder, type WooReader, type WooStoreId } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
+import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 
-// Conexión con cada tienda WooCommerce. Las claves las pone el usuario y se guardan solo en su navegador
-// (localStorage, mismas claves `<tienda>_wooc_ck/cs` que la app actual). En desarrollo se rellenan con
-// web/.env.development.local, que está fuera de git y no entra en el build.
+// Conexión con cada tienda WooCommerce, a través de la API (/api/woo, README §21). Las claves son secretos del
+// Worker: el navegador nunca las ve ni las guarda. En local, `npm run dev:api` las lee de app/.dev.vars.
 
 export type WooConnection =
   | { status: 'idle' }
   | { status: 'connecting' }
-  | { status: 'connected'; client: WooClient }
+  | { status: 'connected'; client: WooReader }
   | { status: 'error'; error: string }
 
 const state: Record<WooStoreId, WooConnection> = {
@@ -23,46 +23,69 @@ function set(id: WooStoreId, c: WooConnection) {
   for (const l of listeners) l()
 }
 
-const DEV_KEYS: Record<WooStoreId, { ck?: string; cs?: string }> = import.meta.env.DEV
-  ? {
-      jowy: { ck: import.meta.env.VITE_WOO_JOWY_CK, cs: import.meta.env.VITE_WOO_JOWY_CS },
-      hxg: { ck: import.meta.env.VITE_WOO_HXG_CK, cs: import.meta.env.VITE_WOO_HXG_CS },
-      bathby: { ck: import.meta.env.VITE_WOO_BATHBY_CK, cs: import.meta.env.VITE_WOO_BATHBY_CS },
-    }
-  : { jowy: {}, hxg: {}, bathby: {} }
-
-/** Claves guardadas (o las de desarrollo), para rellenar el formulario. */
-export function savedKeys(id: WooStoreId): { ck: string; cs: string } {
-  return {
-    ck: localStorage.getItem(`${id}_wooc_ck`) || DEV_KEYS[id].ck || '',
-    cs: localStorage.getItem(`${id}_wooc_cs`) || DEV_KEYS[id].cs || '',
+// Las claves que guardaba la primera versión de la app nueva en el navegador ya no se usan: se borran
+if (typeof localStorage !== 'undefined') {
+  for (const id of WOO_STORE_IDS) {
+    localStorage.removeItem(`${id}_wooc_ck`)
+    localStorage.removeItem(`${id}_wooc_cs`)
   }
 }
 
-export async function connectWoo(id: WooStoreId, ck: string, cs: string): Promise<boolean> {
-  set(id, { status: 'connecting' })
-  const client = new WooClient(WOO_STORES[id].store, ck.trim(), cs.trim())
+class WooApiError extends Error {}
+
+async function api<T>(path: string): Promise<T> {
+  let r: Response
   try {
-    await client.ping()
+    r = await fetch(`/api/woo/${path}`, { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+  } catch {
+    throw new WooApiError('Sin conexión con la API')
+  }
+  if (isSessionResponse(r)) {
+    reportSessionExpired()
+    throw new WooApiError('La sesión ha caducado')
+  }
+  const body = (await r.json().catch(() => null)) as (T & { error?: string }) | null
+  if (!r.ok) throw new WooApiError(body?.error ?? `La API respondió ${r.status}`)
+  return body as T
+}
+
+/** Lee de una tienda a través de /api/woo. */
+class ApiWooReader implements WooReader {
+  readonly store: string
+  private readonly id: WooStoreId
+  constructor(id: WooStoreId) {
+    this.id = id
+    this.store = WOO_STORES[id].store
+  }
+
+  ordersByFilter(opts: { after?: Date; before?: Date; status?: string[] }): Promise<WooOrder[]> {
+    const q = new URLSearchParams()
+    if (opts.after) q.set('after', opts.after.toISOString())
+    if (opts.before) q.set('before', opts.before.toISOString())
+    if (opts.status?.length) q.set('status', opts.status.join(','))
+    return api(`${this.id}/orders?${q}`)
+  }
+
+  async ordersByIds(ids: number[]): Promise<WooOrder[]> {
+    if (!ids.length) return []
+    // La API acepta hasta 500 por llamada
+    const out: WooOrder[] = []
+    for (let i = 0; i < ids.length; i += 500) out.push(...(await api<WooOrder[]>(`${this.id}/orders?ids=${ids.slice(i, i + 500).join(',')}`)))
+    return out
+  }
+}
+
+/** Comprueba que el Worker llega a la tienda (claves puestas y válidas). */
+export async function connectWoo(id: WooStoreId): Promise<boolean> {
+  set(id, { status: 'connecting' })
+  try {
+    await api(`${id}/ping`)
   } catch (e) {
     set(id, { status: 'error', error: e instanceof Error ? e.message : String(e) })
     return false
   }
-  localStorage.setItem(`${id}_wooc_ck`, ck.trim())
-  localStorage.setItem(`${id}_wooc_cs`, cs.trim())
-  set(id, { status: 'connected', client })
+  set(id, { status: 'connected', client: new ApiWooReader(id) })
   return true
-}
-
-export function disconnectWoo(id: WooStoreId) {
-  set(id, { status: 'idle' })
-}
-
-/** Olvida las claves guardadas en este navegador. */
-export function forgetWooKeys(id: WooStoreId) {
-  localStorage.removeItem(`${id}_wooc_ck`)
-  localStorage.removeItem(`${id}_wooc_cs`)
-  set(id, { status: 'idle' })
 }
 
 function subscribe(l: () => void) {

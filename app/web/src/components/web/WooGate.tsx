@@ -1,33 +1,27 @@
-import { WOO_STORES, type WooClient, type WooStoreId } from '@jowy/shared'
-import { KeyRound, LoaderCircle, LogOut, Plug } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { WOO_STORES, type WooReader, type WooStoreId } from '@jowy/shared'
+import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { type ReactNode, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { connectWoo, disconnectWoo, forgetWooKeys, savedKeys, useWoo } from '@/lib/woo'
+import { connectWoo, useWoo } from '@/lib/woo'
 
 /**
- * Muestra `children` cuando la tienda está conectada; si no, el formulario de claves (openWooCommerceLogin).
- * Con claves guardadas se conecta sola al abrir.
+ * Muestra `children` cuando el Worker llega a la tienda. Se conecta sola al entrar: las claves están en el Worker
+ * (README §21), aquí no se piden. Si falla, el error y un botón para reintentar.
  */
-export function WooGate({ store, children }: { store: WooStoreId; children: (client: WooClient) => ReactNode }) {
+export function WooGate({ store, children }: { store: WooStoreId; children: (client: WooReader) => ReactNode }) {
   const conn = useWoo(store)
-  const [keys, setKeys] = useState(() => savedKeys(store))
 
   useEffect(() => {
-    const k = savedKeys(store)
-    if (conn.status === 'idle' && k.ck && k.cs) void connectWoo(store, k.ck, k.cs)
-    // Solo al entrar en la tienda: si falla, se queda el formulario con el error
+    if (conn.status === 'idle') void connectWoo(store)
+    // Solo al entrar en la tienda
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store])
 
   if (conn.status === 'connected') return <>{children(conn.client)}</>
 
   const s = WOO_STORES[store]
-  const busy = conn.status === 'connecting'
-  if (busy && keys.ck === savedKeys(store).ck) {
+  if (conn.status !== 'error') {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin" /> Conectando con {s.name}…
@@ -38,70 +32,27 @@ export function WooGate({ store, children }: { store: WooStoreId; children: (cli
     <Card className="mx-auto max-w-md">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <KeyRound className="size-4" /> Conectar con {s.name}
+          <TriangleAlert className="size-4 text-destructive" /> No se puede conectar con {s.name}
         </CardTitle>
-        <CardDescription>
-          {s.store} · claves de la API REST de WooCommerce. Se guardan solo en este navegador.
-        </CardDescription>
+        <CardDescription>{conn.error}</CardDescription>
       </CardHeader>
       <CardContent>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void connectWoo(store, keys.ck, keys.cs)
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor={`${store}-ck`}>Clave cliente</Label>
-            <Input
-              id={`${store}-ck`}
-              type="password"
-              autoComplete="off"
-              placeholder="ck_…"
-              value={keys.ck}
-              onChange={(e) => setKeys({ ...keys, ck: e.target.value })}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${store}-cs`}>Clave secreta</Label>
-            <Input
-              id={`${store}-cs`}
-              type="password"
-              autoComplete="off"
-              placeholder="cs_…"
-              value={keys.cs}
-              onChange={(e) => setKeys({ ...keys, cs: e.target.value })}
-            />
-          </div>
-          {conn.status === 'error' && <p className="text-sm text-destructive">❌ {conn.error}</p>}
-          <Button type="submit" className="w-full" disabled={busy || !keys.ck || !keys.cs}>
-            {busy ? <LoaderCircle className="animate-spin" /> : <Plug />} Conectar
-          </Button>
-        </form>
+        <Button variant="outline" onClick={() => void connectWoo(store)}>
+          <RefreshCw /> Reintentar
+        </Button>
       </CardContent>
     </Card>
   )
 }
 
-/** Indicador de tienda conectada con opciones para desconectar u olvidar las claves. */
+/** Indicador de tienda conectada. */
 export function WooStatus({ store }: { store: WooStoreId }) {
   const conn = useWoo(store)
   if (conn.status !== 'connected') return null
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1.5 text-muted-foreground" />}>
-        <span className="size-2 rounded-full bg-green-600" /> {WOO_STORES[store].name} conectada
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => disconnectWoo(store)}>
-          <LogOut /> Desconectar
-        </DropdownMenuItem>
-        <DropdownMenuItem variant="destructive" onClick={() => forgetWooKeys(store)}>
-          <KeyRound /> Olvidar claves en este navegador
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+      <span className="size-2 rounded-full bg-green-600" /> {WOO_STORES[store].name} conectada
+    </span>
   )
 }
 

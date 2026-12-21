@@ -15,6 +15,13 @@ export interface Env {
   ACCESS_AUD?: string
   /** Solo en local (`app/.dev.vars`): usuario de prueba sin Access. Se ignora si la petición no llega a localhost. */
   DEV_USER_EMAIL?: string
+  /** Claves de la API REST de cada tienda WooCommerce (secretos: `wrangler secret put`; en local, `.dev.vars`). */
+  WOO_JOWY_CK?: string
+  WOO_JOWY_CS?: string
+  WOO_HXG_CK?: string
+  WOO_HXG_CS?: string
+  WOO_BATHBY_CK?: string
+  WOO_BATHBY_CS?: string
 }
 
 export type HonoEnv = { Bindings: Env; Variables: { user: AccessUser } }
