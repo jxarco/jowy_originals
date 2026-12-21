@@ -85,6 +85,11 @@ export function setWooStatus(id: WooStoreId, orderIds: number[], status: WooWrit
   return api(`${id}/orders/status`, { ids: orderIds, status })
 }
 
+/** Nota al cliente con el mensaje de seguimiento. El texto lo monta el Worker con la plantilla de la marca. */
+export function sendTrackingNote(id: WooStoreId, orderId: number, tracking: string, transport: string): Promise<{ noteId: number }> {
+  return api(`${id}/orders/${orderId}/tracking-note`, { tracking, transport })
+}
+
 /** Comprueba que el Worker llega a la tienda (claves puestas y válidas). */
 export async function connectWoo(id: WooStoreId): Promise<boolean> {
   set(id, { status: 'connecting' })

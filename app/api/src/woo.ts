@@ -1,4 +1,5 @@
 import { WOO_WRITABLE_STATUSES, WooClient, type WooWritableStatus } from '@jowy/shared/src/woo/client'
+import { trackingMessage } from '@jowy/shared/src/woo/shipments'
 import { WOO_STORE_IDS, WOO_STORES, type WooStoreId } from '@jowy/shared/src/woo/stores'
 import { Hono } from 'hono'
 import type { Env, HonoEnv } from './types'
@@ -96,4 +97,27 @@ woo.post('/woo/:store/orders/status', async (c) => {
   const result = await client(c.env, store).setStatus(ids as number[], status as WooWritableStatus)
   console.log(JSON.stringify({ woo: 'status', user: c.var.user.email, store, status, updated: result.updated.map((u) => u.id), failed: result.failed }))
   return c.json(result)
+})
+
+const TRANSPORTS = ['CBL', 'SEUR', 'CTT', 'GLS']
+const TRACKING = /^[A-Za-z0-9][A-Za-z0-9 ./-]{0,59}$/
+
+/**
+ * Nota al cliente con el mensaje de seguimiento: `{ tracking, transport }`. El texto lo monta el Worker con la plantilla
+ * de la marca (trackingMessage), así que la API no sirve para mandar a los clientes un texto cualquiera.
+ */
+woo.post('/woo/:store/orders/:id/tracking-note', async (c) => {
+  const store = c.req.param('store') as WooStoreId
+  const id = Number(c.req.param('id'))
+  const body = (await c.req.json().catch(() => null)) as { tracking?: unknown; transport?: unknown } | null
+  const tracking = typeof body?.tracking === 'string' ? body.tracking.trim() : ''
+  const transport = body?.transport
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: 'Pedido no válido' }, 400)
+  if (!TRACKING.test(tracking)) return c.json({ error: 'Número de seguimiento no válido' }, 400)
+  if (typeof transport !== 'string' || !TRANSPORTS.includes(transport)) return c.json({ error: 'Transporte no válido' }, 400)
+  if (!writeAllowed(c.env, store, [id])) return c.json({ error: 'Escritura no permitida en este pedido (WOO_WRITE_ALLOW)' }, 403)
+
+  const noteId = await client(c.env, store).addCustomerNote(id, trackingMessage(store, tracking, transport))
+  console.log(JSON.stringify({ woo: 'tracking-note', user: c.var.user.email, store, order: id, transport, tracking, noteId }))
+  return c.json({ noteId })
 })

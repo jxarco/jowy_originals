@@ -146,9 +146,9 @@ describe('WooClient', () => {
     expect(u.searchParams.get('include[1]')).toBe('9')
   })
 
-  it('solo escribe el cambio de estado', () => {
+  it('solo escribe el cambio de estado y la nota al cliente', () => {
     const proto = Object.getOwnPropertyNames(WooClient.prototype)
-    expect(proto.sort()).toEqual(['constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping', 'request', 'setStatus'])
+    expect(proto.sort()).toEqual(['addCustomerNote', 'constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping', 'request', 'setStatus'])
   })
 
   it('cambio de estado: uno con PUT, varios con batch de 100 en 100, y separa los fallidos', async () => {
@@ -172,6 +172,25 @@ describe('WooClient', () => {
     ])
     expect(r.updated).toHaveLength(149)
     expect(r.failed).toEqual([{ id: 3, error: 'No existe' }])
+  })
+
+  it('todas las peticiones llevan agente de usuario (Wordfence bloquea los POST sin él)', async () => {
+    const fetchFn = vi.fn(async () => json({ id: 1 }))
+    const c = new WooClient('https://t.test', 'a', 'b', fetchFn)
+    await c.ping()
+    await c.addCustomerNote(1, 'x')
+    await c.setStatus([1], 'enviado')
+    for (const [, init] of fetchFn.mock.calls as unknown as [string, RequestInit][]) {
+      expect((init.headers as Record<string, string>)['User-Agent']).toMatch(/^InoutTools\//)
+    }
+  })
+
+  it('nota al cliente', async () => {
+    const fetchFn = vi.fn(async () => json({ id: 31 }))
+    expect(await new WooClient('https://t.test', 'a', 'b', fetchFn).addCustomerNote(59422, '<p>hola</p>')).toBe(31)
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new URL(url).pathname).toBe('/wp-json/wc/v3/orders/59422/notes')
+    expect(init).toMatchObject({ method: 'POST', body: '{"note":"<p>hola</p>","customer_note":true}' })
   })
 
   it('no deja poner otros estados', async () => {

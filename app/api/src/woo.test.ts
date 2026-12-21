@@ -105,4 +105,42 @@ describe('/api/woo', () => {
       vi.restoreAllMocks()
     })
   })
+
+  describe('nota de seguimiento', () => {
+    const post = (path: string, body: unknown, e: Env = env) =>
+      app.request(`http://localhost/api/woo/bathby/orders/${path}`, { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }, e)
+
+    it('el Worker monta el mensaje con la plantilla de la marca y lo deja en el registro', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 31 }))
+      setWooFetch(fetchFn)
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+      const r = await post('59422/tracking-note', { tracking: '0A12MD34', transport: 'SEUR' })
+      expect(await r.json()).toEqual({ noteId: 31 })
+      const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+      expect(new URL(url).pathname).toBe('/wp-json/wc/v3/orders/59422/notes')
+      const sent = JSON.parse(String(init.body)) as { note: string; customer_note: boolean }
+      expect(sent.customer_note).toBe(true)
+      expect(sent.note).toContain('enviado a trav&eacute;s de SEUR')
+      expect(sent.note).toContain('0A12MD34')
+      expect(sent.note).toContain('bathby.com')
+      expect(JSON.parse(String(log.mock.calls[0]![0]))).toMatchObject({ woo: 'tracking-note', user: 'ana@example.com', order: 59422, noteId: 31 })
+      log.mockRestore()
+    })
+
+    it('no acepta texto propio, seguimientos raros ni transportes desconocidos', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 1 }))
+      setWooFetch(fetchFn)
+      expect((await post('59422/tracking-note', { tracking: '<script>', transport: 'SEUR' })).status).toBe(400)
+      expect((await post('59422/tracking-note', { tracking: 'X1', transport: 'DHL' })).status).toBe(400)
+      expect((await post('abc/tracking-note', { tracking: 'X1', transport: 'SEUR' })).status).toBe(400)
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+
+    it('respeta WOO_WRITE_ALLOW', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 1 }))
+      setWooFetch(fetchFn)
+      expect((await post('100/tracking-note', { tracking: 'X1', transport: 'SEUR' }, { ...env, WOO_WRITE_ALLOW: 'bathby:59422' })).status).toBe(403)
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+  })
 })

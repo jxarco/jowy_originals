@@ -1,7 +1,7 @@
 // Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js). Lo usa el Worker (las claves solo están allí);
 // la web pasa por /api/woo (web/src/lib/woo.ts).
-// Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (WOO_WRITABLE_STATUSES).
-// Notas y facturas, más adelante.
+// Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (WOO_WRITABLE_STATUSES) y la
+// nota al cliente (el mensaje de seguimiento). Facturas, más adelante.
 
 import type { WooOrder } from './orders'
 
@@ -38,6 +38,12 @@ export interface StatusResult {
   failed: { id: number; error: string }[]
 }
 
+/**
+ * Agente de usuario de las peticiones a WooCommerce. Wordfence (Bathby) bloquea la IP que hace un POST sin agente ni
+ * referente (21/12/2026: bloqueó la del usuario al probar en local). El navegador lo pone solo; el Worker, no.
+ */
+export const USER_AGENT = 'InoutTools/1.0 (+https://tools.comercialhxg.workers.dev)'
+
 export class WooClient implements WooReader {
   readonly store: string
   private readonly ck: string
@@ -65,7 +71,9 @@ export class WooClient implements WooReader {
     try {
       res = await this.fetchFn(
         url.toString(),
-        body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+        body === undefined
+          ? { method, headers: { 'User-Agent': USER_AGENT } }
+          : { method, headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
       )
     } catch (e) {
       throw new WooError(`No se pudo conectar con ${this.store} (${e instanceof Error ? e.message : String(e)})`)
@@ -142,5 +150,11 @@ export class WooClient implements WooReader {
       }
     }
     return result
+  }
+
+  /** Nota al cliente en el pedido (createOrderNote): WooCommerce se la manda por email. Devuelve el id de la nota. */
+  async addCustomerNote(orderId: number, note: string): Promise<number> {
+    const r = await this.request<{ id: number }>('POST', `orders/${orderId}/notes`, {}, { note, customer_note: true })
+    return r.data.id
   }
 }

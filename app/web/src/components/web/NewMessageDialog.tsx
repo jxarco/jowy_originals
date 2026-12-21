@@ -1,18 +1,19 @@
 import { SHIPMENT_TRANSPORTS, trackingMessage, WOO_ORDER_STATUS, WOO_STORE_IDS, WOO_STORES, type WooStoreId } from '@jowy/shared'
-import { Copy, FilePlus, Save, Send } from 'lucide-react'
+import { Copy, FilePlus, LoaderCircle, Save, Send } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { copyToClipboard } from '@/lib/files'
+import { sendTrackingNote } from '@/lib/woo'
 import { Choice, MessagePreview } from './Choice'
 
 const READ_ONLY = 'Solo lectura por ahora: hazlo desde la app actual'
 
-/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento para un pedido suelto. Las escrituras, desactivadas. */
+/** "Nuevo pedido" (openMessageDialog): mensaje de seguimiento para un pedido suelto. Factura y estado, aún desactivados. */
 export function NewMessageDialog({
   open,
   onOpenChange,
@@ -28,6 +29,28 @@ export function NewMessageDialog({
   const [tracking, setTracking] = useState('')
   const [status, setStatus] = useState('enviado')
   const message = trackingMessage(store, tracking, transport)
+  const [confirmNote, setConfirmNote] = useState(false)
+  const [sending, setSending] = useState(false)
+
+  const orderId = /^\d+$/.test(order.trim()) ? Number(order.trim()) : null
+  const askNote = () => {
+    if (!orderId || !tracking.trim()) toast.error('Rellena todos campos necesarios.')
+    else setConfirmNote(true)
+  }
+  const sendNote = async () => {
+    if (!orderId) return
+    setSending(true)
+    try {
+      await sendTrackingNote(store, orderId, tracking.trim(), transport)
+      toast.success(`Nota enviada al cliente del pedido ${orderId} (${WOO_STORES[store].name}).`)
+      setTracking('')
+    } catch (e) {
+      toast.error(`WooCommerce: ${e instanceof Error ? e.message : String(e)}`, { duration: Infinity })
+    } finally {
+      setSending(false)
+      setConfirmNote(false)
+    }
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -56,8 +79,8 @@ export function NewMessageDialog({
             <Row label="Número seguimiento">
               <Input value={tracking} placeholder="0A00MD00" onChange={(e) => setTracking(e.target.value)} />
             </Row>
-            <Button variant="outline" className="w-full" disabled title={READ_ONLY}>
-              <Send /> Enviar nota al cliente (solo lectura)
+            <Button variant="outline" className="w-full" onClick={askNote}>
+              <Send /> Enviar nota al cliente
             </Button>
             <Separator />
             <Row label="Número de factura">
@@ -97,6 +120,26 @@ export function NewMessageDialog({
           </div>
         </div>
       </DialogContent>
+
+      <Dialog open={confirmNote} onOpenChange={(v) => !v && !sending && setConfirmNote(false)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Enviar nota al cliente</DialogTitle>
+            <DialogDescription>
+              Se va a enviar un mensaje al cliente del pedido <strong>{orderId}</strong> de {WOO_STORES[store].name} ({transport}, {tracking.trim()}). ¿Quieres
+              continuar?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" disabled={sending} onClick={() => setConfirmNote(false)}>
+              Cancelar
+            </Button>
+            <Button disabled={sending} onClick={() => void sendNote()}>
+              {sending && <LoaderCircle className="animate-spin" />} Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Dialog>
   )
 }
