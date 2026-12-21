@@ -14,6 +14,7 @@ import {
   validateDataset,
 } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
+import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 import { idbGet, idbSet } from '@/lib/idb'
 // Ficheros de app/data/ (los de la app nueva; la app actual tiene los suyos en data/). seur.xlsx va con las columnas del PDF.
 import cblUrl from '../../../data/cbl.xlsx?url'
@@ -23,9 +24,9 @@ import seurUrl from '../../../data/seur.xlsx?url'
 
 // Datos maestros (productos, mapa de SKUs, mensajes, tarifas y perfil de empresa): de dónde salen y su estado.
 //
-// La app los pide a una "fuente". Hoy es `local`: la base son los xlsx de app/data/ y las
-// versiones guardadas se quedan en este navegador (IndexedDB). Con Cloudflare será `worker`: las mismas llamadas
-// contra el Worker, que guarda cada versión en R2. El resto de la app no cambia.
+// La app los pide a una "fuente". En local es `local`: la base son los xlsx de app/data/ y las versiones guardadas
+// se quedan en este navegador (IndexedDB). En Cloudflare es `worker`: las mismas llamadas contra el Worker, que
+// guarda cada versión en R2 para todos (README §8.9). El resto de la app no cambia.
 //
 // Si la fuente falla (sin red, Worker caído), se usa la última copia buena guardada en el navegador y se avisa.
 
@@ -129,6 +130,96 @@ export const localSource: MasterSource & { resetToRepo(): Promise<void>; repoCha
   },
 }
 
+// ── Fuente del servidor (Worker + R2, README §8.9) ───────────────────────────────────────────────────
+
+/** Otra persona ha guardado una versión después de la que se estaba editando. */
+export class MasterConflictError extends Error {}
+
+async function masterApi<T>(path: string, payload?: unknown): Promise<{ status: number; body: T | null }> {
+  let r: Response
+  try {
+    r = await fetch(`/api/master${path}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'manual',
+      ...(payload !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+    })
+  } catch {
+    throw new Error('Sin conexión con el servidor de datos')
+  }
+  if (isSessionResponse(r)) {
+    reportSessionExpired()
+    throw new Error('La sesión ha caducado')
+  }
+  const body = (await r.json().catch(() => null)) as T | null
+  if (!r.ok && r.status !== 404 && r.status !== 409) throw new Error((body as { error?: string } | null)?.error ?? `El servidor de datos respondió ${r.status}`)
+  return { status: r.status, body }
+}
+
+const workerVersions = new Map<string, Dataset>()
+
+async function fetchVersion(id: string): Promise<Dataset | null> {
+  const known = workerVersions.get(id)
+  if (known) return known
+  // La copia del navegador ya es esa versión: no se descarga
+  const cached = await idbGet<Dataset>(K_CACHE).catch(() => undefined)
+  if (cached?.version.id === id && cached.version.author !== null) return cached
+  const { status, body } = await masterApi<Dataset>(`/versions/${id}`)
+  if (status === 404 || !body) return null
+  workerVersions.set(id, body)
+  return body
+}
+
+async function postVersion(content: DatasetContent, note: string | null, base: string | null): Promise<Dataset> {
+  const { status, body } = await masterApi<Dataset>('', { content, note, base })
+  if (status === 409) throw new MasterConflictError('Otra persona ha guardado cambios antes. Se han cargado sus datos con tus cambios encima: revísalos y guarda otra vez.')
+  if (!body) throw new Error('El servidor de datos no ha devuelto la versión guardada')
+  workerVersions.set(body.version.id, body)
+  return body
+}
+
+export const workerSource: MasterSource = {
+  kind: 'worker',
+  async currentVersion() {
+    const { body } = await masterApi<{ id: string | null }>('/current')
+    return body?.id ?? (await loadRepoData()).dataset.version.id
+  },
+  async load() {
+    const { body } = await masterApi<DatasetVersion | { id: null }>('/current')
+    // Todavía no hay nada en el servidor: los ficheros de app/data/ (la primera vez que se guarde, se suben)
+    if (!body?.id) return (await loadRepoData()).dataset
+    const ds = await fetchVersion(body.id)
+    if (!ds) throw new Error('Falta en el servidor la versión actual de los datos')
+    // Fecha, autor y nota del último guardado (si se volvió a un contenido anterior, el fichero lleva los de entonces)
+    return { ...ds, version: body as DatasetVersion }
+  },
+  async save(content, note) {
+    const editing = currentDataset()
+    let base = editing && editing.version.author !== null ? editing.version.id : null
+    if (base === null) {
+      // Primera vez: la versión de partida (ficheros de app/data/) queda como primera versión del servidor
+      const repo = await loadRepoData()
+      base = (await postVersion(contentOf(repo.dataset), 'Importado de app/data/', null)).version.id
+    }
+    return postVersion(content, note, base)
+  },
+  async history() {
+    const { body } = await masterApi<DatasetVersion[]>('/index')
+    return body?.length ? body : [(await loadRepoData()).dataset.version]
+  },
+  async get(id) {
+    const ds = await fetchVersion(id)
+    if (ds) return ds
+    const repo = (await loadRepoData()).dataset
+    return id === repo.version.id ? repo : null
+  },
+  async restore(id) {
+    const ds = await this.get(id)
+    if (!ds) throw new Error('Esa versión no está en el servidor.')
+    return this.save(contentOf(ds), `Vuelta a la versión del ${new Date(ds.version.createdAt).toLocaleString('es-ES')}`)
+  },
+}
+
 // ── Estado compartido ────────────────────────────────────────────────────────────────────────────────
 
 export interface MasterDataState {
@@ -150,8 +241,8 @@ let state: MasterDataState = { status: 'loading', dataset: null, master: null, t
 const listeners = new Set<() => void>()
 let loading: Promise<MasterDataState> | null = null
 
-/** La fuente activa. Con Cloudflare: `import.meta.env.VITE_API_URL ? workerSource : localSource`. */
-export const masterSource = localSource
+/** La fuente activa: el servidor en el build de Cloudflare (VITE_MASTER=worker), este navegador en local. */
+export const masterSource: MasterSource = import.meta.env.VITE_MASTER === 'worker' ? workerSource : localSource
 
 function publish(next: Partial<MasterDataState>) {
   state = { ...state, ...next }
@@ -165,7 +256,7 @@ function readyState(ds: Dataset, extra: Partial<MasterDataState> = {}): Partial<
 async function fetchState(): Promise<MasterDataState> {
   try {
     const ds = await masterSource.load()
-    publish(readyState(ds, { offline: false, repoChanged: await localSource.repoChanged() }))
+    publish(readyState(ds, { offline: false, repoChanged: masterSource.kind === 'local' && (await localSource.repoChanged()) }))
     idbSet(K_CACHE, ds).catch(() => {})
   } catch (e) {
     // Sin fuente: la última copia buena del navegador

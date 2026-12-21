@@ -6,7 +6,10 @@ import type { AcMessage, MasterData, Product, SkuMapEntry } from '../master'
 import type { PlatformId } from '../platforms'
 import { ALWAYS_CBL, CBL_RULES } from '../transport'
 import { readWorkbook, sheetRows } from '../xlsx'
+import { contentHash } from './hash'
 import { DEFAULT_SEUR_COLUMNS, parseSeurWorkbook, type SeurColumn } from './seur'
+
+export { contentHash }
 
 // Datos maestros en un formato único (JSON), con versión. Es lo que se guardará en R2: un solo fichero que la app
 // descarga una vez. Se construye desde los xlsx de data/ y se convierte a lo que usa el resto de la app (MasterData,
@@ -163,19 +166,6 @@ export function recordsFromProductsWorkbook(data: ArrayBuffer | Uint8Array): Pic
   }
 
   return { products, skuMap, messages }
-}
-
-/** Huella corta del contenido (FNV-1a de 64 bits sobre el JSON, en hex). */
-export function contentHash(content: DatasetContent): string {
-  const s = JSON.stringify(content)
-  let h1 = 0x811c9dc5
-  let h2 = 0x01000193
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i)
-    h1 = Math.imul(h1 ^ c, 16777619)
-    h2 = Math.imul(h2 ^ c, 2246822519)
-  }
-  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')
 }
 
 export function makeDataset(content: DatasetContent, meta: Omit<DatasetVersion, 'id'>): Dataset {

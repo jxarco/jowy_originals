@@ -7,6 +7,8 @@ export interface Env {
   ASSETS: Fetcher
   /** Historial de pedidos (README §20). */
   DB: D1Database
+  /** Datos maestros (README §8.9): bucket R2 `tools-data`. */
+  DATA: R2Bucket
   /** Empresa de este despliegue (todas las tablas llevan company_id: multiempresa desde el principio). */
   COMPANY_ID: string
   /** Dominio del equipo de Access (`<equipo>.cloudflareaccess.com`). Vacío = Access sin configurar: la API no deja pasar a nadie. */

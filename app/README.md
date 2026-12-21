@@ -275,7 +275,7 @@ Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wc
 
 ## 8. Datos maestros
 
-Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. Hoy salen de los xlsx de `app/data/`. Están preparados para guardarse en el servidor (R2), donde cada versión es un único fichero.
+Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. En Cloudflare se guardan en el servidor (R2), donde cada versión es un único fichero (§8.9). En local (`npm run dev`) salen de los xlsx de `app/data/` y lo guardado se queda en el navegador.
 
 ### 8.1 Formato (`shared/src/data/dataset.ts`)
 
@@ -296,14 +296,16 @@ Un `Dataset` es un JSON con:
 
 ### 8.2 Fuente y estado (`web/src/lib/master-data.ts`)
 
-La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get` y `restore`. Hoy la fuente es `localSource`:
+La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get` y `restore`. Hay dos fuentes y la elige el build: `workerSource` con `VITE_MASTER=worker` (`web/.env.cloudflare` y `web/.env.api`, es decir, en Cloudflare y con `npm run dev:api`) y `localSource` en el resto (`npm run dev`).
+
+`localSource`:
 
 - **Base:** los xlsx de `app/data/`. Se descargan como ficheros estáticos del propio build.
 - **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
 - **Ficheros del repo más nuevos:** si `app/data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
 - **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`). La app sigue funcionando y solo se desactiva el guardado.
 
-Con el servidor, la fuente será `worker` (§8.9).
+`workerSource` habla con `/api/master` (§8.9). La copia del navegador y el guardado desactivado sin conexión funcionan igual.
 
 El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y mensajes) y `useTariffs()` salen de él, así que todas las herramientas leen la versión actual.
 
@@ -412,27 +414,36 @@ El PDF de SEUR no numera las zonas: cada columna lleva un título, varias column
 
 Al arrancar se lee `app/data/seur.xlsx` con `parseSeurWorkbook` (si no se puede leer, da error con el motivo). Al subir, un Excel sin títulos (`isSeurTitleWorkbook`; p. ej. el `seur.xlsx` por zonas de la app actual) se rechaza y se pide usar el que se descarga. La descarga (`writeSeurTitleWorkbook`, `seur.xlsx`) escribe una sola tabla con las columnas que tienen zona, en el orden de la relación, con formato de moneda. Un test comprueba que el PDF de 2026 da lo mismo que `app/data/seur.xlsx`, y que descargar y volver a subir no cambia nada.
 
-### 8.9 Flujo con el servidor (previsto)
+### 8.9 Datos en el servidor (R2: `api/src/master.ts`)
 
-Es el funcionamiento acordado para cuando exista el Worker con R2 (§17). La interfaz de edición (§8.5 y §8.6) ya es la definitiva: lo que cambia es dónde se guarda y de dónde se lee.
+En Cloudflare los datos maestros están en el bucket R2 `tools-data` (Europa occidental, binding `DATA` en `wrangler.jsonc`; creado el 21/12/2026 con `wrangler r2 bucket create tools-data --location weur`). La interfaz de edición (§8.5 y §8.6) es la misma que en local: lo que cambia es dónde se guarda y de dónde se lee. En local, `npm run dev:api` usa un R2 de wrangler en `app/.wrangler/`, nunca el real.
+
+**API:**
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/master/current` | Versión actual (id, fecha, autor, nota), o `{ id: null }` si todavía no hay ninguna. |
+| `GET /api/master/index` | Lista de guardados, el más nuevo primero. |
+| `GET /api/master/versions/:id` | Una versión entera (`Dataset`). |
+| `POST /api/master` | Guarda `{ content, note, base }`. 409 si `base` ya no es la versión actual. |
 
 **Quién es la verdad en cada momento:**
 
 | Momento | Fuente de verdad | Papel de los xlsx de `app/data/` |
 |---|---|---|
 | Hoy (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
-| Arranque del servidor | Una sola vez, la primera versión de R2 se crea a partir de los xlsx de `app/data/` (`datasetFromFiles`), con nota "Importado de app/data/". | Origen de la primera versión. |
+| R2 vacío | Los xlsx de `app/data/`. Al primer guardado, la web sube antes esa versión de partida con la nota "Importado de app/data/", así queda en el Historial. | Origen de la primera versión. |
 | Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar ficheros para app/data/". La app no los lee. |
 
 Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.
 
-**Organización en R2** (prevista):
+**Organización en R2** (todo bajo `<empresa>/`, p. ej. `inout/`):
 
 | Objeto | Contenido |
 |---|---|
 | `versions/<id>.json` | Cada versión entera (`Dataset`). Nunca se modifica ni se borra. |
 | `current.json` | Puntero a la versión actual: `id`, fecha y autor. |
-| `index.json` | Lista de versiones (id, fecha, autor, nota) para el Historial. |
+| `index.json` | Lista de guardados (id, fecha, autor, nota) para el Historial. Si se vuelve a un contenido anterior, ese id sale otra vez arriba con la fecha, el autor y la nota nuevos; el fichero de la versión no se toca. |
 
 **Lectura:**
 
@@ -448,7 +459,7 @@ Leer datos maestros no usa D1.
 1. La app envía el dataset nuevo, la nota y el id de la versión sobre la que se ha trabajado.
 2. El Worker pone como autor el email de Cloudflare Access, nunca uno que diga el navegador.
 3. Si la versión actual ya no es esa (otra persona ha guardado antes), rechaza el guardado. La app recarga la versión nueva y el borrador se vuelve a aplicar encima: como son cambios por clave (§8.5), solo se pisan las claves que hayan tocado los dos. Se revisa el cajón y se guarda otra vez.
-4. Si todo cuadra, escribe `versions/<id>.json`, actualiza `index.json` y, por último, `current.json`.
+4. Si todo cuadra, escribe `versions/<id>.json` (si no existía), actualiza `index.json` y, por último, `current.json`. Las dos últimas escrituras son condicionales (etag de R2): si otra persona ha escrito entre medias, también da 409.
 
 No se descarga ningún ZIP: el resto de personas reciben la versión nueva la próxima vez que la app compruebe `currentVersion`.
 
@@ -657,8 +668,8 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 **Despliegue:** un Worker de Cloudflare con ficheros estáticos (`app/wrangler.jsonc`, nombre `tools`) sirve `web/dist`. Las rutas de la app devuelven `index.html` (`not_found_handling: single-page-application`). La API (`api/`, `/api/*`) va en este mismo Worker: así web y API comparten dominio y sesión de Access. Gracias a `run_worker_first: ["/api/*"]`, el código del Worker solo se ejecuta para la API; la web la sirve Cloudflare directamente (no gasta peticiones del Worker).
 
-- **En local:** `npm run dev:api` hace el build y arranca `wrangler dev` con la web y la API juntas. Para trabajar en la interfaz se sigue usando `npm run dev`.
-- **API de hoy:** solo `GET /api/health` (`{ ok: true }`). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
+- **En local:** `npm run dev:api` hace el build (modo `api`: datos maestros contra la API) y arranca `wrangler dev` con la web y la API juntas. Para trabajar en la interfaz se sigue usando `npm run dev`.
+- **API:** `GET /api/health` (sin sesión), `/api/me`, historial (§20), datos maestros (§8.9) y WooCommerce (§21). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
 - **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
 - A mano, desde `app/`: `npm run deploy` (antes, `npx wrangler login`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
@@ -670,8 +681,8 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 |---|---|
 | **Worker con ficheros estáticos** | Sirve `web/dist` (`app/wrangler.jsonc`), en el dominio de la empresa. |
 | **Cloudflare Access** | Login delante de la web: **Google** como forma principal y un **código por email** de reserva. Solo entran los emails de la lista (Gmail personales, uno a uno). La app no tiene pantalla de login propia: ver §17.1. |
-| **Worker** (`api/`) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros. Implementará la `MasterSource` de §8.2: `currentVersion`, `load`, `save`, `history`, `get` y `restore`. |
-| **R2** | Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
+| **Worker** (`api/`) | API de la app. Hace de intermediario con WooCommerce y Mirakl (las claves pasan a ser secretos del servidor) y lee y escribe los datos maestros (`/api/master`, §8.9). |
+| **R2** | Bucket `tools-data`. Datos maestros: una versión por fichero JSON (§8.1), con su autor, que se descarga una vez y se guarda en el navegador. Leer los datos no gasta D1. Organización, lectura y guardado en §8.9. |
 | **D1** | Pedidos, estadísticas e historial, siempre anónimos (§12). |
 
 ### 17.1 Sesión (Cloudflare Access)

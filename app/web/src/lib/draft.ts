@@ -2,6 +2,7 @@ import {
   applyOverrides,
   changedDataFiles,
   contentOf,
+  type Dataset,
   type DatasetContent,
   type DatasetDiff,
   type DatasetOverrides,
@@ -25,7 +26,7 @@ import {
 } from '@jowy/shared'
 import { useMemo, useSyncExternalStore } from 'react'
 import { downloadFile } from '@/lib/files'
-import { currentDataset, loadRepoData, masterSource, setCurrentDataset, useMasterData } from '@/lib/master-data'
+import { currentDataset, loadRepoData, MasterConflictError, masterSource, reloadMasterData, setCurrentDataset, useMasterData } from '@/lib/master-data'
 
 // Borrador de cambios en los datos maestros: lo que se ha editado y aún no se ha guardado. Se guarda en este
 // navegador (no se pierde al recargar) como "cambios por clave" encima de la versión actual (ver overrides.ts).
@@ -181,8 +182,8 @@ export async function downloadDataFiles(content: DatasetContent): Promise<number
 }
 
 /**
- * Guarda el borrador como versión nueva. Hoy: en este navegador + descarga de los ficheros cambiados (para el repo).
- * Con el Worker: se envía y queda en R2 para todos (sin descarga).
+ * Guarda el borrador como versión nueva. En local: en este navegador + descarga de los ficheros cambiados (para el
+ * repo). Con el Worker: se envía y queda en R2 para todos (sin descarga).
  */
 export async function saveDraft(next: DatasetContent, note: string | null): Promise<{ files: number }> {
   // Solo bloquean los errores nuevos (si los datos ya traían alguno, no impide guardar otros cambios)
@@ -190,7 +191,14 @@ export async function saveDraft(next: DatasetContent, note: string | null): Prom
   const sig = (i: Issue) => `${i.area}|${i.key}|${i.field}|${i.message}`
   const before = new Set(current ? validateDataset(contentOf(current)).map(sig) : [])
   if (hasErrors(validateDataset(next).filter((i) => !before.has(sig(i))))) throw new Error('Hay errores en los datos: corrígelos antes de guardar.')
-  const ds = await masterSource.save(next, note)
+  let ds: Dataset
+  try {
+    ds = await masterSource.save(next, note)
+  } catch (e) {
+    // Otra persona guardó antes: se cargan sus datos y el borrador (cambios por clave) queda encima, para revisarlo
+    if (e instanceof MasterConflictError) await reloadMasterData()
+    throw e
+  }
   setCurrentDataset(ds)
   commit({}, contentOf(ds))
   const files = masterSource.kind === 'local' ? await downloadDataFiles(next) : 0

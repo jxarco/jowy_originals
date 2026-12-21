@@ -9,7 +9,7 @@ const HASH = 'a'.repeat(64)
 
 function setup(company = 'inout') {
   const { d1, sql } = testD1()
-  const env: Env = { ASSETS, DB: d1, COMPANY_ID: company, DEV_USER_EMAIL: 'ana@example.com' }
+  const env: Env = { ASSETS, DB: d1, DATA: {} as R2Bucket, COMPANY_ID: company, DEV_USER_EMAIL: 'ana@example.com' }
   return { env, sql }
 }
 

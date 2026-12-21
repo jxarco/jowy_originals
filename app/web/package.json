@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "build:cloudflare": "tsc -b && vite build --mode cloudflare",
+    "build:api": "tsc -b && vite build --mode api",
     "lint": "oxlint",
     "typecheck": "tsc -b",
     "preview": "vite preview"

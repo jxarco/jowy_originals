@@ -10,7 +10,7 @@ import { masterSource, setCurrentDataset, useMasterData } from '@/lib/master-dat
 import { DiffView } from './DiffView'
 
 // Historial de versiones de los datos: qué cambió en cada una y "volver a esta" (crea una versión nueva con su
-// contenido, así nada se pierde). Hoy son las versiones guardadas en este navegador; con R2, las de todos.
+// contenido, así nada se pierde). En local, las guardadas en este navegador; en Cloudflare, las de todos (R2).
 
 const when = (v: DatasetVersion) => (v.author === null ? 'Ficheros del repo' : new Date(v.createdAt).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }))
 
@@ -46,13 +46,15 @@ export function HistoryPanel() {
   }
 
   if (!versions) return <Skeleton className="h-40" />
+  // Un mismo contenido puede salir varias veces (al volver a una versión): la actual es la primera
+  const currentAt = versions.findIndex((v) => v.id === currentId)
   const diff = open?.prev ? diffDatasets(contentOf(open.prev), contentOf(open.ds)) : null
 
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
         {masterSource.kind === 'local'
-          ? 'Versiones guardadas en este navegador (las 30 últimas). Con el servidor, aquí saldrán las de todos y quién las guardó.'
+          ? 'Versiones guardadas en este navegador (las 30 últimas).'
           : 'Todas las versiones guardadas.'}
       </p>
       <ul className="divide-y rounded-xl border">
@@ -62,7 +64,7 @@ export function HistoryPanel() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 font-medium">
                 {when(v)}
-                {v.id === currentId && <Badge variant="outline">Actual</Badge>}
+                {i === currentAt && <Badge variant="outline">Actual</Badge>}
               </div>
               <div className="truncate text-xs text-muted-foreground">
                 {v.author ?? 'data/'} · {v.note ?? 'Sin nota'} · <span className="font-mono">{v.id.slice(0, 8)}</span>
@@ -71,7 +73,7 @@ export function HistoryPanel() {
             <Button variant="ghost" size="sm" onClick={() => show(i)}>
               <Eye /> Ver
             </Button>
-            {v.id !== currentId && (
+            {i !== currentAt && (
               <Button variant="outline" size="sm" onClick={() => restore(v)}>
                 <RotateCcw /> Volver a esta
               </Button>

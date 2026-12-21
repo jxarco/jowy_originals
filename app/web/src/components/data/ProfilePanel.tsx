@@ -5,11 +5,12 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { draftProfile, useDraft } from '@/lib/draft'
+import { masterSource } from '@/lib/master-data'
 import { parseDecimal, showDecimal } from './format'
 
 // Perfil de empresa: lo que hoy está en el código (códigos de cliente y agente, % de transporte, reglas de CBL).
-// Se puede editar y queda en el borrador como el resto, pero la app sigue usando los valores del código hasta que
-// haya servidor (al guardar se descarga perfil.json para pasarlo al código).
+// Se puede editar y se guarda como el resto, pero la app sigue usando los valores del código (en local, al guardar
+// se descarga perfil.json para pasarlo al código).
 
 const THIS_YEAR = new Date().getFullYear()
 const title = (id: string) => PLATFORMS.find((p) => p.id === id)?.title ?? id
@@ -220,7 +221,7 @@ export function ProfilePanel() {
         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <p className="text-muted-foreground">
           <span className="font-medium text-foreground">Preparado, aún sin conectar.</span> Estos valores salen del código. Se pueden editar y guardar como el resto, pero el
-          cálculo de IVA/albaranes y el transporte siguen usando los del código hasta que haya servidor. Al guardar se descarga <code>perfil.json</code> para pasarlo al código.
+          cálculo de IVA/albaranes y el transporte siguen usando los del código: cambiarlos aquí todavía no cambia ningún fichero.{masterSource.kind === 'local' && (<> Al guardar se descarga <code>perfil.json</code> para pasarlo al código.</>)}
         </p>
       </div>
       <ClientCodes profile={profile} />

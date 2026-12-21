@@ -5,7 +5,7 @@ import type { Env } from './types'
 
 const ASSETS = { fetch: async () => new Response('web') } as unknown as Fetcher
 const DB = {} as D1Database
-const configured: Env = { ASSETS, DB, COMPANY_ID: 'inout', ACCESS_TEAM_DOMAIN: 'equipo.cloudflareaccess.com', ACCESS_AUD: 'aud' }
+const configured: Env = { ASSETS, DB, DATA: {} as R2Bucket, COMPANY_ID: 'inout', ACCESS_TEAM_DOMAIN: 'equipo.cloudflareaccess.com', ACCESS_AUD: 'aud' }
 
 // Claves que no conocen ningún kid: cualquier token se rechaza (la verificación en sí se prueba en access.test.ts)
 const app = createApp(requireUser(() => async () => null))

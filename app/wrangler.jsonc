@@ -21,6 +21,8 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "tools", "database_id": "b705ffe0-03ec-4680-89ca-ad7cd1f37216", "migrations_dir": "./api/migrations" }
   ],
+  // Datos maestros (README §8.9). Bucket creado con `wrangler r2 bucket create tools-data --location weur`.
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "tools-data" }],
   "assets": {
     "directory": "./web/dist",
     "binding": "ASSETS",

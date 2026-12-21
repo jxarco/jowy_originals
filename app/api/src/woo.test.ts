@@ -4,7 +4,7 @@ import type { Env } from './types'
 import { setWooFetch } from './woo'
 
 const ASSETS = { fetch: async () => new Response('web') } as unknown as Fetcher
-const env: Env = { ASSETS, DB: {} as D1Database, COMPANY_ID: 'inout', DEV_USER_EMAIL: 'ana@example.com', WOO_BATHBY_CK: 'ck_b', WOO_BATHBY_CS: 'cs_b' }
+const env: Env = { ASSETS, DB: {} as D1Database, DATA: {} as R2Bucket, COMPANY_ID: 'inout', DEV_USER_EMAIL: 'ana@example.com', WOO_BATHBY_CK: 'ck_b', WOO_BATHBY_CS: 'cs_b' }
 const app = createApp()
 const get = (path: string, e: Env = env) => app.request(`http://localhost/api${path}`, {}, e)
 

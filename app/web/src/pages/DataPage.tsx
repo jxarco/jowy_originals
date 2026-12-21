@@ -137,7 +137,7 @@ function Summary() {
         <Card>
           <CardHeader>
             <CardTitle>Acciones</CardTitle>
-            <CardDescription>Mientras no haya servidor, los cambios se pasan al repo con los ficheros.</CardDescription>
+            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor, los cambios se pasan al repo con los ficheros.' : 'Los cambios se guardan en el servidor para todos. Los ficheros son solo una copia.'}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             <Button variant="outline" onClick={() => reloadMasterData().then(() => toast.success('Datos recargados.'))}>

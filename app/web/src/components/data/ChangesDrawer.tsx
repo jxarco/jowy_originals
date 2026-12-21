@@ -56,7 +56,7 @@ export function ChangesDrawer() {
           <SheetTitle>Cambios en los datos</SheetTitle>
           <SheetDescription>
             {local
-              ? 'Al guardar, la versión nueva se queda en este navegador y se descargan los ficheros de data/ que cambian, para subirlos al repo. Con el servidor, se guardará para todos.'
+              ? 'Al guardar, la versión nueva se queda en este navegador y se descargan los ficheros de data/ que cambian, para subirlos al repo.'
               : 'Al guardar, la versión nueva se guarda para todos.'}
           </SheetDescription>
         </SheetHeader>

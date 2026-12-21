@@ -2,6 +2,7 @@ import { WooError } from '@jowy/shared/src/woo/client'
 import { Hono } from 'hono'
 import { requireUser } from './auth'
 import { history, Unavailable } from './history'
+import { master } from './master'
 import type { HonoEnv } from './types'
 import { woo } from './woo'
 
@@ -21,6 +22,7 @@ export function createApp(auth = requireUser()) {
   app.get('/api/me', (c) => c.json({ email: c.var.user.email }))
 
   app.route('/api', history)
+  app.route('/api', master)
   app.route('/api', woo)
 
   // Lo que no existe en la API es un 404 en JSON, nunca la web (index.html)
