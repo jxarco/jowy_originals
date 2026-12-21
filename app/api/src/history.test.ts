@@ -109,6 +109,14 @@ describe('POST /api/imports', () => {
   })
 })
 
+describe('GET /api/history/status', () => {
+  it('ok con D1 y 503 sin él', async () => {
+    const { env } = setup()
+    expect((await app.request('http://localhost/api/history/status', {}, env)).status).toBe(200)
+    expect((await app.request('http://localhost/api/history/status', {}, { ...env, DB: brokenD1 })).status).toBe(503)
+  })
+})
+
 describe('GET /api/imports', () => {
   it('lista los últimos lotes de la empresa', async () => {
     const { env } = setup()

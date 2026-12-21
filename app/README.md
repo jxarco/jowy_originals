@@ -615,6 +615,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 | `master.current` | Versión actual (vacío = la del repo). |
 | `master.base` | Versión del repo cuando se guardó la última versión local. |
 | `master.cache` | Última copia buena, para trabajar sin conexión con la fuente. |
+| `history-outbox` | Lotes del historial pendientes de mandar a la API (sin conexión o sin D1). Se mandan solos al volver (§20.5). |
 
 Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
@@ -737,7 +738,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 
 Cada pedido que pasa por la app se guarda **línea a línea, anónimo y solo** (sin botón ni confirmación: decidido). Sirve para el Dashboard, para buscar por nº de pedido o tracking, para avisar de "ya cargado" o "ya enviado" y, más adelante, para la contabilidad con memoria.
 
-**Estado:** hecha la parte del servidor (tablas, `POST/GET /api/imports`, tests). Falta engancharlo en la web, plataforma a plataforma, empezando por Shein.
+**Estado:** servidor hecho (tablas, `POST/GET /api/imports`, tests). En la web, **solo Shein** está conectada (pedidos y etiquetas). El resto se conectará plataforma a plataforma, con exports reales.
 
 ### 20.1 Cuándo se guarda
 
@@ -778,8 +779,21 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 |---|---|
 | `POST /api/imports` | Guarda un lote. 200 `{ importId, total, new, updated }`; 409 `{ duplicate: { importId, at, by } }`; 400 `{ errors }`; **503 `{ retry: true }` si D1 no está disponible**. |
 | `GET /api/imports?limit=20` | Últimos lotes de la empresa (máx. 100). |
+| `GET /api/history/status` | ¿Responde D1? (`SELECT 1`, no lee filas). Para el indicador de la web. |
 
 **Sin D1** (límite del día agotado o caído): la API responde 503 y la web guardará lo pendiente en el navegador para reintentarlo, sin bloquear nada (MEJORAS §1.1).
 
 **En local:** `npm run dev:api` aplica las migraciones a la base local de wrangler (`app/.wrangler/`, ignorada) y arranca. Solo migraciones: `npm run db:migrate:local`. La base de Cloudflare no existe todavía: `wrangler deploy` debería crearla la primera vez (`d1_databases` sin `database_id`); si no, `npx wrangler d1 create tools` y poner su `database_id`. Después, aplicar las migraciones con `npx wrangler d1 migrations apply tools --remote`.
+
+### 20.5 En la web (`web/src/lib/history.ts`)
+
+- **Qué plataformas guardan:** las que declaran `history` en su config (`PlatformConfig.history.lineKey`). Hoy, solo **Shein**: su export trae una fila por unidad y el motor las junta por pedido y SKU, así que la clave de línea es el SKU de plataforma.
+- **Cuándo:**
+  - Al cargar un export de pedidos (`lib/loader.ts`): un lote por fichero, con la huella de sus filas (no se guarda dos veces el mismo fichero).
+  - Al descargar el fichero de etiquetas (`PlatformWorkspace`): esas líneas pasan a `shipped`, con la fecha de hoy y el transportista.
+  - El Seguimiento de Shein sigue desactivado (sin probar con un listado real), así que todavía no guarda trackings.
+- **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), ISO y DD/MM/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
+- **Nunca bloquea:** se manda en segundo plano y en orden (una cola). Si la API o D1 no responden, el lote se guarda en IndexedDB (`history-outbox`) y se reintenta al volver la conexión, cada 5 minutos o al pulsar el indicador. Un 400 (no debería pasar) se descarta con un aviso para no atascar la cola. Un 401 enseña "sesión caducada".
+- **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
+- **En local:** Vite manda `/api` a `wrangler dev` (puerto 8787, `server.proxy` en `vite.config.ts`). Con `npm run dev:api` en otra terminal, el punto sale verde. Sin él, rojo, y la app funciona igual.
 

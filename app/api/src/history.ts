@@ -111,6 +111,12 @@ history.post('/imports', async (c) => {
   return c.json({ importId, total: p.lines.length, new: fresh, updated: p.lines.length - fresh })
 })
 
+/** ¿Está D1 disponible? Para el indicador de la web. `SELECT 1` no lee ninguna fila (no gasta del límite). */
+history.get('/history/status', async (c) => {
+  await d1(() => c.env.DB.prepare('SELECT 1').first())
+  return c.json({ ok: true })
+})
+
 /** Últimos lotes guardados (para enseñar qué se ha guardado y deshacer). */
 history.get('/imports', async (c) => {
   const limit = Math.min(Math.max(Number.parseInt(c.req.query('limit') ?? '20') || 20, 1), 100)

@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest'
+import { buildAlbaran } from '../engine/albaran'
+import { prepareRows } from '../engine/prepare'
+import { golden, hasGoldenDir, loadMaster, readBytes } from '../golden/helpers'
+import { shein } from '../platforms/shein'
+import { readFirstSheetRows } from '../xlsx'
+import { checkImport } from './import'
+import { chunkLines, historyLines, toIsoDate } from './lines'
+
+describe('toIsoDate', () => {
+  it.each([
+    ['10 julio 2026 16:34', '2026-07-10'],
+    ['1 de enero de 2026', '2026-01-01'],
+    ['2026-12-01 10:00:00', '2026-12-01'],
+    ['2026-12-01T10:00:00Z', '2026-12-01'],
+    ['05/03/2026', '2026-03-05'],
+    ['05-03-2026 12:00', '2026-03-05'],
+  ])('%s → %s', (input, out) => expect(toIsoDate(input)).toBe(out))
+
+  it('lo que no es fecha es null', () => {
+    expect(toIsoDate('31/02/2026')).toBeNull()
+    expect(toIsoDate('mañana')).toBeNull()
+    expect(toIsoDate(undefined)).toBeNull()
+  })
+})
+
+describe('historyLines', () => {
+  const master = { products: {}, skuMap: {}, messages: [] } as unknown as Parameters<typeof prepareRows>[2]
+  const row = (over: Record<string, unknown> = {}) => ({
+    'Número del pedido': 'GSH1',
+    'SKU del vendedor': 'PLAT-1',
+    'país / región': 'España',
+    'Código Postal': '08001',
+    'precio de los productos básicos': '24.20',
+    'Fecha y hora de creación de pedido': '10 julio 2026 16:34',
+    'Nombre de usuario completo': 'Ana Pérez',
+    'Número de Teléfono': '600000000',
+    ...over,
+  })
+
+  it('junta las unidades por pedido y SKU y no copia datos personales', () => {
+    const prepared = prepareRows([row(), row(), row({ 'SKU del vendedor': 'PLAT-2' })], shein, master, 'pedidos')
+    const { lines, skipped } = historyLines(prepared, shein)
+    expect(skipped).toEqual([])
+    expect(lines).toHaveLength(2)
+    expect(lines.find((l) => l.lineKey === 'PLAT-1')).toEqual({
+      orderId: 'GSH1',
+      lineKey: 'PLAT-1',
+      orderDate: '2026-07-10',
+      country: 'ES',
+      province: '08',
+      platformSku: 'PLAT-1',
+      sku: 'PLAT-1',
+      quantity: 2,
+      amountNet: 40,
+      amountGross: 48.4,
+    })
+    expect(JSON.stringify(lines)).not.toContain('Ana')
+    expect(checkImport({ channel: 'shein', kind: 'orders', lines }).ok).toBe(true)
+  })
+
+  it('las etiquetas marcan enviado, con fecha y transportista', () => {
+    const prepared = prepareRows([row()], shein, master, 'pedidos')
+    const [l] = historyLines(prepared, shein, { status: 'shipped', shippedAt: '2026-12-21', carrier: 'SEUR' }).lines
+    expect(l).toMatchObject({ status: 'shipped', shippedAt: '2026-12-21', carrier: 'SEUR' })
+  })
+
+  it('aparta las filas que no se pueden guardar y avisa', () => {
+    const prepared = prepareRows(
+      [row(), row({ 'Número del pedido': 'GSH2', 'Fecha y hora de creación de pedido': '¿?' }), row({ 'Número del pedido': 'GSH3', 'país / región': 'Marte' })],
+      shein,
+      master,
+      'pedidos',
+    )
+    const { lines, skipped } = historyLines(prepared, shein)
+    expect(lines.map((l) => l.orderId)).toEqual(['GSH1'])
+    expect(skipped).toHaveLength(2)
+  })
+
+  it('parte en lotes', () => {
+    const prepared = prepareRows([row()], shein, master, 'pedidos')
+    const [l] = historyLines(prepared, shein).lines
+    expect(chunkLines(Array(2500).fill(l)).map((c) => c.length)).toEqual([1000, 1000, 500])
+  })
+})
+
+// Con exports reales: el importe sin IVA de cada línea es el mismo que el "PRECIO SIN IVA" del albarán
+describe.skipIf(!hasGoldenDir())('historyLines con exports reales de Shein', () => {
+  it('importe sin IVA = PRECIO SIN IVA del albarán, línea a línea', () => {
+    const master = loadMaster()
+    const rows = ['SHEIN/INPUT_PEDIDOS_SHEIN.xlsx', 'SHEIN/INPUT_PEDIDOS_SHEIN_2.xlsx'].flatMap((n) =>
+      readFirstSheetRows(readBytes(golden(n)), shein.read),
+    )
+    const { lines, skipped } = historyLines(prepareRows(rows, shein, master, 'pedidos'), shein)
+    expect(skipped).toEqual([])
+    expect(checkImport({ channel: 'shein', kind: 'orders', lines: lines.slice(0, 1000) }).ok).toBe(true)
+
+    const alb = buildAlbaran(prepareRows(rows, shein, master, 'albaran'), shein, { date: new Date(2026, 11, 19), albNumber: 10 })
+    // IVA: NÚMERO PEDIDO, FECHA PEDIDO, REF, CANTIDAD, PRECIO SIN IVA, IVA, PVP
+    const ivaNet = Object.values(alb.iva).flatMap((aoa) => aoa.slice(1).map((r) => `${r[0]}|${r[4]}`))
+    const ours = lines.map((l) => `${l.orderId}|${l.amountNet}`)
+    expect(ours.sort()).toEqual(ivaNet.sort())
+  })
+})

@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { SidePanelContent, useSidePanel } from '@/lib/side-panel'
+import { HistoryDot } from './HistoryDot'
 import { FILE_GROUP_LABELS, type FileGroup, type PlatformStore, repeatedRows } from '@/lib/workspace'
 
 // Cabecera de plataforma: a la izquierda título con los países (ES, PT...) y debajo transportista y nº de pedidos; a la derecha, un resumen
@@ -105,7 +106,8 @@ export function PlatformHeader({
         title={platform.title}
         icon={findTool(`/plataformas/${config.id}`)?.icon}
         titleExtra={
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {config.history && <HistoryDot />}
             {platform.countries.map((c) => (
               <Badge key={c} variant="outline" title={c}>
                 {countryCode(c)}

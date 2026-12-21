@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { UnknownSkusBanner } from '@/components/data/UnknownSkusBanner'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, downloadFile } from '@/lib/files'
+import { saveLabelsHistory } from '@/lib/history'
 import { useFileLoader } from '@/lib/loader'
 import { TRACKING_VERIFIED } from '@/lib/tools'
 import { enabledRows, type FileGroup, usePlatformState } from '@/lib/workspace'
@@ -73,6 +74,12 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
     if (result.ok) {
       setMissing(null)
       downloadFile(labelsFile(config, result.data, new Date()))
+      // Historial: esas líneas pasan a enviadas (solo las plataformas conectadas)
+      try {
+        saveLabelsHistory(config, rows)
+      } catch (e) {
+        console.error('Historial', e)
+      }
     } else if ('missing' in result) {
       setMissing(result.missing)
     } else {

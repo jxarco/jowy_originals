@@ -87,6 +87,12 @@ export interface PlatformConfig {
     /** TikTok permite también copiar el seguimiento al portapapeles. */
     copy?: boolean
   }
+  /**
+   * Historial de pedidos (README §20). Solo las plataformas que lo declaran guardan sus pedidos en D1.
+   * `lineKey`: identifica la línea dentro del pedido, estable entre exports (id de línea de la plataforma o, si no
+   * trae, algo que no cambie, como el SKU de plataforma cuando el pedido se junta por SKU).
+   */
+  history?: { lineKey: (row: Row) => string }
   labels?: {
     carrier: string
     columns: ColumnDef[]

@@ -54,6 +54,8 @@ export const shein: PlatformConfig = {
     [COL.EMAIL],
   ],
   stock: { transport: 'SEUR', platform: 'SHEIN' },
+  // Las filas se juntan por pedido y SKU (preparePedidos): el SKU de plataforma identifica la línea del pedido
+  history: { lineKey: (row) => row[COL.OLD_SKU] },
   // Sin fichero de referencia todavía: no verificado con golden
   tracking: {
     carrier: 'SEUR',

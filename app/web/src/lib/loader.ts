@@ -11,6 +11,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { readXlsxFiles } from '@/lib/files'
+import { saveOrdersHistory } from '@/lib/history'
 import { loadMaster } from '@/lib/master'
 import { TRACKING_VERIFIED } from '@/lib/tools'
 import { type FileGroup, fileSignature, useWorkspace, withAddedFiles } from '@/lib/workspace'
@@ -161,6 +162,8 @@ export function useFileLoader() {
       const master = await loadMaster()
       const warnings = prepareRows(loaded.flatMap((f) => f.rows), config, master, 'pedidos').warnings
       warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
+      // Historial (solo las plataformas conectadas): se guarda solo, sin esperar ni bloquear la carga
+      void saveOrdersHistory(config, master, loaded).catch((e) => console.error('Historial', e))
     }
     toast.success(`Cargado en ${title(id)} · ${GROUP_TAB_LABEL[group]}: ${loaded.map((f) => f.name).join(', ')}`)
   }
