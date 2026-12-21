@@ -53,7 +53,7 @@ export function UserMenu() {
             ))}
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem disabled={local} onClick={logout}>
+          <DropdownMenuItem variant="destructive" disabled={local} onClick={logout}>
             <LogOut />
             Cerrar sesión
           </DropdownMenuItem>
