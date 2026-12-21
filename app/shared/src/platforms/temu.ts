@@ -67,6 +67,8 @@ export const temu: PlatformConfig = {
     [EMAIL, COL.EMAIL],
   ],
   stock: { transport: (row) => row[TRANSPORT], platform: 'TEMU' },
+  // Historial: Temu trae un id por línea de pedido. Fechas como "3 nov 2026, 10:12 pm CET(UTC+1)"
+  history: { lineKey: (row) => row[ART_ID] },
   // Sin fichero de referencia todavía: no verificado con golden
   tracking: {
     carrier: 'CTT',

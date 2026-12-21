@@ -4,6 +4,7 @@ import { prepareRows } from '../engine/prepare'
 import { golden, hasGoldenDir, loadMaster, readBytes } from '../golden/helpers'
 import type { PlatformConfig } from '../engine/types'
 import { shein } from '../platforms/shein'
+import { temu } from '../platforms/temu'
 import { tiktok } from '../platforms/tiktok'
 import { readFirstSheetRows } from '../xlsx'
 import { checkImport } from './import'
@@ -98,6 +99,7 @@ describe('historyLines', () => {
 const REAL: [PlatformConfig, string[]][] = [
   [shein, ['SHEIN/INPUT_PEDIDOS_SHEIN.xlsx', 'SHEIN/INPUT_PEDIDOS_SHEIN_2.xlsx']],
   [tiktok, ['TIKTOK/INPUT_PEDIDOS_TIKTOK.xlsx']],
+  [temu, ['TEMU/INPUT_PEDIDOS_TEMU_1.xlsx', 'TEMU/INPUT_PEDIDOS_TEMU_2.xlsx']],
 ]
 describe.skipIf(!hasGoldenDir())('historyLines con exports reales', () => {
   for (const [config, files] of REAL) {

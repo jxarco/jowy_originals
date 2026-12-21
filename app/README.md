@@ -738,7 +738,7 @@ Access va delante del Worker, pero la API no se fía solo de eso: comprueba en c
 
 Cada pedido que pasa por la app se guarda **línea a línea, anónimo y solo** (sin botón ni confirmación: decidido). Sirve para el Dashboard, para buscar por nº de pedido o tracking, para avisar de "ya cargado" o "ya enviado" y, más adelante, para la contabilidad con memoria.
 
-**Estado:** servidor hecho (tablas, `POST/GET /api/imports`, tests). En la web están conectadas **Shein y TikTok** (pedidos y etiquetas). **Temu espera** a que se decida su importe (B21/P10 de `docs/PREGUNTAS_Y_BUGS.md`: hoy el albarán de Temu sale inflado y no se quiere llevar al historial). El resto se conectará plataforma a plataforma, con exports reales.
+**Estado:** servidor hecho (tablas, `POST/GET /api/imports`, tests). En la web están conectadas **Shein, TikTok y Temu** (pedidos y etiquetas). El resto se conectará plataforma a plataforma, con exports reales.
 
 ### 20.1 Cuándo se guarda
 
@@ -760,7 +760,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 `HistoryLine`: `orderId`, `lineKey`, `orderDate` (AAAA-MM-DD), `country` (ES, PT, FR, IT: `COUNTRY_CODES`), `province` (2 primeros dígitos del CP: `provinceFromZip`), `platformSku`, `sku` (interno; los packs, separados por comas), `quantity`, `amountNet`, `amountGross` y, según el paso, `status`, `shippedAt`, `carrier` y `tracking`.
 
-- **Importe (decidido):** `amountNet` es el **sin IVA del albarán**: `cantidad × PVP / IVA del país`, redondeado igual (`netAmount`, misma fórmula que "PRECIO SIN IVA" en `engine/albaran.ts`). `amountGross` es el importe tal como viene (con IVA). Si se decide otra cifra para el Dashboard, se calcula a partir de estas dos.
+- **Importe (decidido):** `amountNet` es el **sin IVA del albarán**: `cantidad × PVP / IVA del país`, redondeado igual (`netAmount`, misma fórmula que "PRECIO SIN IVA" en `engine/albaran.ts`). En Temu (`priceKind: 'lineNet'`), la columna tal cual. `amountGross` es el importe tal como viene (con IVA). Si se decide otra cifra para el Dashboard, se calcula a partir de estas dos.
 - **Clave de línea:** el id de línea de la plataforma si lo trae; si no, uno estable que calcula la web (p. ej. SKU de plataforma + posición en el pedido). Se decide plataforma a plataforma con exports reales.
 - **Canales:** los ids de plataforma (`shein`, `leroy-merlin`…) y `web-jowy`, `web-hxg`, `web-bathby` (`HISTORY_CHANNELS`).
 - **Comprobación** (`checkImport`): la usan la web y la API. Rechaza cualquier campo que no esté en la lista (así no se cuela un dato personal), fechas, países o cantidades no válidos, líneas repetidas y lotes de más de `MAX_IMPORT_LINES` (1.000; la web los parte).
@@ -789,13 +789,14 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 - **Qué plataformas guardan:** las que declaran `history` en su config (`PlatformConfig.history.lineKey`). Opcional: `dateOrder: 'mdy'` si las fechas con barras vienen como mes/día.
   - **Shein:** el export trae una fila por unidad y el motor las junta por pedido y SKU, así que la clave es el SKU de plataforma (decidido: si se renombra el SKU de un pedido ya cargado, sale otra fila, y se acepta).
+  - **Temu:** clave `ID del artículo del pedido` (id de la línea). Su precio ya es el total de la línea sin IVA (`priceKind: 'lineNet'`, B21): neto = la columna tal cual, bruto = neto × IVA.
   - **TikTok:** clave `SKU ID` (id de TikTok de la variante, no cambia aunque se renombre el Seller SKU). Fechas mes/día ("10/14/2026 4:09:54 PM").
   - Al conectar otra: si el export trae un id de línea o de variante estable, se usa ese; el SKU, solo como último recurso. Y se añade al test golden de importes (`history/lines.test.ts`).
 - **Cuándo:**
   - Al cargar un export de pedidos (`lib/loader.ts`): un lote por fichero, con la huella de sus filas (no se guarda dos veces el mismo fichero).
   - Al descargar el fichero de etiquetas (`PlatformWorkspace`): esas líneas pasan a `shipped`, con la fecha de hoy y el transportista.
   - El Seguimiento de Shein sigue desactivado (sin probar con un listado real), así que todavía no guarda trackings.
-- **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein y TikTok, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
+- **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, TikTok y Temu, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
 - **Nunca bloquea:** se manda en segundo plano y en orden (una cola). Si la API o D1 no responden, el lote se guarda en IndexedDB (`history-outbox`) y se reintenta al volver la conexión, cada 5 minutos o al pulsar el indicador. Un 400 (no debería pasar) se descarta con un aviso para no atascar la cola. Un 401 enseña "sesión caducada".
 - **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
 - **En local:** Vite manda `/api` a `wrangler dev` (puerto 8787, `server.proxy` en `vite.config.ts`). Con `npm run dev:api` en otra terminal, el punto sale verde. Sin él, rojo, y la app funciona igual.

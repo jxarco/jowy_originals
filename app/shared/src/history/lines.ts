@@ -1,4 +1,4 @@
-import { type Country, isCountry } from '../countries'
+import { COUNTRY_IVA, type Country, isCountry } from '../countries'
 import type { PreparedRows } from '../engine/prepare'
 import type { PlatformConfig } from '../engine/types'
 import { round } from '../util/format'
@@ -101,14 +101,21 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
       platformSku,
       sku: sku || null,
       quantity,
-      amountNet: hasPrice ? netAmount(quantity, price, country as Country) : null,
-      amountGross: hasPrice ? round(quantity * price) : null,
+      ...amounts(c.priceKind, hasPrice, quantity, price, country as Country),
       ...(options.status && { status: options.status }),
       ...(options.shippedAt && { shippedAt: options.shippedAt }),
       ...(options.carrier && { carrier: options.carrier }),
     })
   }
   return { lines, skipped }
+}
+
+/** Importes de la línea, con el mismo criterio que el albarán (engine/albaran.ts). */
+function amounts(kind: PlatformConfig['columns']['priceKind'], hasPrice: boolean, quantity: number, price: number, country: Country) {
+  if (!hasPrice) return { amountNet: null, amountGross: null }
+  // Temu (B21): la columna ya es el total de la línea sin IVA
+  if (kind === 'lineNet') return { amountNet: round(price), amountGross: round(price * COUNTRY_IVA[country]) }
+  return { amountNet: netAmount(quantity, price, country), amountGross: round(quantity * price) }
 }
 
 /** Parte las líneas en lotes que caben en una petición. */
