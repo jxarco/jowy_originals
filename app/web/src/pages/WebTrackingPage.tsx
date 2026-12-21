@@ -13,6 +13,7 @@ import {
   type WooReader,
   type WooOrder,
   type WooStoreId,
+  type WooWritableStatus,
   wooInvoice,
   wooOrderUrl,
 } from '@jowy/shared'
@@ -41,6 +42,7 @@ import { StatusBadge } from '@/components/web/StatusBadge'
 import { ReadOnlyNote, WooGate, WooStatus } from '@/components/web/WooGate'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard, readXlsxFiles } from '@/lib/files'
+import { setWooStatus } from '@/lib/woo'
 
 // "Seguimiento/Facturas" (cbl_tracking_app.js): listado de envíos de CBL/SEUR repartido por marca, cruzado con los
 // pedidos de WooCommerce, y mensaje de seguimiento de cada envío. Solo lectura: facturar, notas y estados, desactivados.
@@ -48,7 +50,12 @@ import { copyToClipboard, readXlsxFiles } from '@/lib/files'
 const HEADER = ['NPEDIDO', 'ESTADO', 'NFACTURA', 'F_DOC', 'SITUACIÓN', 'F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'NOMBRE', 'POBLACION']
 const HIDDEN = ['F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'POBLACION']
 const NOT_FOUND = 'No encontrado'
-const READ_ONLY = 'Solo lectura por ahora: hazlo desde la app actual'
+// Cuándo se ofrece cada "Marcar como…": las mismas condiciones que la app actual (cbl_tracking_app.js)
+const STATUS_RULES: Record<WooWritableStatus, (order: WooOrder | undefined, situation: string) => boolean> = {
+  'enviado': (o) => (o?.status === 'processing' || o?.status === 'on-hold') && o?.wpo_wcpdf_invoice_number !== '',
+  'recordatorio-rese': (o, sit) => sit === 'Entregada' && ['processing', 'on-hold', 'enviado'].includes(o?.status ?? ''),
+  'completed': (o, sit) => sit === 'Entregada' && ['enviado', 'recordatorio-rese'].includes(o?.status ?? ''),
+}
 const TABS: { id: ShipmentGroup; name: string }[] = [...WOO_STORE_IDS.map((id) => ({ id, name: WOO_STORES[id].name })), { id: 'otros', name: 'Otros' }]
 
 // El listado se queda al cambiar de pantalla (como en la app actual, hasta "Limpiar")
@@ -89,7 +96,7 @@ export function WebTrackingPage() {
       <PageHeader
         title="Gestión de pedidos WEB"
         icon={PackageSearch}
-        titleExtra={<ReadOnlyNote />}
+        titleExtra={<ReadOnlyNote label="Notas y facturas: app actual" title="Marcar estados ya funciona aquí. Mandar el mensaje de seguimiento y facturar, todavía en la app actual." />}
         meta={
           <p className="text-sm text-muted-foreground">
             {file ? `${file.name} · ${file.rows.length} envíos` : 'Carga un listado de envíos (.xlsx) de CBL o SEUR.'}
@@ -209,6 +216,13 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
       store={store}
       onMessage={setMessage}
       onReload={doReload}
+      onStatusChanged={(updated) =>
+        setOrders((prev) => {
+          if (!prev) return prev
+          const byId = new Map(updated.map((u) => [u.id, u.status]))
+          return Object.fromEntries(Object.entries(prev).map(([n, o]) => [n, byId.has(o.id) ? { ...o, status: byId.get(o.id)! } : o]))
+        })
+      }
     />
   )
 }
@@ -219,6 +233,7 @@ function ShipmentsTable({
   store,
   onMessage,
   onReload,
+  onStatusChanged,
 }: {
   list: Row[]
   /** null en "Otros": sin WooCommerce. */
@@ -226,9 +241,42 @@ function ShipmentsTable({
   store?: WooStoreId
   onMessage?: (index: number) => void
   onReload?: () => void
+  onStatusChanged?: (updated: { id: number; status: string }[]) => void
 }) {
   const [selected, setSelected] = useState<unknown[][]>([])
   const [confirmOpen, setConfirmOpen] = useState<string[] | null>(null)
+  // "Marcar como…" pendiente de confirmar
+  const [marking, setMarking] = useState<{ status: WooWritableStatus; orders: WooOrder[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [clearSelection, setClearSelection] = useState(0)
+
+  const situationOf = (row: unknown[]) => String(row[HEADER.indexOf('SITUACIÓN')] ?? '')
+  /** Marcar los seleccionados: solo los que cumplen la condición de ese estado (markSelectedOrdersAs). */
+  const markSelected = (status: WooWritableStatus) => {
+    const targets = selected
+      .map((row) => ({ order: orders?.[String(row[0])], situation: situationOf(row) }))
+      .filter((t) => t.order && STATUS_RULES[status](t.order, t.situation))
+      .map((t) => t.order!)
+    if (!targets.length) toast.error('No hay pedidos para actualizar.')
+    else setMarking({ status, orders: targets })
+  }
+  const confirmMark = async () => {
+    if (!store || !marking) return
+    setBusy(true)
+    try {
+      const r = await setWooStatus(store, marking.orders.map((o) => o.id), marking.status)
+      onStatusChanged?.(r.updated)
+      const numberOf = new Map(marking.orders.map((o) => [o.id, o.number]))
+      if (r.updated.length) toast.success(`Pedidos ${r.updated.map((u) => numberOf.get(u.id) ?? u.id).join(', ')} actualizados con éxito.`)
+      for (const f of r.failed) toast.error(`Pedido ${numberOf.get(f.id) ?? f.id}: ${f.error}`, { duration: Infinity })
+      setClearSelection((n) => n + 1)
+    } catch (e) {
+      toast.error(`WooCommerce: ${e instanceof Error ? e.message : String(e)}`, { duration: Infinity })
+    } finally {
+      setBusy(false)
+      setMarking(null)
+    }
+  }
 
   const { rows, indexOf } = useMemo(() => {
     const indexOf = new Map<unknown[], number>()
@@ -274,18 +322,17 @@ function ShipmentsTable({
               Marcar seleccionados
             </DropdownMenuTrigger>
             <DropdownMenuContent>
-              <DropdownMenuItem disabled title={READ_ONLY}>
+              <DropdownMenuItem onClick={() => markSelected('enviado')}>
                 <PlaneTakeoff /> Enviado
               </DropdownMenuItem>
-              <DropdownMenuItem disabled title={READ_ONLY}>
+              <DropdownMenuItem onClick={() => markSelected('recordatorio-rese')}>
                 <Star /> 1a Reseña
               </DropdownMenuItem>
-              <DropdownMenuItem disabled title={READ_ONLY}>
+              <DropdownMenuItem onClick={() => markSelected('completed')}>
                 <CheckCircle /> Completado
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <span className="text-xs text-muted-foreground">Marcar: solo lectura por ahora.</span>
           {onMessage && (
             <Button variant="outline" size="sm" className="ml-auto" onClick={() => onMessage(0)} disabled={!list.length}>
               <Eye /> Ver mensajes
@@ -305,6 +352,7 @@ function ShipmentsTable({
         hiddenColumns={HIDDEN}
         selectable={!!orders}
         onSelectionChange={setSelected}
+        clearSelection={clearSelection}
         centered={['NPEDIDO', 'ESTADO']}
         facets={[
           ...(orders ? [{ column: 'ESTADO', options: [...Object.values(WOO_ORDER_STATUS), NOT_FOUND] }] : []),
@@ -322,10 +370,43 @@ function ShipmentsTable({
         }}
         rowActions={
           orders && store
-            ? (row) => <RowActions row={row} index={indexOf.get(row) ?? 0} url={urlOf(row)} order={orders[String(row[0])]} onMessage={onMessage} />
+            ? (row) => {
+                const order = orders[String(row[0])]
+                return (
+                  <RowActions
+                    row={row}
+                    index={indexOf.get(row) ?? 0}
+                    url={urlOf(row)}
+                    order={order}
+                    onMessage={onMessage}
+                    onMark={(status) => order && setMarking({ status, orders: [order] })}
+                  />
+                )
+              }
             : undefined
         }
       />
+
+      <Dialog open={!!marking} onOpenChange={(v) => !v && !busy && setMarking(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Actualizar estado en WooCommerce</DialogTitle>
+            <DialogDescription>
+              Vas a marcar como <strong>{marking && WOO_ORDER_STATUS[marking.status]}</strong>{' '}
+              {marking?.orders.length === 1 ? 'el pedido' : `estos ${marking?.orders.length} pedidos`} de {store && WOO_STORES[store].name}. ¿Quieres continuar?
+            </DialogDescription>
+          </DialogHeader>
+          <p className="max-h-40 overflow-y-auto font-mono text-sm">{marking?.orders.map((o) => o.number).join(', ')}</p>
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setMarking(null)}>
+              Cancelar
+            </Button>
+            <Button disabled={busy} onClick={() => void confirmMark()}>
+              {busy && <LoaderCircle className="animate-spin" />} Continuar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!confirmOpen} onOpenChange={(v) => !v && setConfirmOpen(null)}>
         <DialogContent>
@@ -358,20 +439,20 @@ function RowActions({
   url,
   order,
   onMessage,
+  onMark,
 }: {
   row: unknown[]
   index: number
   url: string | null
   order: WooOrder | undefined
   onMessage?: (index: number) => void
+  onMark: (status: WooWritableStatus) => void
 }) {
   const name = String(row[HEADER.indexOf('NOMBRE')] ?? '')
   const situation = String(row[HEADER.indexOf('SITUACIÓN')] ?? '')
-  const st = order?.status
-  // Mismas condiciones que la app actual para ofrecer cada cambio de estado
-  const canSent = (st === 'processing' || st === 'on-hold') && order?.wpo_wcpdf_invoice_number !== ''
-  const canReview = situation === 'Entregada' && (st === 'processing' || st === 'on-hold' || st === 'enviado')
-  const canComplete = situation === 'Entregada' && (st === 'enviado' || st === 'recordatorio-rese')
+  const canSent = STATUS_RULES['enviado'](order, situation)
+  const canReview = STATUS_RULES['recordatorio-rese'](order, situation)
+  const canComplete = STATUS_RULES['completed'](order, situation)
 
   return (
     <>
@@ -400,18 +481,18 @@ function RowActions({
           </DropdownMenuItem>
           {order && (canSent || canReview || canComplete) && <DropdownMenuSeparator />}
           {order && canSent && (
-            <DropdownMenuItem disabled title={READ_ONLY}>
-              <PlaneTakeoff /> Marcar como Enviado (solo lectura)
+            <DropdownMenuItem onClick={() => onMark('enviado')}>
+              <PlaneTakeoff /> Marcar como Enviado
             </DropdownMenuItem>
           )}
           {order && canReview && (
-            <DropdownMenuItem disabled title={READ_ONLY}>
-              <Star /> Marcar como 1a Reseña (solo lectura)
+            <DropdownMenuItem onClick={() => onMark('recordatorio-rese')}>
+              <Star /> Marcar como 1a Reseña
             </DropdownMenuItem>
           )}
           {order && canComplete && (
-            <DropdownMenuItem disabled title={READ_ONLY}>
-              <CheckCircle /> Marcar como Completado (solo lectura)
+            <DropdownMenuItem onClick={() => onMark('completed')}>
+              <CheckCircle /> Marcar como Completado
             </DropdownMenuItem>
           )}
         </DropdownMenuContent>

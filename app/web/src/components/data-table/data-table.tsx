@@ -54,6 +54,8 @@ export interface DataTableProps {
   rowActions?: (row: Row) => ReactNode
   /** Filas seleccionadas (con `selectable`). */
   onSelectionChange?: (rows: Row[]) => void
+  /** Al cambiar este número se quita la selección (p. ej. después de marcar los seleccionados). */
+  clearSelection?: number
 }
 
 const text = (v: unknown) => (v == null ? '' : String(v))
@@ -76,10 +78,14 @@ export function DataTable({
   cell: renderCell,
   rowActions,
   onSelectionChange,
+  clearSelection,
 }: DataTableProps) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  useEffect(() => {
+    if (clearSelection) setRowSelection({})
+  }, [clearSelection])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(() =>
     Object.fromEntries(header.flatMap((h, i) => (hiddenColumns.includes(h) ? [[`c${i}`, false]] : []))),
   )

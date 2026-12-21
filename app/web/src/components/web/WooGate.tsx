@@ -56,14 +56,20 @@ export function WooStatus({ store }: { store: WooStoreId }) {
   )
 }
 
-/** Aviso fijo de la fase actual. */
-export function ReadOnlyNote() {
+/** Aviso fijo de lo que todavía no escribe en WooCommerce. */
+export function ReadOnlyNote({
+  label = 'Solo lectura',
+  title = 'Esta pantalla solo lee de WooCommerce.',
+}: {
+  label?: string
+  title?: string
+}) {
   return (
     <span
       className="inline-flex items-center gap-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400"
-      title="Esta versión solo lee de WooCommerce. Facturar, notas y cambios de estado: en la app actual."
+      title={title}
     >
-      Solo lectura
+      {label}
     </span>
   )
 }

@@ -1,4 +1,4 @@
-import { WooClient } from '@jowy/shared/src/woo/client'
+import { WOO_WRITABLE_STATUSES, WooClient, type WooWritableStatus } from '@jowy/shared/src/woo/client'
 import { WOO_STORE_IDS, WOO_STORES, type WooStoreId } from '@jowy/shared/src/woo/stores'
 import { Hono } from 'hono'
 import type { Env, HonoEnv } from './types'
@@ -70,4 +70,30 @@ woo.get('/woo/:store/orders', async (c) => {
   const status = q.status ? q.status.split(',').filter(Boolean) : undefined
   if (after === null || before === null || status?.some((s) => !STATUS.test(s))) return c.json({ error: 'Filtro no válido' }, 400)
   return c.json(await wc.ordersByFilter({ after, before, status }))
+})
+
+/** `WOO_WRITE_ALLOW` ("bathby:59422,jowy:1"): si está puesto, solo se puede escribir en esos pedidos (para probar). */
+function writeAllowed(env: Env, store: WooStoreId, ids: number[]): boolean {
+  const allow = env.WOO_WRITE_ALLOW?.trim()
+  if (!allow) return true
+  const set = new Set(allow.split(',').map((s) => s.trim()))
+  return ids.every((id) => set.has(`${store}:${id}`))
+}
+
+/**
+ * Cambia el estado de uno o varios pedidos: `{ ids: [id…], status }`, solo a los estados de WOO_WRITABLE_STATUSES.
+ * Cada escritura queda en el registro del Worker con quién la hizo (Workers Logs).
+ */
+woo.post('/woo/:store/orders/status', async (c) => {
+  const store = c.req.param('store') as WooStoreId
+  const body = (await c.req.json().catch(() => null)) as { ids?: unknown; status?: unknown } | null
+  const ids = Array.isArray(body?.ids) ? body.ids : []
+  const status = body?.status
+  if (!ids.length || ids.length > 500 || !ids.every((n) => Number.isSafeInteger(n) && (n as number) > 0)) return c.json({ error: 'ids no válidos' }, 400)
+  if (!(WOO_WRITABLE_STATUSES as readonly unknown[]).includes(status)) return c.json({ error: 'Estado no permitido' }, 400)
+  if (!writeAllowed(c.env, store, ids as number[])) return c.json({ error: 'Escritura no permitida en este pedido (WOO_WRITE_ALLOW)' }, 403)
+
+  const result = await client(c.env, store).setStatus(ids as number[], status as WooWritableStatus)
+  console.log(JSON.stringify({ woo: 'status', user: c.var.user.email, store, status, updated: result.updated.map((u) => u.id), failed: result.failed }))
+  return c.json(result)
 })

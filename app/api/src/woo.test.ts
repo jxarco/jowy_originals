@@ -67,4 +67,42 @@ describe('/api/woo', () => {
     expect(r.status).toBe(401)
     expect(fetchFn).not.toHaveBeenCalled()
   })
+
+  describe('cambio de estado', () => {
+    const post = (body: unknown, e: Env = env) =>
+      app.request('http://localhost/api/woo/bathby/orders/status', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }, e)
+
+    it('cambia el estado y lo deja en el registro con quién lo hizo', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 59422, status: 'enviado' }))
+      setWooFetch(fetchFn)
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+      const r = await post({ ids: [59422], status: 'enviado' })
+      expect(await r.json()).toEqual({ updated: [{ id: 59422, status: 'enviado' }], failed: [] })
+      const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit]
+      expect(new URL(url).pathname).toBe('/wp-json/wc/v3/orders/59422')
+      expect(init.method).toBe('PUT')
+      expect(JSON.parse(String(log.mock.calls[0]![0]))).toMatchObject({ woo: 'status', user: 'ana@example.com', store: 'bathby', status: 'enviado', updated: [59422] })
+      log.mockRestore()
+    })
+
+    it('rechaza estados que la app no usa e ids raros, sin llamar a WooCommerce', async () => {
+      const fetchFn = vi.fn(async () => json({}))
+      setWooFetch(fetchFn)
+      expect((await post({ ids: [1], status: 'cancelled' })).status).toBe(400)
+      expect((await post({ ids: ['1'], status: 'enviado' })).status).toBe(400)
+      expect((await post({ ids: [], status: 'enviado' })).status).toBe(400)
+      expect(fetchFn).not.toHaveBeenCalled()
+    })
+
+    it('con WOO_WRITE_ALLOW solo deja escribir en esos pedidos', async () => {
+      const fetchFn = vi.fn(async () => json({ id: 59422, status: 'enviado' }))
+      setWooFetch(fetchFn)
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      const e = { ...env, WOO_WRITE_ALLOW: 'bathby:59422' }
+      expect((await post({ ids: [59422, 100], status: 'enviado' }, e)).status).toBe(403)
+      expect(fetchFn).not.toHaveBeenCalled()
+      expect((await post({ ids: [59422], status: 'enviado' }, e)).status).toBe(200)
+      vi.restoreAllMocks()
+    })
+  })
 })

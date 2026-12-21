@@ -1,4 +1,4 @@
-import { WOO_STORE_IDS, WOO_STORES, type WooOrder, type WooReader, type WooStoreId } from '@jowy/shared'
+import { type StatusResult, WOO_STORE_IDS, WOO_STORES, type WooOrder, type WooReader, type WooStoreId, type WooWritableStatus } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 
@@ -33,10 +33,15 @@ if (typeof localStorage !== 'undefined') {
 
 class WooApiError extends Error {}
 
-async function api<T>(path: string): Promise<T> {
+async function api<T>(path: string, payload?: unknown): Promise<T> {
   let r: Response
   try {
-    r = await fetch(`/api/woo/${path}`, { credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
+    r = await fetch(`/api/woo/${path}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      redirect: 'manual',
+      ...(payload !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+    })
   } catch {
     throw new WooApiError('Sin conexión con la API')
   }
@@ -73,6 +78,11 @@ class ApiWooReader implements WooReader {
     for (let i = 0; i < ids.length; i += 500) out.push(...(await api<WooOrder[]>(`${this.id}/orders?ids=${ids.slice(i, i + 500).join(',')}`)))
     return out
   }
+}
+
+/** Cambia el estado de pedidos en WooCommerce (por su id, no su número). Solo los estados que usa la app. */
+export function setWooStatus(id: WooStoreId, orderIds: number[], status: WooWritableStatus): Promise<StatusResult> {
+  return api(`${id}/orders/status`, { ids: orderIds, status })
 }
 
 /** Comprueba que el Worker llega a la tienda (claves puestas y válidas). */

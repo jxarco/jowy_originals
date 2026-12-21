@@ -1,6 +1,7 @@
-// Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js), SOLO LECTURA. Lo usa el Worker (las claves
-// solo están allí); la web lee a través de /api/woo con un `WooReader` (web/src/lib/woo.ts).
-// A propósito no tiene PUT/POST: cambiar estados, notas y facturas se añadirá más adelante, con permiso.
+// Cliente de la API REST de WooCommerce (equivale a src/woocomerce.js). Lo usa el Worker (las claves solo están allí);
+// la web pasa por /api/woo (web/src/lib/woo.ts).
+// Escrituras: solo las que usa la app, una a una y con permiso. Hoy, el cambio de estado (WOO_WRITABLE_STATUSES).
+// Notas y facturas, más adelante.
 
 import type { WooOrder } from './orders'
 
@@ -27,6 +28,16 @@ export interface WooReader {
   ordersByIds(ids: number[]): Promise<WooOrder[]>
 }
 
+/** Estados a los que la app puede pasar un pedido ("Marcar como…" de Gestión de pedidos). */
+export const WOO_WRITABLE_STATUSES = ['enviado', 'recordatorio-rese', 'completed'] as const
+export type WooWritableStatus = (typeof WOO_WRITABLE_STATUSES)[number]
+
+/** Resultado de un cambio de estado: los que se han cambiado y los que no (con el motivo de WooCommerce). */
+export interface StatusResult {
+  updated: { id: number; status: string }[]
+  failed: { id: number; error: string }[]
+}
+
 export class WooClient implements WooReader {
   readonly store: string
   private readonly ck: string
@@ -40,7 +51,11 @@ export class WooClient implements WooReader {
     this.fetchFn = fetchFn
   }
 
-  private async get<T>(endpoint: string, params: Record<string, string | number> = {}): Promise<WooPage<T>> {
+  private get<T>(endpoint: string, params: Record<string, string | number> = {}): Promise<WooPage<T>> {
+    return this.request<T>('GET', endpoint, params)
+  }
+
+  private async request<T>(method: 'GET' | 'PUT' | 'POST', endpoint: string, params: Record<string, string | number> = {}, body?: unknown): Promise<WooPage<T>> {
     const url = new URL(`${this.store}/wp-json/wc/v3/${endpoint}`)
     for (const [k, v] of Object.entries(params)) url.searchParams.append(k, String(v))
     url.searchParams.append('consumer_key', this.ck)
@@ -48,7 +63,10 @@ export class WooClient implements WooReader {
 
     let res: Response
     try {
-      res = await this.fetchFn(url.toString(), { method: 'GET' })
+      res = await this.fetchFn(
+        url.toString(),
+        body === undefined ? { method } : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
+      )
     } catch (e) {
       throw new WooError(`No se pudo conectar con ${this.store} (${e instanceof Error ? e.message : String(e)})`)
     }
@@ -101,5 +119,28 @@ export class WooClient implements WooReader {
       params[`include[${i}]`] = id
     })
     return this.getAllPages<WooOrder>('orders', params)
+  }
+
+  /**
+   * Cambia el estado de uno o varios pedidos (updateOrderStatus / batchUpdateOrders). Uno: PUT orders/<id>;
+   * varios: POST orders/batch, de 100 en 100 (el máximo de WooCommerce).
+   */
+  async setStatus(ids: number[], status: WooWritableStatus): Promise<StatusResult> {
+    if (!(WOO_WRITABLE_STATUSES as readonly string[]).includes(status)) throw new WooError(`Estado no permitido: ${status}`)
+    const result: StatusResult = { updated: [], failed: [] }
+    if (ids.length === 1) {
+      const r = await this.request<{ id: number; status: string }>('PUT', `orders/${ids[0]}`, {}, { status })
+      result.updated.push({ id: r.data.id, status: r.data.status })
+      return result
+    }
+    for (let i = 0; i < ids.length; i += 100) {
+      const update = ids.slice(i, i + 100).map((id) => ({ id, status }))
+      const r = await this.request<{ update?: { id: number; status?: string; error?: { message?: string } }[] }>('POST', 'orders/batch', {}, { update })
+      for (const u of r.data.update ?? []) {
+        if (u.error) result.failed.push({ id: u.id, error: u.error.message ?? 'Error de WooCommerce' })
+        else result.updated.push({ id: u.id, status: u.status ?? status })
+      }
+    }
+    return result
   }
 }

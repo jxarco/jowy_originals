@@ -22,6 +22,8 @@ export interface Env {
   WOO_HXG_CS?: string
   WOO_BATHBY_CK?: string
   WOO_BATHBY_CS?: string
+  /** Solo para probar: si está, solo se escribe en estos pedidos ("bathby:59422,…"). En producción, vacío. */
+  WOO_WRITE_ALLOW?: string
 }
 
 export type HonoEnv = { Bindings: Env; Variables: { user: AccessUser } }

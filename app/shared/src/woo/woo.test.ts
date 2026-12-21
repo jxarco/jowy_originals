@@ -118,7 +118,7 @@ describe('Seguimiento: listado de envíos', () => {
   })
 })
 
-describe('WooClient (solo lectura)', () => {
+describe('WooClient', () => {
   const json = (data: unknown, pages = 1) =>
     new Response(JSON.stringify(data), { status: 200, headers: { 'X-WP-Total': '0', 'X-WP-TotalPages': String(pages) } })
 
@@ -146,9 +146,38 @@ describe('WooClient (solo lectura)', () => {
     expect(u.searchParams.get('include[1]')).toBe('9')
   })
 
-  it('no tiene métodos de escritura', () => {
+  it('solo escribe el cambio de estado', () => {
     const proto = Object.getOwnPropertyNames(WooClient.prototype)
-    expect(proto.sort()).toEqual(['constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping'])
+    expect(proto.sort()).toEqual(['constructor', 'get', 'getAllPages', 'ordersByFilter', 'ordersByIds', 'ping', 'request', 'setStatus'])
+  })
+
+  it('cambio de estado: uno con PUT, varios con batch de 100 en 100, y separa los fallidos', async () => {
+    const calls: [string, RequestInit][] = []
+    const fetchFn = vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push([url, init!])
+      if (init!.method === 'PUT') return json({ id: 7, status: 'enviado' })
+      const body = JSON.parse(String(init!.body)) as { update: { id: number }[] }
+      return json({ update: body.update.map((u) => (u.id === 3 ? { id: 3, error: { message: 'No existe' } } : { id: u.id, status: 'completed' })) })
+    })
+    const c = new WooClient('https://t.test', 'a', 'b', fetchFn)
+    expect(await c.setStatus([7], 'enviado')).toEqual({ updated: [{ id: 7, status: 'enviado' }], failed: [] })
+    expect(new URL(calls[0]![0]).pathname).toBe('/wp-json/wc/v3/orders/7')
+    expect(calls[0]![1]).toMatchObject({ method: 'PUT', body: '{"status":"enviado"}' })
+
+    const ids = Array.from({ length: 150 }, (_, i) => i + 1)
+    const r = await c.setStatus(ids, 'completed')
+    expect(calls.slice(1).map(([u, i]) => [new URL(u).pathname, i.method])).toEqual([
+      ['/wp-json/wc/v3/orders/batch', 'POST'],
+      ['/wp-json/wc/v3/orders/batch', 'POST'],
+    ])
+    expect(r.updated).toHaveLength(149)
+    expect(r.failed).toEqual([{ id: 3, error: 'No existe' }])
+  })
+
+  it('no deja poner otros estados', async () => {
+    const fetchFn = vi.fn(async () => json({}))
+    await expect(new WooClient('https://t.test', 'a', 'b', fetchFn).setStatus([1], 'cancelled' as never)).rejects.toThrow('no permitido')
+    expect(fetchFn).not.toHaveBeenCalled()
   })
 
   it('error con el mensaje de WooCommerce', async () => {
