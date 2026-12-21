@@ -769,8 +769,9 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 ### 20.3 Tablas (`api/migrations/`)
 
-- `imports`: un lote por fila (canal, paso, huella y nombre del fichero, email de quien lo hizo, cuántas líneas y cuántas nuevas, `undone_at` para deshacer).
-- `order_lines`: una línea de pedido por fila, con `first_import_id` (quién la creó: para deshacer un lote) y `last_import_id`.
+- `imports`: un lote por fila (canal, paso, huella y nombre del fichero, email de quien lo hizo, cuántas líneas y cuántas nuevas, `undone_at` y `undone_by` si se deshizo).
+- `order_lines`: una línea de pedido por fila, con `first_import_id` (quién la creó: para deshacer un lote) y `last_import_id` (el último que la tocó: para la regla de orden).
+- `import_changes` (migración 0002): cómo estaba cada línea **antes** de que un lote la modificara (JSON de los campos que puede cambiar un lote, `TRACKED` en `api/src/history.ts`). Se guarda con una sola consulta al principio del batch del lote (las claves van en un parámetro JSON), no una por línea.
 - Todas las filas llevan `company_id` (`COMPANY_ID` en `wrangler.jsonc`, hoy `inout`).
 - **Índices** (cada uno es una escritura más por fila en el plan gratuito, así que solo los necesarios): por fecha, por nº de pedido, por tracking y por lote.
 - **Límite de escrituras:** el plan gratuito permite unas 100.000 filas escritas al día, y cada línea nueva gasta unas 6 (fila e índices). El día a día va sobrado, pero **el histórico (WooCommerce y exports antiguos) solo se carga cuando se pida, en las fechas que se digan y repartido en varios días**.
@@ -780,7 +781,9 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 | Ruta | Qué hace |
 |---|---|
 | `POST /api/imports` | Guarda un lote. 200 `{ importId, total, new, updated }`; 409 `{ duplicate: { importId, at, by } }`; 400 `{ errors }`; **503 `{ retry: true }` si D1 no está disponible**. |
-| `GET /api/imports?limit=20` | Últimos lotes de la empresa (máx. 100). |
+| `GET /api/imports?limit=50&before=<id>&channel=&kind=&mine=1` | Lotes de la empresa, del más nuevo al más viejo (máx. 100): `{ imports, more }`. `before` = página siguiente; `mine=1`, solo los de quien pregunta. |
+| `GET /api/imports/:id` | Un lote con sus líneas (las que creó y las que modificó, con su estado de ahora), cuántas se borrarían y restaurarían al deshacerlo y `blockedBy` (lotes posteriores que tocaron sus líneas). |
+| `POST /api/imports/:id/undo` | Deshace el lote: borra las líneas que creó y devuelve a como estaban las que modificó, en una transacción; queda marcado con quién y cuándo, y el registro del Worker lo apunta. 409 si ya está deshecho o si un lote posterior tocó sus líneas (`blockedBy`: hay que deshacerlos antes, **en orden**). Lo puede deshacer cualquiera con acceso, sin límite de tiempo (decidido). Un fichero de un lote deshecho se puede volver a guardar. |
 | `GET /api/history/status` | ¿Responde D1? (`SELECT 1`, no lee filas). Para el indicador de la web. |
 | `GET /api/history/lines?from=&to=` | Líneas de pedido entre dos fechas (AAAA-MM-DD, incluidas), anónimas: `{ lines, truncated }` (tope 100.000). Para el Dashboard y las fichas de producto; la web las guarda 5 min. |
 
@@ -803,6 +806,8 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 - **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), "23 Jul 2026 21:55" (Miravia), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, TikTok, Temu y Miravia, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
 - **Nunca bloquea:** se manda en segundo plano y en orden (una cola). Si la API o D1 no responden, el lote se guarda en IndexedDB (`history-outbox`) y se reintenta al volver la conexión, cada 5 minutos o al pulsar el indicador. Un 400 (no debería pasar) se descarta con un aviso para no atascar la cola. Un 401 enseña "sesión caducada".
 - **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
+- **Historial** (`/historial`, `pages/HistoryPage.tsx`, `lib/imports.ts`): los lotes con filtros (canal, paso, solo los míos) y "Cargar más". Al pulsar una fila salen sus líneas (Nueva / Modificada). "Deshacer" pide confirmación con lo que va a pasar (lo calcula el servidor en ese momento) o, si no se puede, con los lotes que hay que deshacer antes (enlazados). El tooltip del punto de cada plataforma enlaza al historial de ese canal.
+- **Empezar de cero (21/12/2026):** la D1 remota se vació (solo tenía el export de Miravia de prueba) para cargar los datos de verdad con lotes y deshacer ya funcionando.
 - **En local:** Vite manda `/api` a `wrangler dev` (puerto 8787, `server.proxy` en `vite.config.ts`). Con `npm run dev:api` en otra terminal, el punto sale verde. Sin él, rojo, y la app funciona igual.
 
 ---

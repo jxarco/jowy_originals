@@ -6,6 +6,7 @@ import {
   Calculator,
   Coffee,
   Earth,
+  History,
   LayoutDashboard,
   MessageSquareQuote,
   Package,
@@ -98,6 +99,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: 'Análisis',
     tools: [
       { path: '/dashboard', title: 'Dashboard', description: 'Ventas de tiendas web y plataformas: cifras, evolución y productos.', icon: LayoutDashboard },
+      { path: '/historial', title: 'Historial', description: 'Lo que la app ha guardado en D1, lote a lote. Para revisarlo y deshacer.', icon: History },
     ],
   },
 ]
@@ -124,7 +126,7 @@ export function findTool(pathname: string): Tool | undefined {
 export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */
-export const TOOL_PAGES: readonly string[] = ['/dashboard', '/productos', '/manual', '/otros/transporte', '/otros/respuestas', '/web/pedidos', '/web/seguimiento']
+export const TOOL_PAGES: readonly string[] = ['/dashboard', '/historial', '/productos', '/manual', '/otros/transporte', '/otros/respuestas', '/web/pedidos', '/web/seguimiento']
 
 /** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
 export function isPorted(path: string): boolean {

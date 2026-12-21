@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
 import { AcMessagesPage } from '@/pages/AcMessagesPage'
 import { DataPage } from '@/pages/DataPage'
+import { HistoryPage } from '@/pages/HistoryPage'
 import { HomePage } from '@/pages/HomePage'
 import { ManualPage } from '@/pages/ManualPage'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -26,6 +27,7 @@ export default function App() {
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
           <Route path="dashboard" element={<Suspense><DashboardPage /></Suspense>} />
+          <Route path="historial" element={<HistoryPage />} />
           <Route path="productos" element={<ProductsPage />} />
           <Route path="productos/:sku" element={<ProductPage />} />
           <Route path="manual" element={<ManualPage />} />

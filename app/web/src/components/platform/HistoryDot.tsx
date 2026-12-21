@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { checkHistory, type Connection, useHistoryStatus } from '@/lib/history'
 import { cn } from '@/lib/utils'
@@ -16,7 +17,8 @@ const time = (ms: number) => new Date(ms).toLocaleTimeString('es-ES', { hour: '2
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-export function HistoryDot() {
+/** `channel`: canal del enlace "Ver historial" (filtrado); `link: false` lo quita (en la propia página del historial). */
+export function HistoryDot({ channel, link = true }: { channel?: string; link?: boolean } = {}) {
   const { connection, pending, last } = useHistoryStatus()
   const look = LOOK[connection]
 
@@ -58,7 +60,12 @@ export function HistoryDot() {
                 : `Último guardado ${time(last.at)} · ${last.label}: ${last.total} línea${last.total === 1 ? '' : 's'} (${last.new} nueva${last.new === 1 ? '' : 's'}).`}
             </p>
           )}
-          <p className="opacity-60">Pulsa para volver a comprobar.</p>
+          <p className="opacity-60">Pulsa el punto para volver a comprobar.</p>
+          {link && (
+            <Link to={channel ? `/historial?canal=${channel}` : '/historial'} className="font-medium underline underline-offset-2">
+              Ver historial y deshacer
+            </Link>
+          )}
         </div>
       </TooltipContent>
     </Tooltip>

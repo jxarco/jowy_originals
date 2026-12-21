@@ -48,6 +48,23 @@ ON CONFLICT (company_id, channel, order_id, line_key) DO UPDATE SET
   updated_at   = excluded.updated_at
 RETURNING first_import_id`
 
+/** Campos de la línea que un lote puede cambiar: lo que se guarda como "antes" y se restaura al deshacer. */
+const TRACKED = [
+  'order_date', 'country', 'province', 'platform_sku', 'sku', 'quantity', 'amount_net', 'amount_gross', 'status', 'shipped_at',
+  'carrier', 'tracking', 'last_import_id', 'updated_at',
+] as const
+
+/**
+ * Antes de las líneas, en el mismo batch: cómo estaban las que ya existían. Una sola consulta para todo el lote (D1
+ * cuenta cada consulta): las claves van como un JSON `[[pedido, línea], …]` en un solo parámetro.
+ */
+const SNAPSHOT = `
+INSERT OR IGNORE INTO import_changes (import_id, line_id, before)
+SELECT ?1, ol.id, json_object(${TRACKED.map((f) => `'${f}', ol.${f}`).join(', ')})
+FROM json_each(?4) AS k
+JOIN order_lines AS ol
+  ON ol.company_id = ?2 AND ol.channel = ?3 AND ol.order_id = json_extract(k.value, '$[0]') AND ol.line_key = json_extract(k.value, '$[1]')`
+
 function lineValues(company: string, p: ImportPayload, l: HistoryLine, importId: number, now: string) {
   return [
     company, p.channel, l.orderId.trim(), l.lineKey.trim(), l.orderDate, l.country, l.province ?? null, l.platformSku.trim(),
@@ -97,15 +114,21 @@ history.post('/imports', async (c) => {
 
   // Todas las líneas en un solo batch: D1 lo hace en una transacción (o entran todas o ninguna)
   const stmt = db.prepare(UPSERT)
+  const keys = JSON.stringify(p.lines.map((l) => [l.orderId.trim(), l.lineKey.trim()]))
   let results: D1Result<{ first_import_id: number }>[]
   try {
-    results = await d1(() => db.batch<{ first_import_id: number }>(p.lines.map((l) => stmt.bind(...lineValues(company, p, l, importId, now)))))
+    results = await d1(() =>
+      db.batch<{ first_import_id: number }>([
+        db.prepare(SNAPSHOT).bind(importId, company, p.channel, keys),
+        ...p.lines.map((l) => stmt.bind(...lineValues(company, p, l, importId, now))),
+      ]),
+    )
   } catch (err) {
     // Sin líneas, el lote no vale: se quita para que el reintento no choque con "fichero ya guardado"
     await db.prepare('DELETE FROM imports WHERE id = ?').bind(importId).run().catch(() => undefined)
     throw err
   }
-  const fresh = results.filter((r) => r.results[0]?.first_import_id === importId).length
+  const fresh = results.slice(1).filter((r) => r.results[0]?.first_import_id === importId).length
   await d1(() => db.prepare('UPDATE imports SET lines_new = ? WHERE id = ?').bind(fresh, importId).run())
 
   return c.json({ importId, total: p.lines.length, new: fresh, updated: p.lines.length - fresh })
@@ -117,19 +140,152 @@ history.get('/history/status', async (c) => {
   return c.json({ ok: true })
 })
 
-/** Últimos lotes guardados (para enseñar qué se ha guardado y deshacer). */
+const IMPORT_COLUMNS = `id, channel, kind, file_name AS fileName, created_by AS createdBy, created_at AS createdAt,
+  lines_total AS total, lines_new AS new, undone_at AS undoneAt, undone_by AS undoneBy`
+
+export interface ImportRow {
+  id: number
+  channel: string
+  kind: string
+  fileName: string | null
+  createdBy: string
+  createdAt: string
+  total: number
+  new: number
+  undoneAt: string | null
+  undoneBy: string | null
+}
+
+/**
+ * Lotes guardados, del más nuevo al más viejo: `?limit=50&before=<id>` (página siguiente: los de id menor) y filtros
+ * `channel`, `kind` y `mine=1` (solo los de quien pregunta).
+ */
 history.get('/imports', async (c) => {
-  const limit = Math.min(Math.max(Number.parseInt(c.req.query('limit') ?? '20') || 20, 1), 100)
+  const q = c.req.query()
+  const limit = Math.min(Math.max(Number.parseInt(q.limit ?? '50') || 50, 1), 100)
+  const where = ['company_id = ?']
+  const args: unknown[] = [c.env.COMPANY_ID]
+  const before = Number.parseInt(q.before ?? '')
+  if (Number.isSafeInteger(before)) {
+    where.push('id < ?')
+    args.push(before)
+  }
+  if (q.channel) {
+    where.push('channel = ?')
+    args.push(q.channel)
+  }
+  if (q.kind) {
+    where.push('kind = ?')
+    args.push(q.kind)
+  }
+  if (q.mine === '1') {
+    where.push('created_by = ?')
+    args.push(c.var.user.email)
+  }
   const { results } = await d1(() =>
-    c.env.DB.prepare(
-      `SELECT id, channel, kind, file_name AS fileName, created_by AS createdBy, created_at AS createdAt,
-              lines_total AS total, lines_new AS new, undone_at AS undoneAt
-       FROM imports WHERE company_id = ? ORDER BY created_at DESC LIMIT ?`,
-    )
-      .bind(c.env.COMPANY_ID, limit)
-      .all(),
+    c.env.DB.prepare(`SELECT ${IMPORT_COLUMNS} FROM imports WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`)
+      .bind(...args, limit + 1)
+      .all<ImportRow>(),
   )
-  return c.json(results)
+  const more = results.length > limit
+  return c.json({ imports: more ? results.slice(0, limit) : results, more })
+})
+
+/** Líneas que tocó un lote: las que creó y las que modificó (con su estado de ahora). */
+const TOUCHED = `
+SELECT ol.id, ol.order_id AS orderId, ol.line_key AS lineKey, ol.order_date AS orderDate, ol.country, ol.platform_sku AS platformSku,
+       ol.sku, ol.quantity, ol.status, ol.carrier, ol.tracking, ol.last_import_id AS lastImportId, 1 AS created
+FROM order_lines ol WHERE ol.first_import_id = ?1 AND ol.company_id = ?2
+UNION ALL
+SELECT ol.id, ol.order_id, ol.line_key, ol.order_date, ol.country, ol.platform_sku, ol.sku, ol.quantity, ol.status, ol.carrier,
+       ol.tracking, ol.last_import_id, 0
+FROM import_changes ch JOIN order_lines ol ON ol.id = ch.line_id
+WHERE ch.import_id = ?1 AND ol.company_id = ?2 AND ol.first_import_id != ?1`
+
+interface TouchedLine {
+  id: number
+  orderId: string
+  lineKey: string
+  orderDate: string
+  country: string
+  platformSku: string
+  sku: string | null
+  quantity: number
+  status: string
+  carrier: string | null
+  tracking: string | null
+  lastImportId: number
+  created: number
+}
+
+/** Un lote, sus líneas y si se puede deshacer (`blockedBy`: lotes posteriores que tocaron sus líneas y hay que deshacer antes). */
+async function importDetail(env: HonoEnv['Bindings'], id: number) {
+  const db = env.DB
+  const imp = await d1(() => db.prepare(`SELECT ${IMPORT_COLUMNS} FROM imports WHERE id = ? AND company_id = ?`).bind(id, env.COMPANY_ID).first<ImportRow>())
+  if (!imp) return null
+  const { results: lines } = await d1(() => db.prepare(`${TOUCHED} ORDER BY 2, 3`).bind(id, env.COMPANY_ID).all<TouchedLine>())
+  const later = [...new Set(lines.filter((l) => l.lastImportId !== id).map((l) => l.lastImportId))]
+  let blockedBy: ImportRow[] = []
+  if (later.length) {
+    const { results } = await d1(() =>
+      db
+        .prepare(`SELECT ${IMPORT_COLUMNS} FROM imports WHERE company_id = ? AND id IN (SELECT value FROM json_each(?)) ORDER BY id DESC`)
+        .bind(env.COMPANY_ID, JSON.stringify(later))
+        .all<ImportRow>(),
+    )
+    blockedBy = results
+  }
+  return {
+    import: imp,
+    lines: lines.map(({ created, lastImportId: _, ...l }) => ({ ...l, created: created === 1 })),
+    created: lines.filter((l) => l.created === 1).length,
+    restored: lines.filter((l) => l.created !== 1).length,
+    blockedBy,
+  }
+}
+
+/** Un lote con sus líneas, cuántas se borrarían y cuántas se restaurarían al deshacerlo, y qué lo impide (si algo). */
+history.get('/imports/:id', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: 'Lote no válido' }, 400)
+  const detail = await importDetail(c.env, id)
+  if (!detail) return c.json({ error: 'No existe ese lote' }, 404)
+  return c.json(detail)
+})
+
+/** Restaura las líneas que el lote modificó (las que creó se borran después). */
+const RESTORE = `
+UPDATE order_lines SET ${TRACKED.map((f) => `${f} = json_extract(ch.before, '$.${f}')`).join(', ')}
+FROM import_changes AS ch
+WHERE ch.import_id = ?1 AND ch.line_id = order_lines.id AND order_lines.company_id = ?2 AND order_lines.first_import_id != ?1`
+
+/**
+ * Deshace un lote: borra las líneas que creó y devuelve a como estaban las que modificó. El lote queda marcado como
+ * deshecho (con quién y cuándo). Si un lote posterior tocó sus líneas, 409 con cuáles hay que deshacer antes.
+ */
+history.post('/imports/:id/undo', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: 'Lote no válido' }, 400)
+  const detail = await importDetail(c.env, id)
+  if (!detail) return c.json({ error: 'No existe ese lote' }, 404)
+  if (detail.import.undoneAt) return c.json({ error: 'Ese lote ya está deshecho', import: detail.import }, 409)
+  if (detail.blockedBy.length) return c.json({ error: 'Antes hay que deshacer los lotes posteriores', blockedBy: detail.blockedBy }, 409)
+
+  const db = c.env.DB
+  const company = c.env.COMPANY_ID
+  const now = new Date().toISOString()
+  const user = c.var.user.email
+  // En un batch (una transacción). La última condición evita deshacer dos veces si dos personas pulsan a la vez.
+  await d1(() =>
+    db.batch([
+      db.prepare(RESTORE).bind(id, company),
+      db.prepare('DELETE FROM order_lines WHERE first_import_id = ? AND company_id = ?').bind(id, company),
+      db.prepare('DELETE FROM import_changes WHERE import_id = ?').bind(id),
+      db.prepare('UPDATE imports SET undone_at = ?, undone_by = ? WHERE id = ? AND company_id = ? AND undone_at IS NULL').bind(now, user, id, company),
+    ]),
+  )
+  console.log(JSON.stringify({ history: 'undo', user, import: id, channel: detail.import.channel, deleted: detail.created, restored: detail.restored }))
+  return c.json({ deleted: detail.created, restored: detail.restored, undoneAt: now, undoneBy: user })
 })
 
 

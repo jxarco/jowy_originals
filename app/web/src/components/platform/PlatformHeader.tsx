@@ -107,7 +107,7 @@ export function PlatformHeader({
         icon={findTool(`/plataformas/${config.id}`)?.icon}
         titleExtra={
           <div className="flex flex-wrap items-center gap-1.5">
-            {config.history && <HistoryDot />}
+            {config.history && <HistoryDot channel={config.id} />}
             {platform.countries.map((c) => (
               <Badge key={c} variant="outline" title={c}>
                 {countryCode(c)}
