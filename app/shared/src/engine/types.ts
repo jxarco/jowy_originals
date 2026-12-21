@@ -2,6 +2,7 @@ import type { Country } from '../countries'
 import type { MasterData } from '../master'
 import type { PlatformId } from '../platforms'
 import type { Row } from '../xlsx'
+import type { HistoryChannel, LineStatus } from '../history/import'
 
 // Configuración declarativa de una plataforma. Sustituye a las clases *App de la app actual:
 // cada plataforma dice cómo se llaman sus columnas y qué ajustes necesita; el motor (engine/) hace el resto.
@@ -102,6 +103,15 @@ export interface PlatformConfig {
     lineKey: (row: Row) => string
     /** Fechas con barras: día/mes (por defecto) o mes/día. */
     dateOrder?: 'dmy' | 'mdy'
+    /**
+     * Filas del export que se guardan, en lugar de las de Pedidos (Miravia: todas, no solo las pendientes).
+     * Si se declara, el fichero se guarda también al cargarlo en IVA/Albarán.
+     */
+    rows?: (rows: Row[]) => Row[]
+    /** Estado de la línea sacado del export. Sin esto, las de Pedidos entran como recibidas. */
+    status?: (row: Row) => LineStatus
+    /** Canal de la línea cuando el export mezcla varios (Miravia trae AliExpress). null = no se guarda. */
+    channel?: (row: Row) => HistoryChannel | null
   }
   labels?: {
     carrier: string

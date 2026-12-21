@@ -3,6 +3,7 @@ import { buildAlbaran } from '../engine/albaran'
 import { prepareRows } from '../engine/prepare'
 import { golden, hasGoldenDir, loadMaster, readBytes } from '../golden/helpers'
 import type { PlatformConfig } from '../engine/types'
+import { miravia } from '../platforms/miravia'
 import { shein } from '../platforms/shein'
 import { temu } from '../platforms/temu'
 import { tiktok } from '../platforms/tiktok'
@@ -26,6 +27,12 @@ describe('toIsoDate', () => {
     expect(toIsoDate('10/05/2026', 'mdy')).toBe('2026-10-05')
     expect(toIsoDate('10/05/2026')).toBe('2026-05-10')
     expect(toIsoDate('10/14/2026')).toBeNull()
+  })
+
+  it('meses en inglés (Miravia)', () => {
+    expect(toIsoDate('23 Jul 2026 21:55')).toBe('2026-07-23')
+    expect(toIsoDate('2 May 2026 09:00')).toBe('2026-05-02')
+    expect(toIsoDate('31 Dec 2026')).toBe('2026-12-31')
   })
 
   it('lo que no es fecha es null', () => {
@@ -100,17 +107,57 @@ const REAL: [PlatformConfig, string[]][] = [
   [shein, ['SHEIN/INPUT_PEDIDOS_SHEIN.xlsx', 'SHEIN/INPUT_PEDIDOS_SHEIN_2.xlsx']],
   [tiktok, ['TIKTOK/INPUT_PEDIDOS_TIKTOK.xlsx']],
   [temu, ['TEMU/INPUT_PEDIDOS_TEMU_1.xlsx', 'TEMU/INPUT_PEDIDOS_TEMU_2.xlsx']],
+  [miravia, ['MIRAVIA/INPUT_PEDIDOS_MIRAVIA.xlsx']],
 ]
+describe('historyLines de Miravia', () => {
+  const master = { products: {}, skuMap: {}, messages: [] } as unknown as Parameters<typeof prepareRows>[2]
+  const config = { ...miravia, preparePedidos: miravia.history!.rows }
+  const row = (order: string, estado: string, over: Record<string, unknown> = {}) => ({
+    'Número de pedido': order,
+    'SKU del vendedor': 'PLAT-1',
+    'País de envío_1': 'España',
+    'Código postal': '08001',
+    'Precio con descuento': '12.10',
+    'Fecha de creación': '23 Jul 2026 21:55',
+    Estado: estado,
+    'Nombre del comprador': 'Ana Pérez',
+    ...over,
+  })
+
+  it('guarda todas las filas, con su estado, y separa AliExpress en su canal', () => {
+    const rows = [
+      row('1234567890123', 'pending'),
+      row('1234567890123', 'pending'),
+      row('1234567890124', 'delivered'),
+      row('1234567890124', 'canceled', { 'SKU del vendedor': 'PLAT-2' }),
+      row('1234567890123456', 'shipped'),
+      row('123', 'delivered'),
+    ]
+    const { lines, byChannel, skipped } = historyLines(prepareRows(rows, config, master, 'pedidos'), miravia)
+    expect(lines).toHaveLength(4)
+    expect(byChannel.miravia!.map((l) => [l.orderId, l.lineKey, l.quantity, l.status])).toEqual([
+      ['1234567890123', 'PLAT-1', 2, 'received'],
+      ['1234567890124', 'PLAT-1', 1, 'shipped'],
+      ['1234567890124', 'PLAT-2', 1, 'cancelled'],
+    ])
+    expect(byChannel.aliexpress!.map((l) => [l.orderId, l.status, l.orderDate])).toEqual([['1234567890123456', 'shipped', '2026-07-23']])
+    expect(skipped).toEqual(['123: canal no detectado'])
+    expect(byChannel.miravia![0]).toMatchObject({ amountNet: 20, amountGross: 24.2 })
+  })
+})
+
 describe.skipIf(!hasGoldenDir())('historyLines con exports reales', () => {
   for (const [config, files] of REAL) {
     it(`${config.name}: importe sin IVA = PRECIO SIN IVA del albarán, línea a línea`, () => {
       const master = loadMaster()
       const rows = files.flatMap((n) => readFirstSheetRows(readBytes(golden(n)), config.read))
-      const { lines, skipped } = historyLines(prepareRows(rows, config, master, 'pedidos'), config)
+      // history.rows: las filas que se guardan (Miravia: todas), como hace la web
+      const rowsConfig = config.history?.rows ? { ...config, preparePedidos: config.history.rows } : config
+      const { lines, skipped } = historyLines(prepareRows(rows, rowsConfig, master, 'pedidos'), config)
       expect(skipped).toEqual([])
       expect(lines.length).toBeGreaterThan(0)
       expect(lines.every((l) => /^2026-\d\d-\d\d$/.test(l.orderDate))).toBe(true)
-      expect(checkImport({ channel: config.id, kind: 'orders', lines: lines.slice(0, 1000) }).ok).toBe(true)
+      expect(checkImport({ channel: config.id, kind: 'orders', lines: lines.slice(0, 1000) })).toMatchObject({ ok: true })
 
       const alb = buildAlbaran(prepareRows(rows, config, master, 'albaran'), config, { date: new Date(2026, 11, 19), albNumber: 10 })
       // IVA: NÚMERO PEDIDO, FECHA PEDIDO, REF, CANTIDAD, PRECIO SIN IVA, IVA, PVP

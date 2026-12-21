@@ -3,7 +3,7 @@ import type { PreparedRows } from '../engine/prepare'
 import type { PlatformConfig } from '../engine/types'
 import { round } from '../util/format'
 import type { Row } from '../xlsx'
-import { COUNTRY_CODES, type HistoryLine, type LineStatus, MAX_IMPORT_LINES, netAmount, provinceFromZip } from './import'
+import { COUNTRY_CODES, type HistoryChannel, type HistoryLine, type LineStatus, MAX_IMPORT_LINES, netAmount, provinceFromZip } from './import'
 
 // De filas de un export de plataforma (ya preparadas por el motor) a líneas del historial (README §20).
 // Solo se copian los campos anónimos de HistoryLine: nada de nombres, direcciones ni teléfonos.
@@ -13,6 +13,8 @@ const MONTHS: Record<string, number> = {
   septiembre: 9, setiembre: 9, octubre: 10, noviembre: 11, diciembre: 12,
   // Abreviados (Temu: "3 nov 2026, 10:12 pm")
   ene: 1, feb: 2, mar: 3, abr: 4, jun: 6, jul: 7, ago: 8, sep: 9, sept: 9, oct: 10, nov: 11, dic: 12,
+  // En inglés (Miravia: "23 Jul 2026 21:55")
+  jan: 1, apr: 4, may: 5, aug: 8, dec: 12,
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -40,6 +42,8 @@ export function toIsoDate(value: unknown, order: 'dmy' | 'mdy' = 'dmy'): string 
 
 export interface LinesResult {
   lines: HistoryLine[]
+  /** Las mismas líneas, por canal (un lote por canal). Casi siempre solo el de la plataforma. */
+  byChannel: Partial<Record<HistoryChannel, HistoryLine[]>>
   /** Filas que no se pueden guardar (sin fecha, país desconocido…): se avisa, el resto se guarda igual. */
   skipped: string[]
 }
@@ -57,6 +61,7 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
   if (!h) throw new Error(`${config.name} no guarda historial`)
   const c = config.columns
   const lines: HistoryLine[] = []
+  const byChannel: LinesResult['byChannel'] = {}
   const skipped: string[] = []
   const seen = new Set<string>()
 
@@ -67,6 +72,7 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
     const orderDate = toIsoDate(row[c.orderDate], h.dateOrder)
     const quantity = Number.parseInt(row[c.quantity])
     const platformSku = String(row[c.oldSku] ?? '').trim()
+    const channel = h.channel ? h.channel(row) : config.id
     const why = !orderId
       ? 'sin nº de pedido'
       : !lineKey || !platformSku
@@ -77,12 +83,14 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
             ? `fecha no válida (${String(row[c.orderDate] ?? '—')})`
             : !(quantity > 0)
               ? 'cantidad no válida'
-              : null
+              : !channel
+                ? 'canal no detectado'
+                : null
     if (why) {
       skipped.push(`${orderId || '?'}: ${why}`)
       continue
     }
-    const key = `${orderId}\u0000${lineKey}`
+    const key = `${channel}\u0000${orderId}\u0000${lineKey}`
     if (seen.has(key)) {
       skipped.push(`${orderId}: línea repetida (${lineKey})`)
       continue
@@ -92,7 +100,8 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
     const price = Number.parseFloat(row[c.price])
     const hasPrice = Number.isFinite(price)
     const sku = String(row[c.sku] ?? '').trim()
-    lines.push({
+    const status = options.status ?? h.status?.(row)
+    const line: HistoryLine = {
       orderId,
       lineKey,
       orderDate: orderDate!,
@@ -102,12 +111,14 @@ export function historyLines(prepared: PreparedRows, config: PlatformConfig, opt
       sku: sku || null,
       quantity,
       ...amounts(c.priceKind, hasPrice, quantity, price, country as Country),
-      ...(options.status && { status: options.status }),
+      ...(status && { status }),
       ...(options.shippedAt && { shippedAt: options.shippedAt }),
       ...(options.carrier && { carrier: options.carrier }),
-    })
+    }
+    lines.push(line)
+    ;(byChannel[channel!] ??= []).push(line)
   }
-  return { lines, skipped }
+  return { lines, byChannel, skipped }
 }
 
 /** Importes de la línea, con el mismo criterio que el albarán (engine/albaran.ts). */

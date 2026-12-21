@@ -1,15 +1,26 @@
 import { combineRowsByKeys } from '../engine/combine'
 import { COL, type PlatformConfig } from '../engine/types'
+import type { LineStatus } from '../history/import'
+import type { Row } from '../xlsx'
 
 // Miravia (src/apps/miravia_app.js). Sin etiquetas ni seguimiento: los envíos los gestiona Miravia (Correos Exprés).
 // Como Shein, el export trae una fila por unidad y se juntan por pedido y SKU (B1 también aplica).
-// Sin exports reales todavía: no verificado con golden.
+// Sin golden todavía (solo hay un export real, sin salidas de la app actual).
 
 const ORDER = 'Número de pedido'
 const SKU = COL.SKU
 const QUANTITY = '_quantity'
 const STREET = 'Dirección de envío'
 const COUNTRY = 'País de envío_1' // el export trae dos columnas "País de envío"
+
+// En el mismo export vienen pedidos de AliExpress: se distinguen por la longitud del nº de pedido (B29)
+const orderLength = (row: Row) => {
+  const order = row[ORDER]
+  return typeof order === 'string' ? order.length : undefined
+}
+
+// Estado del export → estado del historial (lo que no se conoce, recibido)
+const STATUS: Record<string, LineStatus> = { shipped: 'shipped', delivered: 'shipped', canceled: 'cancelled', cancelled: 'cancelled', returned: 'returned' }
 
 export const miravia: PlatformConfig = {
   id: 'miravia',
@@ -63,11 +74,23 @@ export const miravia: PlatformConfig = {
     transport: 'CORREOS EXPRÉS',
     // En el mismo export vienen pedidos de AliExpress: se distinguen por la longitud del nº de pedido (B29)
     platform: (row) => {
-      const order = row[ORDER]
-      const length = typeof order === 'string' ? order.length : undefined
+      const length = orderLength(row)
       if (length === 16) return 'ALIEXPRESS'
       if (length === 13) return 'MIRAVIA'
       return 'NO DETECTADO'
+    },
+  },
+  // Historial: todas las filas (los envíos los hace Miravia, así que el estado sale del propio export).
+  // Se junta por pedido y SKU, como en Pedidos: la línea es el SKU de plataforma (como Shein).
+  history: {
+    lineKey: (row) => row[COL.OLD_SKU],
+    rows: (rows) => combineRowsByKeys(rows, ORDER, SKU),
+    status: (row) => STATUS[row['Estado']] ?? 'received',
+    channel: (row) => {
+      const length = orderLength(row)
+      if (length === 16) return 'aliexpress'
+      if (length === 13) return 'miravia'
+      return null
     },
   },
 }

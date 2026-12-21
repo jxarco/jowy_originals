@@ -7,8 +7,8 @@ import { WOO_STORE_IDS } from '../woo/stores'
 // Lo comparten la web (para montarlo) y la API (para comprobarlo). Siempre ANÓNIMO: ni nombres, ni direcciones,
 // ni teléfonos, ni emails. Por eso la comprobación rechaza cualquier campo que no esté en la lista.
 
-/** Por dónde entra el pedido: una plataforma (su id) o una tienda web (`web-<tienda>`). */
-export const HISTORY_CHANNELS = [...PLATFORM_IDS, ...WOO_STORE_IDS.map((s) => `web-${s}` as const)] as const
+/** Por dónde entra el pedido: una plataforma (su id), una tienda web (`web-<tienda>`) o `aliexpress` (viene en el export de Miravia). */
+export const HISTORY_CHANNELS = [...PLATFORM_IDS, 'aliexpress', ...WOO_STORE_IDS.map((s) => `web-${s}` as const)] as const
 export type HistoryChannel = (typeof HISTORY_CHANNELS)[number]
 
 /** Qué paso del proceso manda el lote. Cada uno completa la misma línea (nunca la duplica). */

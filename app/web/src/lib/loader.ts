@@ -164,6 +164,10 @@ export function useFileLoader() {
       warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
       // Historial (solo las plataformas conectadas): se guarda solo, sin esperar ni bloquear la carga
       void saveOrdersHistory(config, master, loaded).catch((e) => console.error('Historial', e))
+    } else if (group === 'albaran' && config.history?.rows) {
+      // Plataformas que guardan todas las filas del export (Miravia): el mismo fichero vale en IVA/Albarán
+      const master = await loadMaster()
+      void saveOrdersHistory(config, master, loaded).catch((e) => console.error('Historial', e))
     }
     toast.success(`Cargado en ${title(id)} · ${GROUP_TAB_LABEL[group]}: ${loaded.map((f) => f.name).join(', ')}`)
   }

@@ -1,6 +1,8 @@
 import {
   chunkLines,
   historyLines,
+  type HistoryChannel,
+  type HistoryLine,
   type ImportPayload,
   labelRows,
   type MasterData,
@@ -189,17 +191,24 @@ function warnSkipped(skipped: string[], what: string) {
 export async function saveOrdersHistory(config: PlatformConfig, master: MasterData, files: { name: string; rows: Row[] }[]) {
   if (!config.history) return
   const items: Queued[] = []
+  // history.rows: la plataforma dice qué filas se guardan (Miravia: todas, no solo las pendientes de Pedidos)
+  const rowsConfig = config.history.rows ? { ...config, preparePedidos: config.history.rows } : config
   for (const f of files) {
-    const { lines, skipped } = historyLines(prepareRows(f.rows, config, master, 'pedidos'), config)
+    const { byChannel, skipped } = historyLines(prepareRows(f.rows, rowsConfig, master, 'pedidos'), config)
     warnSkipped(skipped, f.name)
     const sig = fileSignature(f.rows)
-    const chunks = chunkLines(lines)
-    for (const [i, chunk] of chunks.entries()) {
-      items.push({
-        id: crypto.randomUUID(),
-        label: chunks.length > 1 ? `${f.name} (${i + 1}/${chunks.length})` : f.name,
-        payload: { channel: config.id, kind: 'orders', file: { hash: await sha256(`orders|${i}|${sig}`), name: f.name }, lines: chunk },
-      })
+    for (const [channel, lines] of Object.entries(byChannel) as [HistoryChannel, HistoryLine[]][]) {
+      const chunks = chunkLines(lines)
+      // La huella de siempre para el canal de la plataforma; los demás canales del mismo fichero, con el suyo
+      const prefix = channel === config.id ? 'orders' : `orders|${channel}`
+      const name = channel === config.id ? f.name : `${f.name} · ${channel}`
+      for (const [i, chunk] of chunks.entries()) {
+        items.push({
+          id: crypto.randomUUID(),
+          label: chunks.length > 1 ? `${name} (${i + 1}/${chunks.length})` : name,
+          payload: { channel, kind: 'orders', file: { hash: await sha256(`${prefix}|${i}|${sig}`), name: f.name }, lines: chunk },
+        })
+      }
     }
   }
   enqueue(items)
@@ -208,17 +217,19 @@ export async function saveOrdersHistory(config: PlatformConfig, master: MasterDa
 /** Al descargar el fichero de etiquetas: esas líneas pasan a enviadas hoy, con su transportista. */
 export function saveLabelsHistory(config: PlatformConfig, prepared: PreparedRows) {
   if (!config.history || !config.labels) return
-  const { lines, skipped } = historyLines(labelRows(prepared, config), config, {
+  const { byChannel, skipped } = historyLines(labelRows(prepared, config), config, {
     status: 'shipped',
     shippedAt: today(),
     carrier: config.labels.carrier,
   })
   warnSkipped(skipped, 'las etiquetas')
   enqueue(
-    chunkLines(lines).map((chunk) => ({
-      id: crypto.randomUUID(),
-      label: `Etiquetas ${config.name}`,
-      payload: { channel: config.id, kind: 'labels', lines: chunk },
-    })),
+    (Object.entries(byChannel) as [HistoryChannel, HistoryLine[]][]).flatMap(([channel, lines]) =>
+      chunkLines(lines).map((chunk) => ({
+        id: crypto.randomUUID(),
+        label: `Etiquetas ${config.name}`,
+        payload: { channel, kind: 'labels' as const, lines: chunk },
+      })),
+    ),
   )
 }
