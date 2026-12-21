@@ -5,7 +5,7 @@ import type { Row } from '../xlsx'
 
 // Miravia (src/apps/miravia_app.js). Sin etiquetas ni seguimiento: los envíos los gestiona Miravia (Correos Exprés).
 // Como Shein, el export trae una fila por unidad y se juntan por pedido y SKU (B1 también aplica).
-// Sin golden todavía (solo hay un export real, sin salidas de la app actual).
+// Golden: solo IVA/Albarán (el export de prueba no trae pedidos pendientes, así que Pedidos y Stock salen vacíos).
 
 const ORDER = 'Número de pedido'
 const SKU = COL.SKU

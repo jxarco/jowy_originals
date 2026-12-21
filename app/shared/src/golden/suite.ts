@@ -28,6 +28,8 @@ export interface GoldenSpec {
   /** Inputs que se arrastraron juntos a IVA/Albarán y sus salidas. */
   albaran?: { inputs: string[]; iva?: string; zip?: string }
   expectedNames?: { labels?: string; iva?: string; tracking?: string }
+  /** Descuadre LAL/ALB conocido por país, mayor que el de B17 (p. ej. B34). */
+  lalAlbGap?: Partial<Record<string, number>>
 }
 
 const lines = (text: string) => text.replace(/\r/g, '').split('\n').filter((l, i, a) => l !== '' || i < a.length - 1)
@@ -122,7 +124,7 @@ export function goldenSuite(spec: GoldenSpec) {
           const lalNet = lal.slice(1).reduce((acc: number, row) => acc + (row[totalIdx] as number), 0)
           const albRows = result.alb[country]!
           const albBase = albRows[1]![albRows[0]!.indexOf('Base')] as number
-          expect(Math.abs(lalNet - albBase)).toBeLessThan(0.05)
+          expect(Math.abs(lalNet - albBase)).toBeLessThan(spec.lalAlbGap?.[country] ?? 0.05)
         }
       })
     }

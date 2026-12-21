@@ -629,7 +629,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 
 - **Unitarios:** junto a cada módulo (`*.test.ts`). Cubren normalización, países, códigos de cliente, transporte, calculadora, detección, Mirakl, Miravia, seguimiento, WooCommerce, estadísticas y datos maestros.
 - **Golden** (`shared/src/golden/`): comparan los ficheros de la app nueva con los de la app actual sobre exports reales de `export_tests/<PLATAFORMA>/`, en la raíz del repo, o de `JOWY_GOLDEN_DIR`.
-  - Hay golden de Shein, TikTok, Temu y del listado de envíos de las tiendas web.
+  - Hay golden de Shein, TikTok, Temu, Miravia (solo IVA/Albarán) y del listado de envíos de las tiendas web.
   - Si no existe la carpeta, se saltan; si existe y falta un fichero, fallan.
 - **Datos maestros:** `shared/src/data/data.test.ts` trabaja con los ficheros reales de `data/` y comprueba cuatro cosas:
   - que el dataset da lo mismo que leer los xlsx;

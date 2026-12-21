@@ -22,6 +22,6 @@ export const PLATFORM_CONFIGS: Partial<Record<PlatformId, PlatformConfig>> = {
 }
 
 /** Plataformas verificadas con exports reales (tests golden). El resto lleva un aviso en la cabecera. */
-export const GOLDEN_VERIFIED: readonly PlatformId[] = ['shein', 'temu', 'tiktok']
+export const GOLDEN_VERIFIED: readonly PlatformId[] = ['shein', 'temu', 'tiktok', 'miravia']
 
 export { carrefour, decathlon, leroyMerlin, mediamarkt, miravia, planetaHuerto, shein, sprinter, temu, tiktok, worten }
