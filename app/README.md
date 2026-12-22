@@ -455,6 +455,8 @@ Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6
 
 Leer datos maestros no usa D1.
 
+**Indicador** (`components/data/DataDot.tsx`): punto junto al título de Datos. Verde = los datos vienen del servidor; rojo = no responde y se usa la última copia; gris = comprobando, o sin servidor (`npm run dev`). Al pulsarlo se vuelven a pedir los datos.
+
 **Guardado** (`save` de la `MasterSource`):
 
 1. La app envía el dataset nuevo, la nota y el id de la versión sobre la que se ha trabajado.
@@ -828,7 +830,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
   - El Seguimiento de Shein sigue desactivado (sin probar con un listado real), así que todavía no guarda trackings.
 - **De filas a líneas** (`shared/src/history/lines.ts`): `historyLines` copia solo los campos de `HistoryLine`. `toIsoDate` entiende "10 julio 2026 16:34" (Shein), "3 nov 2026, 10:12 pm" (Temu), "23 Jul 2026 21:55" (Miravia), ISO y DD/MM/AAAA o MM/DD/AAAA. Las filas que no se pueden guardar (sin fecha, país desconocido…) se apartan con un aviso y el resto se guarda igual. Test golden: con exports reales de Shein, TikTok, Temu, Miravia y los 7 Mirakl, el importe sin IVA de cada línea es igual que el "PRECIO SIN IVA" del albarán.
 - **Nunca bloquea:** se manda en segundo plano y en orden (una cola). Si la API o D1 no responden, el lote se guarda en IndexedDB (`history-outbox`) y se reintenta al volver la conexión, cada 5 minutos o al pulsar el indicador. Un 400 (no debería pasar) se descarta con un aviso para no atascar la cola. Un 401 enseña "sesión caducada".
-- **Indicador** (`components/platform/HistoryDot.tsx`): punto junto al título de las plataformas conectadas. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
+- **Indicador** (`components/platform/HistoryDot.tsx`, sobre `components/StatusDot.tsx`): punto junto al título de las plataformas conectadas, del Historial y, con `sales` (texto sobre las ventas), de Productos, su ficha y el Dashboard. Verde = conectado; rojo = sin conexión o sin sesión; gris = comprobando. El tooltip dice si hay lotes pendientes y cuál fue el último guardado (o "ya estaba guardado", con quién y cuándo). Al pulsarlo, se vuelve a comprobar. Un solo aviso al perder la conexión, y otro al guardar lo pendiente.
 - **Historial** (`/historial`, `pages/HistoryPage.tsx`, `lib/imports.ts`): los lotes con filtros (canal, paso, solo los míos) y "Cargar más". Al pulsar una fila salen sus líneas (Nueva / Modificada). "Deshacer" pide confirmación con lo que va a pasar (lo calcula el servidor en ese momento) o, si no se puede, con los lotes que hay que deshacer antes (enlazados). El tooltip del punto de cada plataforma enlaza al historial de ese canal.
 - **Empezar de cero (21/12/2026):** la D1 remota se vació (solo tenía el export de Miravia de prueba) para cargar los datos de verdad con lotes y deshacer ya funcionando.
 - **En local:** Vite manda `/api` a `wrangler dev` (puerto 8787, `server.proxy` en `vite.config.ts`). Con `npm run dev:api` en otra terminal, el punto sale verde. Sin él, rojo, y la app funciona igual.

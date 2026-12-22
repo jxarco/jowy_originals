@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import { DataTable } from '@/components/data-table/data-table'
 import { FavStar } from '@/components/FavStar'
 import { PageHeader } from '@/components/PageHeader'
+import { HistoryDot } from '@/components/platform/HistoryDot'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDraftMaster } from '@/lib/draft'
 import { useMaster } from '@/lib/master'
@@ -46,6 +47,7 @@ export function ProductsPage() {
       <PageHeader
         title="Productos"
         icon={Boxes}
+        titleExtra={<HistoryDot sales />}
         meta={
           <p className="text-muted-foreground">
             Catálogo de productos{state.status === 'ready' && ` · ${rows.length} productos`}. Pulsa uno para ver su ficha.

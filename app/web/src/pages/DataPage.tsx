@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
+import { DataDot } from '@/components/data/DataDot'
 import { HistoryPanel } from '@/components/data/HistoryPanel'
 import { IssuesList } from '@/components/data/IssuesList'
 import { ProfilePanel } from '@/components/data/ProfilePanel'
@@ -40,6 +41,7 @@ export function DataPage() {
       <PageHeader
         title="Datos"
         icon={Database}
+        titleExtra={<DataDot />}
         meta={<p className="text-muted-foreground">Productos, mapa de SKUs, mensajes, tarifas y perfil de empresa: los datos de la empresa que usan las herramientas.</p>}
         center={
           <Tabs value={tab} onValueChange={(v) => navigate(v === 'resumen' ? '/ajustes/datos' : `/ajustes/datos/${v}`)}>

@@ -17,6 +17,7 @@ import { BreakdownBars, KpiCards, Section, TrendChart } from '@/components/dashb
 import { ProductSheet } from '@/components/dashboard/ProductSheet'
 import { fmtMetric, fmtPct, seriesConfig } from '@/components/dashboard/format'
 import { PageHeader } from '@/components/PageHeader'
+import { HistoryDot } from '@/components/platform/HistoryDot'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -156,6 +157,7 @@ export function DashboardPage() {
       <PageHeader
         title="Dashboard"
         icon={LayoutDashboard}
+        titleExtra={<HistoryDot sales />}
         meta={<p className="text-muted-foreground">Ventas de las tiendas web y las plataformas: qué se vende, dónde y cuándo.</p>}
       />
 

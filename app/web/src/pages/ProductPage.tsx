@@ -8,6 +8,7 @@ import { ProductSales } from '@/components/dashboard/ProductSheet'
 import { fmtEur2 } from '@/components/dashboard/format'
 import { FavStar } from '@/components/FavStar'
 import { PageHeader } from '@/components/PageHeader'
+import { HistoryDot } from '@/components/platform/HistoryDot'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -80,6 +81,7 @@ function ProductView({ master, product, back, pending }: { master: MasterData; p
         titleExtra={
           <>
             <FavStar sku={sku} on={isFav} className="size-8" />
+            <HistoryDot sales />
             {pending && <Badge variant="outline" className="text-amber-600 dark:text-amber-400">Cambio sin guardar</Badge>}
           </>
         }
