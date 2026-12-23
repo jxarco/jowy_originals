@@ -1,8 +1,7 @@
-import { CircleSlash, EllipsisVertical, Eye, Plus, Trash2 } from 'lucide-react'
+import { EllipsisVertical, Eye, FilePlus, Plus, Upload } from 'lucide-react'
 import type { Guide } from '../types'
 
-// Texto de "Web" del manual de la app actual, adaptado a la versión nueva: aquí todavía solo se lee de
-// WooCommerce (facturar, notas y cambios de estado siguen en la app actual).
+// Texto de "Web" del manual de la app actual, adaptado a la versión nueva (README §7 y §21).
 
 export const webGuide: Guide = {
   id: 'web',
@@ -21,7 +20,7 @@ export const webGuide: Guide = {
           type: 'list',
           items: [
             '**Lee los pedidos existentes.**',
-            '**Modifica datos del pedido (estado, seguimiento y facturación).** En esta versión nueva aún está desactivado: por ahora se hace desde la app actual.',
+            '**Modifica datos del pedido:** estado, nota de seguimiento al cliente y factura. Siempre pide confirmación antes, y el cambio se hace en la tienda de verdad.',
           ],
         },
       ],
@@ -36,15 +35,15 @@ export const webGuide: Guide = {
           ],
         },
         {
-          title: 'Carga del listado de envíos (CBL)',
+          title: 'Carga del listado de envíos (CBL o SEUR)',
           blocks: [
             {
               type: 'p',
-              text: 'En la parte superior de la aplicación se encuentra el área de carga de archivos, donde se puede arrastrar el archivo XLSX generado desde CBL (o hacer clic para buscarlo). Al cargarlo, la aplicación relaciona cada fila con los pedidos de WooCommerce, **sincronizando únicamente los pedidos cuyo número esté incluido en el campo de referencia**.',
+              text: 'Arrastra el archivo `.xlsx` de CBL o SEUR a cualquier parte de la pantalla, o pulsa **Elegir ficheros**. También se puede soltar en **Inicio**. Solo hay un listado a la vez: al cargar otro, sustituye al anterior. Al cargarlo, la aplicación relaciona cada fila con los pedidos de WooCommerce, **sincronizando únicamente los pedidos cuyo número esté incluido en el campo de referencia**.',
             },
             {
               type: 'p',
-              text: 'Si un envío no tiene número de referencia, **no podrá ser leído ni sincronizado por la aplicación**. En listados de más de 100 pedidos el proceso puede ir más lento, y es normal.',
+              text: 'Si un envío no tiene número de referencia, **no se puede relacionar con su pedido** y sale en la pestaña **Otros**. En listados de más de 100 pedidos el proceso puede ir más lento, y es normal.',
             },
           ],
         },
@@ -58,7 +57,11 @@ export const webGuide: Guide = {
             { type: 'shot', caption: 'Pestañas de compañía' },
             {
               type: 'p',
-              text: 'Al abrir una pestaña, la aplicación carga los pedidos de esa compañía y los cruza con el listado de CBL. **En ese momento es cuando se piden las claves de acceso**, si no estaban guardadas.',
+              text: 'Al abrir una pestaña, la aplicación se conecta con esa tienda, carga sus pedidos y los cruza con el listado.',
+            },
+            {
+              type: 'p',
+              text: 'Arriba a la derecha se elige el **transporte** (CBL, SEUR o CTT). De él depende el enlace de seguimiento que recibe el cliente, y empieza siempre en CBL: **si el listado es de SEUR, cámbialo antes de enviar nada**.',
             },
           ],
         },
@@ -72,23 +75,42 @@ export const webGuide: Guide = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Muestra los pedidos de uno en uno, con la información completa del pedido y sus datos de facturación (número y fecha de factura). Debajo aparece el mensaje de seguimiento que se enviará al cliente como nota en WooCommerce, que también puede copiarse a mano. Abajo están los controles para pasar de un pedido a otro.',
+                  text: 'Muestra los pedidos de uno en uno, con la información completa del pedido y sus datos de facturación (número y fecha de factura). Debajo aparece el mensaje de seguimiento para el cliente, que también puede copiarse a mano. Abajo están los controles para pasar de un pedido a otro. Desde aquí se factura.',
                 },
               ],
             },
             {
               type: 'action',
-              icon: Trash2,
-              title: 'Limpiar datos anteriores',
-              blocks: [{ type: 'p', text: 'Quita los datos cargados y vacía la tabla, para cargar un listado nuevo y empezar de cero.' }],
+              icon: FilePlus,
+              title: 'Facturar',
+              blocks: [
+                {
+                  type: 'p',
+                  text: 'Si el pedido no tiene factura, escribe el **número** (sin el prefijo de la tienda, que se pone solo) y la **fecha**, y pulsa **Facturar**. Antes de hacerlo se ve un resumen para revisarlo.',
+                },
+                {
+                  type: 'list',
+                  items: [
+                    'La casilla **Añadir nota de seguimiento** viene marcada: además de facturar, **envía el mensaje de seguimiento al cliente**. Desmárcala si solo quieres facturar.',
+                    'Primero se envía la nota y luego se factura. Si falla la factura, la nota ya puede haber salido: **desmarca la casilla antes de repetir**.',
+                    'Un pedido que ya tiene factura no se puede volver a facturar desde aquí.',
+                  ],
+                },
+              ],
+            },
+            {
+              type: 'action',
+              icon: Upload,
+              title: 'Cargar otro listado',
+              blocks: [{ type: 'p', text: 'Sustituye el listado cargado por otro nuevo.' }],
             },
             {
               type: 'action',
               icon: Plus,
               title: 'Nuevo pedido',
               blocks: [
-                { type: 'p', text: 'Abre una ventana para un pedido suelto, sin cargar un listado de CBL, con estas operaciones:' },
-                { type: 'list', items: ['**Enviar nota de seguimiento al cliente**', '**Facturar pedido**', '**Cambiar estado del pedido**'] },
+                { type: 'p', text: 'Abre una ventana para un pedido suelto, sin que venga en el listado, con estas operaciones:' },
+                { type: 'list', items: ['**Enviar nota al cliente**, con el mensaje de seguimiento.', '**Facturar** (aquí no se envía la nota).', '**Guardar estado**: cambia el pedido a cualquier estado de WooCommerce, también Cancelado o Reembolsado.'] },
                 {
                   type: 'p',
                   text: 'Es útil para enviar a mano seguimientos de SEUR, para pedidos que no entraron bien en el flujo automático y para pedidos pendientes o en situaciones excepcionales. A la derecha se muestra el mensaje de seguimiento, listo para copiar.',
@@ -98,23 +120,26 @@ export const webGuide: Guide = {
             {
               type: 'action',
               icon: EllipsisVertical,
-              title: 'Más opciones',
+              title: 'Acciones con varios pedidos',
               blocks: [
                 {
                   type: 'list',
                   items: [
                     '**Abrir pedidos**: abre los pedidos seleccionados en WooCommerce.',
-                    '**Marcar seleccionados**: cambia el estado de **todos los pedidos seleccionados** al estado elegido.',
+                    '**Marcar seleccionados**: cambia los pedidos seleccionados a **Enviado**, **1a Reseña** o **Completado**. Antes sale la lista de los que se van a cambiar.',
                     '**Actualizar pedidos**: vuelve a leer los pedidos de WooCommerce.',
                   ],
                 },
               ],
             },
+            { type: 'p', text: 'Al marcar, solo se cambian los pedidos que cumplen esto; los demás se dejan como están:' },
             {
-              type: 'action',
-              icon: CircleSlash,
-              title: 'Desactivado en esta versión',
-              blocks: [{ type: 'p', text: 'Facturar, enviar notas y cambiar estados salen desactivados hasta que se pruebe la escritura en WooCommerce. Mientras tanto, se hacen en la app actual.' }],
+              type: 'list',
+              items: [
+                '**Enviado**: está Procesando o En espera, y ya tiene factura.',
+                '**1a Reseña**: el envío está Entregado, y el pedido, Procesando, En espera o Enviado.',
+                '**Completado**: el envío está Entregado, y el pedido, Enviado o en 1a Reseña.',
+              ],
             },
           ],
         },
@@ -122,8 +147,8 @@ export const webGuide: Guide = {
           title: 'Tabla de pedidos',
           blocks: [
             { type: 'p', text: 'En el centro hay una tabla con un pedido por fila. Se pueden ocultar o mostrar columnas y filtrar por:' },
-            { type: 'list', items: ['**Nombre del cliente**', '**Estado del pedido**', '**Situación (estado de CBL)**', '**Fecha de documentación**'] },
-            { type: 'p', text: 'Cada fila tiene sus acciones según la situación del pedido (WooCommerce + CBL), como **cambiar de estado**.' },
+            { type: 'list', items: ['**Nombre del cliente**', '**Estado del pedido**', '**Situación del envío**', '**Fecha de documentación**'] },
+            { type: 'p', text: 'Cada fila tiene un botón para ver su mensaje y un menú para abrir el pedido, copiar el nombre y cambiar el estado (solo salen los estados posibles en ese momento). Si sale **No encontrado**, ese número de pedido no está en la tienda.' },
           ],
         },
       ],
@@ -137,7 +162,7 @@ export const webGuide: Guide = {
         },
         {
           type: 'p',
-          text: 'Se usa menos: sirve para consultar algo concreto. Igual que **Gestión de pedidos**, se conecta a WooCommerce con las claves de cada compañía (**Clave de cliente** y **Clave secreta**).',
+          text: 'Se elige la tienda y de cuántos días atrás se quieren ver los pedidos (hasta 120). Salen los que están **Procesando** o **En espera**, con una fila por producto. Se conecta sola, igual que **Gestión de pedidos**, y no cambia nada en WooCommerce.',
         },
       ],
     },

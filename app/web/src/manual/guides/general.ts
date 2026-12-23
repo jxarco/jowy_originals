@@ -203,7 +203,7 @@ export const generalGuide: Guide = {
           blocks: [
             {
               type: 'p',
-              text: 'Facturar, enviar notas y cambiar estados se hace directamente en WooCommerce, y una nota le llega al cliente. Si da error a mitad, **abre el pedido en WooCommerce antes de repetirlo** y mira si se llegó a hacer, para no facturar ni avisar dos veces.',
+              text: 'Facturar, enviar notas y cambiar estados se hace directamente en WooCommerce, y una nota le llega al cliente. Si da error, **abre el pedido en WooCommerce antes de repetirlo** y mira si se llegó a hacer, para no facturar ni avisar dos veces.',
             },
           ],
         },
