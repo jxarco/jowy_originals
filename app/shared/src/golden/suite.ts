@@ -9,7 +9,7 @@ import { prepareRows } from '../engine/prepare'
 import { buildStockList, stockToTsv } from '../engine/stock'
 import type { PlatformConfig } from '../engine/types'
 import { formatDateDMYPadded } from '../util/dates'
-import { readFirstSheetRows } from '../xlsx'
+import { readPlatformRows } from '../detect'
 import { golden, hasGoldenDir, loadMaster, missingGolden, readBytes, sheetsOf } from './helpers'
 
 // Suite golden común a todas las plataformas: misma entrada que en la app actual → mismos ficheros.
@@ -68,7 +68,7 @@ export function goldenSuite(spec: GoldenSpec) {
     })
 
     const master = loadMaster()
-    const readInput = (name: string) => readFirstSheetRows(readBytes(golden(name)), config.read)
+    const readInput = (name: string) => readPlatformRows(readBytes(golden(name)), config, 'orders')
 
     for (const [input, output] of spec.stock ?? []) {
       it(`stock: ${input} → ${output}`, () => {
@@ -93,7 +93,7 @@ export function goldenSuite(spec: GoldenSpec) {
     for (const [input, trackingInput, output] of spec.tracking ?? []) {
       it(`seguimiento: ${input} + ${trackingInput} → ${output}`, () => {
         const prepared = prepareRows(readInput(input), config, master, 'pedidos')
-        const trackingRows = readFirstSheetRows(readBytes(golden(trackingInput)), { raw: config.read.raw })
+        const trackingRows = readPlatformRows(readBytes(golden(trackingInput)), config, 'tracking')
         const result = buildTracking(prepared, config, trackingRows)
         expect(result.errors.map((e) => e.row)).toEqual(spec.trackingMissing ?? [])
         const file = trackingFile(config, result.data, spec.date)

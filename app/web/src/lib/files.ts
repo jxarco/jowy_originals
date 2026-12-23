@@ -1,7 +1,10 @@
-import { type OutputFile, readFirstSheetRows, type ReadOptions, type Row } from '@jowy/shared'
+import type { OutputFile, Row } from '@jowy/shared'
 
-/** Lee varios xlsx, cada uno por separado. */
-export async function readXlsxFiles(files: File[], options: ReadOptions): Promise<{ name: string; rows: Row[] }[]> {
+/** Lee varios xlsx, cada uno por separado, con la función que se le pase. */
+export async function readXlsxFiles(
+  files: File[],
+  read: (data: ArrayBuffer) => Row[],
+): Promise<{ name: string; rows: Row[] }[]> {
   const out: { name: string; rows: Row[] }[] = []
   for (const file of files) {
     const lower = file.name.toLowerCase()
@@ -9,7 +12,7 @@ export async function readXlsxFiles(files: File[], options: ReadOptions): Promis
       throw new Error(`"${file.name}" no es un .xlsx`)
     }
     try {
-      out.push({ name: file.name, rows: readFirstSheetRows(await file.arrayBuffer(), options) })
+      out.push({ name: file.name, rows: read(await file.arrayBuffer()) })
     } catch (e) {
       throw new Error(`No se pudo leer "${file.name}": ${e instanceof Error ? e.message : String(e)}`)
     }

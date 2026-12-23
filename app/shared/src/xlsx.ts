@@ -14,7 +14,7 @@ export interface ReadOptions {
 }
 
 /** Recalcula el rango de la hoja a partir de las celdas reales y fija la fila de inicio (como fixSheetRef). */
-function fixSheetRef(sheet: XLSX.WorkSheet, startRow: number): XLSX.WorkSheet {
+export function fixSheetRef(sheet: XLSX.WorkSheet, startRow: number): XLSX.WorkSheet {
   let minC = Infinity
   let maxR = 0
   let maxC = 0

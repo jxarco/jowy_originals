@@ -7,6 +7,7 @@ import {
   type PlatformConfig,
   type PlatformId,
   prepareRows,
+  readPlatformRows,
 } from '@jowy/shared'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -134,7 +135,7 @@ export function useFileLoader() {
 
   /** Lee los ficheros de un tipo, descarta duplicados y los añade a la plataforma. */
   const addFiles = async (id: PlatformId, config: PlatformConfig, group: FileGroup, files: File[]) => {
-    const read = await readXlsxFiles(files, group === 'tracking' ? { raw: config.read.raw } : config.read)
+    const read = await readXlsxFiles(files, (data) => readPlatformRows(data, config, group === 'tracking' ? 'tracking' : 'orders'))
     for (const f of read.filter((f) => f.rows.length === 0)) {
       toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
     }

@@ -65,6 +65,7 @@ export interface PlatformConfig {
   /** Nombre que sale en los ficheros y en el listado de stock (p. ej. "SHEIN"). */
   name: string
   countries: readonly Country[]
+  /** startRow: fila habitual de la cabecera; manda la que se detecta en cada fichero (readPlatformRows). */
   read: { raw: boolean; startRow: number }
   columns: PlatformColumns
   /** Filtra o combina filas antes de procesar los pedidos (_onParseData). */

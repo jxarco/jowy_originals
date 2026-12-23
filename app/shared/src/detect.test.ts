@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { detectedPlatforms, detectFile, detectFromAoA, orderSignature } from './detect'
+import { detectedPlatforms, detectFile, detectFromAoA, orderSignature, readPlatformRows } from './detect'
 import { golden, hasGoldenDir, missingGolden, readBytes } from './golden/helpers'
 import { shein } from './platforms/shein'
 import { temu } from './platforms/temu'
 import { tiktok } from './platforms/tiktok'
+import { PLATFORM_CONFIGS } from './platforms/index'
+import { readFirstSheetRows, writeSingleSheet } from './xlsx'
 
 describe('detectFromAoA', () => {
   it('reconoce la cabecera en la primera fila', () => {
@@ -30,6 +32,32 @@ describe('detectFromAoA', () => {
     const det = detectFromAoA([['Destinatario', 'Nº de envío', 'Otra']])
     expect(det[0]).toMatchObject({ kind: 'tracking', carrier: 'CTT' })
     expect(detectedPlatforms(det).sort()).toEqual(['temu', 'tiktok'])
+  })
+})
+
+describe('readPlatformRows', () => {
+  const header = orderSignature(temu)
+  const order = header.map((_, i) => `v${i}`)
+  const expected = [Object.fromEntries(header.map((h, i) => [h, `v${i}`]))]
+
+  it.each([0, 5, 6, 9])('lee los pedidos con la cabecera tras %i filas', (n) => {
+    const above = Array.from({ length: n }, () => ['aviso'])
+    expect(readPlatformRows(writeSingleSheet([...above, header, order]), temu, 'orders')).toEqual(expected)
+  })
+
+  it('cuenta también las filas vacías de arriba', () => {
+    expect(readPlatformRows(writeSingleSheet([[], [], header, order]), temu, 'orders')).toEqual(expected)
+  })
+
+  it('lee el seguimiento aunque la cabecera no esté en la primera fila', () => {
+    const bytes = writeSingleSheet([['Listado'], [], ['Destinatario', 'Nº de envío'], ['A', '1']])
+    expect(readPlatformRows(bytes, temu, 'tracking')).toEqual([{ Destinatario: 'A', 'Nº de envío': '1' }])
+  })
+
+  it('si no reconoce el fichero, usa la fila habitual', () => {
+    const above = Array.from({ length: 5 }, () => ['aviso'])
+    expect(readPlatformRows(writeSingleSheet([...above, ['a'], ['1']]), temu, 'orders')).toEqual([{ a: '1' }])
+    expect(readPlatformRows(writeSingleSheet([['a'], ['1']]), temu, 'tracking')).toEqual([{ a: '1' }])
   })
 })
 
@@ -65,6 +93,14 @@ describe.skipIf(!hasGoldenDir())('detectFile con exports reales', () => {
     const det = detectFile(readBytes(golden(file)))
     expect(det[0]?.kind).toBe('orders')
     expect(detectedPlatforms(det)).toEqual([platform])
+  })
+
+  it.each([...CASES, ...MIRAKL_CASES])('%s se lee igual que con la fila fija', (file, platform) => {
+    const config = PLATFORM_CONFIGS[platform as keyof typeof PLATFORM_CONFIGS]!
+    const bytes = readBytes(golden(file))
+    const rows = readPlatformRows(bytes, config, 'orders')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows).toEqual(readFirstSheetRows(bytes, config.read))
   })
 
   it.each(MIRAKL_CASES)('%s → %s (y otros Mirakl)', (file, platform) => {

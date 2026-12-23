@@ -2,6 +2,7 @@ import * as XLSX from 'xlsx'
 import type { PlatformConfig } from './engine/types'
 import { PLATFORM_CONFIGS } from './platforms/index'
 import type { PlatformId } from './platforms'
+import { fixSheetRef, readFirstSheetRows, type Row } from './xlsx'
 
 // Reconoce de qué plataforma (y de qué tipo) es un xlsx mirando sus cabeceras. Sirve para avisar si se carga un
 // fichero en la plataforma equivocada y, más adelante, para una zona de carga única que reparta cada fichero solo.
@@ -80,8 +81,20 @@ export function detectFile(data: ArrayBuffer | Uint8Array, configs?: PlatformCon
   const workbook = XLSX.read(data, { type: 'array', sheetRows: HEADER_SCAN_ROWS })
   const name = workbook.SheetNames[0]
   if (!name) return []
-  const aoa = XLSX.utils.sheet_to_json<unknown[]>(workbook.Sheets[name]!, { header: 1, raw: false, defval: '' })
+  // Desde la fila 1 real: si no, headerRow saldría descontado cuando la hoja empieza más abajo
+  const sheet = fixSheetRef(workbook.Sheets[name]!, 0)
+  const aoa = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '' })
   return detectFromAoA(aoa, configs)
+}
+
+/**
+ * Filas de un fichero de una plataforma, leídas desde la fila donde está su cabecera. Si no se reconoce (p. ej. se ha
+ * cargado con "Cargar aquí"), desde la fila habitual: la de la plataforma en pedidos, la primera en seguimiento.
+ */
+export function readPlatformRows(data: ArrayBuffer | Uint8Array, config: PlatformConfig, kind: Detection['kind']): Row[] {
+  const usual = kind === 'orders' ? config.read.startRow : 0
+  const startRow = detectFile(data, [config]).find((d) => d.kind === kind)?.headerRow ?? usual
+  return readFirstSheetRows(data, { raw: config.read.raw, startRow })
 }
 
 /** Plataformas a las que puede pertenecer un fichero (pedidos o, si es de seguimiento, las de ese transportista). */

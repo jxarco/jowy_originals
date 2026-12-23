@@ -1,4 +1,5 @@
 import {
+  readFirstSheetRows,
   type Row,
   SHIPMENT_STATUS,
   SHIPMENT_TRANSPORTS,
@@ -70,7 +71,7 @@ export function WebTrackingPage() {
 
   const load = useCallback(async (files: File[]) => {
     try {
-      const [first] = await readXlsxFiles(files.slice(0, 1), { raw: false, startRow: 0 })
+      const [first] = await readXlsxFiles(files.slice(0, 1), (data) => readFirstSheetRows(data))
       if (!first) return
       if (first.rows.length && !('REFERENCIA' in first.rows[0]!)) {
         toast.error(`"${first.name}" no parece un listado de envíos (no tiene REFERENCIA).`)

@@ -238,7 +238,7 @@ El flujo:
 
 `web/src/lib/loader.ts` (`useFileLoader`) es común a todas las plataformas.
 
-- **Detección:** cada xlsx se identifica por sus cabeceras (`shared/src/detect.ts`), que dicen de qué plataforma y de qué tipo es (pedidos, seguimiento). Las firmas salen solas de cada configuración.
+- **Detección:** cada xlsx se identifica por sus cabeceras (`shared/src/detect.ts`), que dicen de qué plataforma y de qué tipo es (pedidos, seguimiento). Las firmas salen solas de cada configuración. También dicen en qué fila está la cabecera, y el fichero se lee desde ahí (`readPlatformRows`); la fila de la configuración (`read.startRow`) solo se usa si no se reconoce.
 - **Mismo tipo, otra pestaña:** si sueltas en Pedidos un listado de seguimiento de la misma plataforma, se carga en su pestaña. La app cambia a esa pestaña solo si todos los ficheros soltados son del mismo tipo.
 - **Otra plataforma:** se avisa, con las opciones "Llevar a X" y "Cargar aquí".
 - **Duplicados:** un fichero ya cargado se rechaza.
