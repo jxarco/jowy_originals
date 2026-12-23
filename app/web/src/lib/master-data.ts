@@ -31,7 +31,8 @@ import seurUrl from '../../../data/seur.xlsx?url'
 // se quedan en este navegador (IndexedDB). En Cloudflare es `worker`: las mismas llamadas contra el Worker, que
 // guarda cada versión en R2 para todos (README §8.9). El resto de la app no cambia.
 //
-// Si la fuente falla (sin red, Worker caído), se usa la última copia buena guardada en el navegador y se avisa.
+// Si la fuente falla (sin red, Worker caído) o tarda demasiado, se usa la última copia buena del navegador y, sin
+// ella, los datos de base. Las herramientas lo avisan (components/data/MasterNotice.tsx).
 
 export interface MasterSource {
   kind: 'local' | 'worker'
@@ -138,25 +139,47 @@ export const localSource: MasterSource & { resetToRepo(): Promise<void>; repoCha
 /** Otra persona ha guardado una versión después de la que se estaba editando. */
 export class MasterConflictError extends Error {}
 
+/** Lo que se espera a que el servidor empiece a responder, y a que termine de llegar la respuesta. */
+const REPLY_TIMEOUT = 10_000
+const BODY_TIMEOUT = 30_000
+
 async function masterApi<T>(path: string, payload?: unknown): Promise<{ status: number; body: T | null }> {
   let r: Response
+  // Solo al leer: cortar un guardado a medias dejaría la duda de si se ha guardado
+  const abort = new AbortController()
+  const limit = (ms: number) => (payload === undefined ? setTimeout(() => abort.abort(), ms) : undefined)
+  let timer = limit(REPLY_TIMEOUT)
   try {
     r = await fetch(`/api/master${path}`, {
+      signal: abort.signal,
       credentials: 'same-origin',
       cache: 'no-store',
       redirect: 'manual',
       ...(payload !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
     })
   } catch {
-    throw new Error('Sin conexión con el servidor de datos')
+    throw new Error(abort.signal.aborted ? 'El servidor de datos no responde' : 'Sin conexión con el servidor de datos')
+  } finally {
+    clearTimeout(timer)
   }
   if (isSessionResponse(r)) {
     reportSessionExpired()
     throw new Error('La sesión ha caducado')
   }
+  timer = limit(BODY_TIMEOUT)
   const body = (await r.json().catch(() => null)) as T | null
+  clearTimeout(timer)
+  // Una respuesta a medias no puede pasar por "no hay nada guardado"
+  if (r.ok && body === null) throw new Error('La respuesta del servidor de datos no ha llegado entera')
   if (!r.ok && r.status !== 404 && r.status !== 409) throw new Error((body as { error?: string } | null)?.error ?? `El servidor de datos respondió ${r.status}`)
   return { status: r.status, body }
+}
+
+/** La versión actual, o `{ id: null }` si el servidor dice expresamente que no hay ninguna guardada. */
+async function fetchCurrent(): Promise<DatasetVersion | { id: null }> {
+  const { status, body } = await masterApi<DatasetVersion | { id: null }>('/current')
+  if (status !== 200 || !body || body.id === undefined) throw new Error('El servidor de datos no ha dicho cuál es la versión actual')
+  return body
 }
 
 const workerVersions = new Map<string, Dataset>()
@@ -184,17 +207,17 @@ async function postVersion(content: DatasetContent, note: string | null, base: s
 export const workerSource: MasterSource = {
   kind: 'worker',
   async currentVersion() {
-    const { body } = await masterApi<{ id: string | null }>('/current')
-    return body?.id ?? (await loadRepoData()).dataset.version.id
+    const body = await fetchCurrent()
+    return body.id ?? (await loadRepoData()).dataset.version.id
   },
   async load() {
-    const { body } = await masterApi<DatasetVersion | { id: null }>('/current')
+    const body = await fetchCurrent()
     // Todavía no hay nada en el servidor: los ficheros de app/data/ (la primera vez que se guarde, se suben)
-    if (!body?.id) return (await loadRepoData()).dataset
+    if (!body.id) return (await loadRepoData()).dataset
     const ds = await fetchVersion(body.id)
     if (!ds) throw new Error('Falta en el servidor la versión actual de los datos')
     // Fecha, autor y nota del último guardado (si se volvió a un contenido anterior, el fichero lleva los de entonces)
-    return { ...ds, version: body as DatasetVersion }
+    return { ...ds, version: body }
   },
   async save(content, note) {
     const editing = currentDataset()
@@ -231,8 +254,11 @@ export interface MasterDataState {
   master: MasterData | null
   tariffs: Tariffs | null
   issues: Issue[]
-  /** Los datos vienen de la copia del navegador porque la fuente no responde. */
-  offline: boolean
+  /**
+   * La fuente no responde y se usa otra cosa: `copy` = la copia de este navegador; `base` = los datos de base de la
+   * app (app/data/ y los valores del código), que pueden no ser los de la empresa. `false` = datos de la fuente.
+   */
+  offline: false | 'copy' | 'base'
   /** Hay una versión local más antigua que los ficheros del repo. */
   repoChanged: boolean
   error: string | null
@@ -262,11 +288,13 @@ async function fetchState(): Promise<MasterDataState> {
     publish(readyState(ds, { offline: false, repoChanged: masterSource.kind === 'local' && (await localSource.repoChanged()) }))
     idbSet(K_CACHE, ds).catch(() => {})
   } catch (e) {
-    // Sin fuente: la última copia buena del navegador
+    // Sin fuente: lo que ya estaba cargado o la copia del navegador, si son datos guardados por la empresa
     const cached = await idbGet<Dataset>(K_CACHE).catch(() => undefined)
-    // Sin copia (navegador nuevo) y el servidor no responde: los ficheros de app/data/, también sin poder guardar
-    const fallback = cached ?? (masterSource.kind === 'worker' ? await loadRepoData().then((r) => r.dataset, () => undefined) : undefined)
-    if (fallback) publish(readyState(fallback, { offline: true }))
+    const copy = [state.dataset, cached].find((d) => d && d.version.author !== null)
+    // Sin copia (o la copia ya eran los datos de base): los ficheros de app/data/, también sin poder guardar
+    const base = copy ? undefined : await loadRepoData().then((r) => r.dataset, () => cached)
+    if (copy) publish(readyState(copy, { offline: 'copy' }))
+    else if (base) publish(readyState(base, { offline: 'base' }))
     else publish({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
   return state

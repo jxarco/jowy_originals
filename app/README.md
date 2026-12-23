@@ -319,7 +319,11 @@ La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`,
 - **Base:** los xlsx de `app/data/`. Se descargan como ficheros estáticos del propio build.
 - **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
 - **Ficheros del repo más nuevos:** si `app/data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
-- **Sin fuente:** si la fuente no responde, se usa la última copia buena guardada en el navegador (`master.cache`); con `workerSource` y sin copia (navegador nuevo), los ficheros de `app/data/`. La app sigue funcionando y solo se desactiva el guardado.
+- **Sin fuente:** la app sigue funcionando y solo se desactiva el guardado. `offline` dice qué se está usando:
+  - `copy`: lo último guardado por la empresa que tiene este navegador (lo ya cargado o `master.cache`). Aviso **naranja**.
+  - `base`: los ficheros de `app/data/` y los valores del código, porque no hay copia (o la copia ya era eso). Aviso **rojo**: no generar IVA ni albaranes. Mientras la empresa no haya guardado nada, cualquier corte sale en rojo.
+
+**Aviso** (`components/data/MasterNotice.tsx`): lo pinta `AppShell` encima de las páginas que usan estos datos (lista `PATHS`: plataformas, pedidos web, transporte, productos, Packer, respuestas y Datos), con un botón para reintentar. Una herramienta nueva que use datos maestros se añade a `PATHS`.
 
 `workerSource` habla con `/api/master` (§8.9). La copia del navegador y el guardado desactivado sin conexión funcionan igual.
 
@@ -466,11 +470,11 @@ Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6
 1. Al abrir la app se pide `currentVersion` (un fichero pequeño).
 2. Si coincide con la copia del navegador (`master.cache`), no se descarga nada más.
 3. Si no coincide, se descarga `versions/<id>.json` y se guarda como nueva copia.
-4. Si el servidor no responde, se sigue con la copia del navegador y se desactiva el guardado (§8.2).
+4. Si el servidor falla, tarda más de 10 s en responder (30 s más para terminar de llegar) o responde a medias, se sigue con la copia del navegador o los datos de base y se desactiva el guardado (§8.2). Al guardar no hay límite de tiempo.
 
 Leer datos maestros no usa D1.
 
-**Indicador** (`components/data/DataDot.tsx`): punto junto al título de Datos. Verde = los datos vienen del servidor; rojo = no responde y se usa la última copia; gris = comprobando, o sin servidor (`npm run dev`). Al pulsarlo se vuelven a pedir los datos.
+**Indicador** (`components/data/DataDot.tsx`): punto junto al título de Datos. Verde = los datos vienen del servidor; rojo = no responde y se usa la copia del navegador o los datos de base (§8.2); gris = comprobando, o sin servidor (`npm run dev`). Al pulsarlo se vuelven a pedir los datos.
 
 **Guardado** (`save` de la `MasterSource`):
 

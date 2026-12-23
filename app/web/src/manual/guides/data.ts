@@ -44,6 +44,10 @@ export const dataGuide: Guide = {
           type: 'p',
           text: 'Los datos se guardan en el servidor de la empresa. Cuando alguien guarda un cambio, **todo el mundo pasa a usar la versión nueva**. Cada guardado es una versión con fecha, autor y nota, así que siempre se puede ver qué cambió y volver atrás.',
         },
+        {
+          type: 'p',
+          text: 'Si no se pueden cargar esos datos, sale un aviso encima de las herramientas. **Naranja**: se usa la copia de este navegador, a la que le pueden faltar los últimos cambios. **Rojo**: se usan los datos de base de la app, que pueden estar anticuados; **no generes IVA ni albaranes** hasta que se quite. El botón **Reintentar** vuelve a pedir los datos.',
+        },
       ],
     },
     {

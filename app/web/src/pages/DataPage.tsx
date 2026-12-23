@@ -1,5 +1,5 @@
 import { contentOf, hasErrors, type SkuMapRecord } from '@jowy/shared'
-import { Database, Download, FolderGit2, Pencil, Plus, RefreshCw, TriangleAlert, WifiOff } from 'lucide-react'
+import { Database, Download, FolderGit2, Pencil, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -82,11 +82,6 @@ function Summary() {
 
   return (
     <div className="space-y-4">
-      {data.offline && (
-        <Banner icon={WifiOff} tone="warn">
-          Sin conexión con los datos: se está usando la última copia guardada en este navegador. Se puede trabajar, pero no editar.
-        </Banner>
-      )}
       {data.repoChanged && (
         <Banner icon={TriangleAlert} tone="warn">
           Los ficheros de app/data/ del repo han cambiado desde la última versión guardada en este navegador. Si ya se subieron tus cambios, vuelve a los del repo.

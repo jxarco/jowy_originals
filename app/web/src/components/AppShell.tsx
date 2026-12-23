@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import { MasterNotice } from '@/components/data/MasterNotice'
 import { AppSidebar } from '@/components/AppSidebar'
 import { CommandPalette } from '@/components/CommandPalette'
 import { ChangesDrawer } from '@/components/data/ChangesDrawer'
@@ -59,6 +60,7 @@ export function AppShell() {
           }}
         >
           <main className="min-w-0 flex-1 space-y-4 overflow-auto p-6">
+            <MasterNotice />
             <Outlet />
           </main>
           {/* Panel derecho: lo rellena la página con <SidePanelContent> (vacío = oculto) */}
