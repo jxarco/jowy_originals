@@ -245,4 +245,27 @@ describe('deshacer lotes', () => {
     expect((await post(env, orders([line({ quantity: 2 }), line({ quantity: 3 })]))).status).toBe(400)
   })
 
+  it('elimina del todo un lote deshecho sin tocar los demás, nunca uno activo ni de otra empresa', async () => {
+    const { env, sql } = setup()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    const remove = (e: Env, id: number) => app.request(`http://localhost/api/imports/${id}`, { method: 'DELETE' }, e)
+    const ids = async (q: string) =>
+      ((await (await app.request(`http://localhost/api/imports${q}`, {}, env)).json()) as { imports: { id: number }[] }).imports.map((i) => i.id)
+    await post(env, orders([line()]))
+    await post(env, orders([line({ quantity: 5 }), line({ lineKey: '2' })]))
+    expect((await remove(env, 2)).status).toBe(409)
+    expect((await undo(env, 2)).status).toBe(200)
+    expect(await ids('?undone=1')).toEqual([2])
+    expect(await ids('?undone=0')).toEqual([1])
+    const before = rows(sql)
+
+    expect((await remove({ ...env, COMPANY_ID: 'otra' }, 2)).status).toBe(404)
+    expect((await remove(env, 2)).status).toBe(200)
+    expect((await remove(env, 2)).status).toBe(404)
+    expect((await remove(env, 0)).status).toBe(400)
+    expect(await ids('')).toEqual([1])
+    expect(rows(sql)).toEqual(before)
+    vi.restoreAllMocks()
+  })
+
 })

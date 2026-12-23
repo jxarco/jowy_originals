@@ -158,7 +158,7 @@ export interface ImportRow {
 
 /**
  * Lotes guardados, del más nuevo al más viejo: `?limit=50&before=<id>` (página siguiente: los de id menor) y filtros
- * `channel`, `kind` y `mine=1` (solo los de quien pregunta).
+ * `channel`, `kind`, `mine=1` (solo los de quien pregunta) y `undone` (1 = solo los deshechos, 0 = solo los activos).
  */
 history.get('/imports', async (c) => {
   const q = c.req.query()
@@ -182,6 +182,8 @@ history.get('/imports', async (c) => {
     where.push('created_by = ?')
     args.push(c.var.user.email)
   }
+  if (q.undone === '1') where.push('undone_at IS NOT NULL')
+  if (q.undone === '0') where.push('undone_at IS NULL')
   const { results } = await d1(() =>
     c.env.DB.prepare(`SELECT ${IMPORT_COLUMNS} FROM imports WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`)
       .bind(...args, limit + 1)
@@ -288,6 +290,25 @@ history.post('/imports/:id/undo', async (c) => {
   return c.json({ deleted: detail.created, restored: detail.restored, undoneAt: now, undoneBy: user })
 })
 
+/**
+ * Elimina del todo un lote ya deshecho (no se puede recuperar). Sus líneas se quitaron al deshacerlo, así que aquí solo
+ * se borra su registro. Un lote activo no se puede eliminar: 409, antes hay que deshacerlo.
+ */
+history.delete('/imports/:id', async (c) => {
+  const id = Number(c.req.param('id'))
+  if (!Number.isSafeInteger(id) || id <= 0) return c.json({ error: 'Lote no válido' }, 400)
+  const db = c.env.DB
+  const company = c.env.COMPANY_ID
+  const gone = await d1(() =>
+    db.prepare('DELETE FROM imports WHERE id = ? AND company_id = ? AND undone_at IS NOT NULL RETURNING id').bind(id, company).first<{ id: number }>(),
+  )
+  if (!gone) {
+    const active = await d1(() => db.prepare('SELECT id FROM imports WHERE id = ? AND company_id = ?').bind(id, company).first())
+    return active ? c.json({ error: 'Antes de eliminar el lote hay que deshacerlo' }, 409) : c.json({ error: 'No existe ese lote' }, 404)
+  }
+  console.log(JSON.stringify({ history: 'delete', user: c.var.user.email, import: id }))
+  return c.json({ ok: true })
+})
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 /** Tope de líneas por petición (plan gratuito: cada fila leída cuenta). Con el histórico actual sobra. */

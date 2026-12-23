@@ -1,6 +1,6 @@
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 
-// Lotes del historial de pedidos (README §20): listarlos, ver sus líneas y deshacerlos. Página: /historial.
+// Lotes del historial de pedidos (README §20): listarlos, ver sus líneas, deshacerlos y eliminar los deshechos. Página: /historial.
 
 export interface ImportRow {
   id: number
@@ -52,7 +52,7 @@ export class ImportsError extends Error {
   }
 }
 
-async function call<T>(path: string, method: 'GET' | 'POST' = 'GET'): Promise<T> {
+async function call<T>(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET'): Promise<T> {
   let r: Response
   try {
     r = await fetch(`/api/${path}`, { method, credentials: 'same-origin', cache: 'no-store', redirect: 'manual' })
@@ -69,18 +69,30 @@ async function call<T>(path: string, method: 'GET' | 'POST' = 'GET'): Promise<T>
   return body as T
 }
 
-export function listImports(f: { before?: number; channel?: string; kind?: string; mine?: boolean } = {}): Promise<{ imports: ImportRow[]; more: boolean }> {
+export interface ImportFilters {
+  channel?: string
+  kind?: string
+  mine?: boolean
+  /** true = solo los deshechos; false = solo los activos. */
+  undone?: boolean
+}
+
+export function listImports(f: ImportFilters & { before?: number } = {}): Promise<{ imports: ImportRow[]; more: boolean }> {
   const q = new URLSearchParams({ limit: '50' })
   if (f.before) q.set('before', String(f.before))
   if (f.channel) q.set('channel', f.channel)
   if (f.kind) q.set('kind', f.kind)
   if (f.mine) q.set('mine', '1')
+  if (f.undone !== undefined) q.set('undone', f.undone ? '1' : '0')
   return call(`imports?${q}`)
 }
 
 export const importDetail = (id: number) => call<ImportDetail>(`imports/${id}`)
 
 export const undoImport = (id: number) => call<{ deleted: number; restored: number; undoneAt: string; undoneBy: string }>(`imports/${id}/undo`, 'POST')
+
+/** Elimina del todo un lote ya deshecho. */
+export const deleteImport = (id: number) => call<{ ok: true }>(`imports/${id}`, 'DELETE')
 
 export const fmtDateTime = (iso: string) =>
   new Date(iso).toLocaleString('es-ES', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' })

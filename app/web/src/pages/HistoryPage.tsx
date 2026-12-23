@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, History, LoaderCircle, RotateCcw, TriangleAl
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { UndoneLots } from '@/components/history/UndoneLots'
 import { HistoryDot } from '@/components/platform/HistoryDot'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
@@ -26,10 +27,9 @@ import {
   listImports,
   undoImport,
 } from '@/lib/imports'
-import { cn } from '@/lib/utils'
 
 // Historial (README §20): los lotes que la app ha guardado en D1, del más nuevo al más viejo. Cada uno se puede abrir
-// para ver sus líneas y deshacer (borra las líneas que creó y devuelve a como estaban las que modificó).
+// para ver sus líneas y deshacer (borra las líneas que creó y devuelve a como estaban las que modificó). Los deshechos salen aparte, debajo, y ahí se pueden eliminar del todo (UndoneLots).
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
@@ -68,8 +68,9 @@ export function HistoryPage() {
   const [details, setDetails] = useState<Record<number, ImportDetail | 'loading' | { error: string }>>({})
   const [undoing, setUndoing] = useState<ImportRow | null>(null)
   const [reload, setReload] = useState(0)
+  const [undoneReload, setUndoneReload] = useState(0)
 
-  const filters = { channel: channel === 'all' ? undefined : channel, kind: kind === 'all' ? undefined : kind, mine }
+  const filters = { channel: channel === 'all' ? undefined : channel, kind: kind === 'all' ? undefined : kind, mine, undone: false }
   const key = `${channel}|${kind}|${mine}|${reload}`
   const current = list?.key === key ? list : null
   const rows = current && 'rows' in current ? current.rows : null
@@ -81,7 +82,7 @@ export function HistoryPage() {
   useEffect(() => {
     let alive = true
     const [c, k, m] = key.split('|')
-    listImports({ channel: c === 'all' ? undefined : c, kind: k === 'all' ? undefined : k, mine: m === 'true' }).then(
+    listImports({ channel: c === 'all' ? undefined : c, kind: k === 'all' ? undefined : k, mine: m === 'true', undone: false }).then(
       (r) => alive && setList({ key, rows: r.imports, more: r.more }),
       (e: unknown) => alive && setList({ key, error: errorText(e) }),
     )
@@ -127,8 +128,11 @@ export function HistoryPage() {
     void loadDetail(row.id)
   }
 
-  const onUndone = (row: ImportRow, r: { deleted: number; restored: number; undoneAt: string; undoneBy: string }) => {
-    setRows((all) => all.map((x) => (x.id === row.id ? { ...x, undoneAt: r.undoneAt, undoneBy: r.undoneBy } : x)))
+  const onUndone = (row: ImportRow, r: { deleted: number; restored: number }) => {
+    // Pasa a la lista de deshechos. Si era el último de los cargados y quedan más, se vuelve a leer
+    if (rows?.length === 1 && more) setReload((n) => n + 1)
+    else setRows((all) => all.filter((x) => x.id !== row.id))
+    setUndoneReload((n) => n + 1)
     // Las líneas de este lote y de los anteriores han cambiado
     setDetails({})
     setOpen(null)
@@ -206,7 +210,7 @@ export function HistoryPage() {
                 const isOpen = open === row.id
                 return (
                   <Fragment key={row.id}>
-                    <TableRow className={cn('cursor-pointer', row.undoneAt && 'text-muted-foreground')} onClick={() => toggle(row.id)}>
+                    <TableRow className="cursor-pointer" onClick={() => toggle(row.id)}>
                       <TableCell>{isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</TableCell>
                       <TableCell className="tabular-nums">{fmtDateTime(row.createdAt)}</TableCell>
                       <TableCell className="hidden max-w-40 truncate xl:table-cell" title={row.createdBy}>
@@ -223,24 +227,16 @@ export function HistoryPage() {
                         {row.kind === 'orders' && <span className="text-muted-foreground"> ({row.new} nueva{row.new === 1 ? '' : 's'})</span>}
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        {row.undoneAt ? (
-                          <span className="text-xs" title={`Deshecho por ${row.undoneBy ?? '—'}`}>
-                            Deshecho {fmtDateTime(row.undoneAt)}
-                            <br />
-                            {row.undoneBy}
-                          </span>
-                        ) : (
-                          <Button variant="outline" size="sm" onClick={() => askUndo(row)}>
-                            <Undo2 /> Deshacer
-                          </Button>
-                        )}
+                        <Button variant="outline" size="sm" onClick={() => askUndo(row)}>
+                          <Undo2 /> Deshacer
+                        </Button>
                       </TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow className="hover:bg-transparent">
                         <TableCell />
                         <TableCell colSpan={6} className="pb-4">
-                          <LotLines detail={details[row.id]} undone={!!row.undoneAt} />
+                          <LotLines detail={details[row.id]} />
                         </TableCell>
                       </TableRow>
                     )}
@@ -258,6 +254,8 @@ export function HistoryPage() {
           )}
         </div>
       )}
+
+      {!error && <UndoneLots channel={filters.channel} kind={filters.kind} mine={mine} reload={reload + undoneReload} />}
 
       {undoing && (
         <UndoDialog
@@ -281,10 +279,9 @@ export function HistoryPage() {
   )
 }
 
-function LotLines({ detail, undone }: { detail: ImportDetail | 'loading' | { error: string } | undefined; undone: boolean }) {
+function LotLines({ detail }: { detail: ImportDetail | 'loading' | { error: string } | undefined }) {
   if (!detail || detail === 'loading') return <Skeleton className="h-24" />
   if ('error' in detail) return <p className="text-sm text-destructive">No se han podido leer las líneas: {detail.error}</p>
-  if (undone) return <p className="text-sm text-muted-foreground">Lote deshecho: sus líneas ya no están en el historial.</p>
   if (!detail.lines.length) return <p className="text-sm text-muted-foreground">Sin líneas.</p>
   const hasTracking = detail.lines.some((l) => l.tracking)
   return (
@@ -369,7 +366,7 @@ function UndoDialog({
   detail: ImportDetail | 'loading' | { error: string } | undefined
   onClose: () => void
   onShowLot: (id: number) => void
-  onUndone: (r: { deleted: number; restored: number; undoneAt: string; undoneBy: string }) => void
+  onUndone: (r: { deleted: number; restored: number }) => void
 }) {
   const [busy, setBusy] = useState(false)
   const ready = detail && detail !== 'loading' && !('error' in detail) ? detail : null
@@ -403,7 +400,7 @@ function UndoDialog({
           <BlockedNote blockedBy={detail.blockedBy} onShowLot={onShowLot} />
         ) : (
           <p className="text-sm">
-            {undoSummary(detail.created, detail.restored)}. El lote queda marcado como deshecho
+            {undoSummary(detail.created, detail.restored)}. El lote pasa a la lista de deshechos
             {row.fileName ? ' y el fichero se podrá volver a cargar' : ''}. ¿Continuar?
           </p>
         )}
