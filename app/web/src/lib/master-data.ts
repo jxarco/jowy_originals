@@ -255,8 +255,9 @@ export interface MasterDataState {
   tariffs: Tariffs | null
   issues: Issue[]
   /**
-   * La fuente no responde y se usa otra cosa: `copy` = la copia de este navegador; `base` = los datos de base de la
-   * app (app/data/ y los valores del código), que pueden no ser los de la empresa. `false` = datos de la fuente.
+   * La fuente no responde y se usa otra cosa: `copy` = lo que había la última vez que este navegador conectó (si la
+   * empresa no había guardado nada, los datos de base); `base` = los datos de base (app/data/ y los valores del
+   * código) sin saber si son los buenos, porque este navegador nunca ha conectado. `false` = datos de la fuente.
    */
   offline: false | 'copy' | 'base'
   /** Hay una versión local más antigua que los ficheros del repo. */
@@ -291,10 +292,12 @@ async function fetchState(): Promise<MasterDataState> {
     // Sin fuente: lo que ya estaba cargado o la copia del navegador, si son datos guardados por la empresa
     const cached = await idbGet<Dataset>(K_CACHE).catch(() => undefined)
     const copy = [state.dataset, cached].find((d) => d && d.version.author !== null)
-    // Sin copia (o la copia ya eran los datos de base): los ficheros de app/data/, también sin poder guardar
+    // Sin datos guardados por la empresa: los ficheros de app/data/, también sin poder guardar. La copia solo se
+    // escribe cuando el servidor contesta: si la hay, es que la última vez no había nada guardado y estos eran los buenos
+    const known = !!cached || (!!state.dataset && state.offline !== 'base')
     const base = copy ? undefined : await loadRepoData().then((r) => r.dataset, () => cached)
     if (copy) publish(readyState(copy, { offline: 'copy' }))
-    else if (base) publish(readyState(base, { offline: 'base' }))
+    else if (base) publish(readyState(base, { offline: known ? 'copy' : 'base' }))
     else publish({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }
   return state

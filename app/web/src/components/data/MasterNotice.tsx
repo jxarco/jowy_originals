@@ -6,7 +6,8 @@ import { reloadMasterData, useMasterData } from '@/lib/master-data'
 import { cn } from '@/lib/utils'
 
 // Aviso encima de las herramientas que usan los datos de la empresa cuando el servidor no los da (README §8.2):
-// naranja = copia de este navegador (puede faltarle lo último), rojo = datos de base (pueden no ser los de la empresa).
+// naranja = lo que había la última vez que este navegador conectó (puede faltar lo último), rojo = datos de base sin
+// saber si son los de la empresa (este navegador nunca ha conectado).
 
 const PATHS = ['/plataformas/', '/web/pedidos', '/otros/transporte', '/productos', '/otros/packer-seur', '/otros/respuestas', '/ajustes/datos']
 
@@ -42,8 +43,10 @@ export function MasterNotice() {
           </>
         ) : (
           <>
-            <span className="font-medium">No se han podido cargar los datos de la empresa.</span> Se usa la copia de este navegador, con lo guardado el{' '}
-            {new Date(dataset.version.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}: pueden faltar cambios posteriores.
+            <span className="font-medium">No se han podido cargar los datos de la empresa.</span>{' '}
+            {dataset.version.author === null
+              ? 'Se usan los datos iniciales de la app, los mismos que la última vez que hubo conexión: solo faltaría lo que se haya guardado después.'
+              : `Se usa la copia de este navegador, con lo guardado el ${new Date(dataset.version.createdAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}: pueden faltar cambios posteriores.`}
           </>
         )}
       </p>

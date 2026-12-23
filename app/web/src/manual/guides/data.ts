@@ -46,7 +46,7 @@ export const dataGuide: Guide = {
         },
         {
           type: 'p',
-          text: 'Si no se pueden cargar esos datos, sale un aviso encima de las herramientas. **Naranja**: se usa la copia de este navegador, a la que le pueden faltar los últimos cambios. **Rojo**: se usan los datos de base de la app, que pueden estar anticuados; **no generes IVA ni albaranes** hasta que se quite. El botón **Reintentar** vuelve a pedir los datos.',
+          text: 'Si no se pueden cargar esos datos, sale un aviso encima de las herramientas. **Naranja**: se usan los datos de la última vez que hubo conexión, a los que les pueden faltar los últimos cambios. **Rojo**: este navegador no tiene copia y se usan los datos de base de la app, que pueden estar anticuados; **no generes IVA ni albaranes** hasta que se quite. El botón **Reintentar** vuelve a pedir los datos.',
         },
       ],
     },

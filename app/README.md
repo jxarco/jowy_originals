@@ -320,8 +320,8 @@ La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`,
 - **Versiones guardadas:** en este navegador (IndexedDB), las 30 últimas, con un puntero a la actual.
 - **Ficheros del repo más nuevos:** si `app/data/` cambia después de guardar una versión local, la pantalla Datos avisa (`repoChanged`).
 - **Sin fuente:** la app sigue funcionando y solo se desactiva el guardado. `offline` dice qué se está usando:
-  - `copy`: lo último guardado por la empresa que tiene este navegador (lo ya cargado o `master.cache`). Aviso **naranja**.
-  - `base`: los ficheros de `app/data/` y los valores del código, porque no hay copia (o la copia ya era eso). Aviso **rojo**: no generar IVA ni albaranes. Mientras la empresa no haya guardado nada, cualquier corte sale en rojo.
+  - `copy`: lo que había la última vez que este navegador conectó (lo ya cargado o `master.cache`). Si la empresa aún no había guardado nada, son los ficheros de `app/data/`, que entonces eran los buenos. Aviso **naranja**.
+  - `base`: los ficheros de `app/data/` y los valores del código, sin saber si son los buenos: este navegador nunca ha conectado. Aviso **rojo**: no generar IVA ni albaranes.
 
 **Aviso** (`components/data/MasterNotice.tsx`): lo pinta `AppShell` encima de las páginas que usan estos datos (lista `PATHS`: plataformas, pedidos web, transporte, productos, Packer, respuestas y Datos), con un botón para reintentar. Una herramienta nueva que use datos maestros se añade a `PATHS`.
 

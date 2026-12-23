@@ -20,7 +20,7 @@ export function DataDot() {
   return (
     <StatusDot tone={tone} title={title} onCheck={() => void reloadMasterData()}>
       {tone === 'ok' && <p>Lo que se guarda aquí lo ven todos.</p>}
-      {failed && offline && <p>{offline === 'base' ? 'Se usan los datos de base de la app.' : 'Se usa la copia de este navegador.'} Se puede trabajar, pero no guardar cambios hasta que vuelva.</p>}
+      {failed && offline && <p>{offline === 'base' ? 'Se usan los datos de base de la app.' : 'Se usan los datos de la última vez que hubo conexión.'} Se puede trabajar, pero no guardar cambios hasta que vuelva.</p>}
       <p className="opacity-60">Pulsa el punto para volver a comprobar.</p>
     </StatusDot>
   )
