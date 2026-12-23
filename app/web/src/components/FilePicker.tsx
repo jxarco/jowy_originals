@@ -8,28 +8,34 @@ export function FilePickerButton({
   label,
   onFiles,
   iconOnly = false,
+  accept = '.xlsx,.xlsm',
+  multiple = true,
+  disabled,
 }: {
   label: string
   onFiles: (files: File[]) => void
   iconOnly?: boolean
+  accept?: string
+  multiple?: boolean
+  disabled?: boolean
 }) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
       {iconOnly ? (
-        <Button variant="outline" size="icon" aria-label={label} title={label} onClick={() => input.current?.click()}>
+        <Button variant="outline" size="icon" disabled={disabled} aria-label={label} title={label} onClick={() => input.current?.click()}>
           <Upload />
         </Button>
       ) : (
-        <Button variant="outline" onClick={() => input.current?.click()}>
+        <Button variant="outline" disabled={disabled} onClick={() => input.current?.click()}>
           <Upload /> {label}
         </Button>
       )}
       <input
         ref={input}
         type="file"
-        accept=".xlsx,.xlsm"
-        multiple
+        accept={accept}
+        multiple={multiple}
         hidden
         onChange={(e) => {
           const files = [...(e.target.files ?? [])]

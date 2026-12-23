@@ -391,7 +391,7 @@ Ajustes → Datos → Resumen enseña:
 - la versión actual y su origen;
 - el contenido (cuántos productos, mapas y mensajes hay);
 - la comprobación completa de los datos;
-- tres acciones: "Recargar", "Descargar los Excel con los cambios" y "Volver a los datos del repo".
+- acciones: "Recargar", "Descargar copia" y "Subir copia" (§23); en local, también "Volver a los datos del repo".
 
 ### 8.7 Escritura de los xlsx (`shared/src/data/workbook.ts`, `files.ts`)
 
@@ -456,7 +456,7 @@ En Cloudflare los datos maestros están en el bucket R2 `tools-data` (Europa occ
 |---|---|---|
 | En local, `npm run dev` (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
 | R2 vacío | Los xlsx de `app/data/`. Al primer guardado, la web sube antes esa versión de partida con la nota "Datos iniciales de la app", así queda en el Historial. | Origen de la primera versión. |
-| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar los Excel con los cambios". La app no los lee. |
+| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se descargan con "Descargar copia" y se pueden volver a subir (§23). Los del repo ya no se usan. |
 
 Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.
 
@@ -496,7 +496,7 @@ No se descarga ningún ZIP: el resto de personas reciben la versión nueva la pr
 |---|---|
 | Formularios de la app (productos, mapa, mensajes, perfil) | Versión nueva en R2 |
 | xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`), con el formato de `app/data/` | xlsx de tarifa actual, para editarla |
-| — | xlsx de `app/data/` y `perfil.json`, como copia |
+| Copia entera (ZIP con los xlsx y `perfil.json`), que pasa al borrador (§23.4) | La misma copia (§23.3) |
 
 ---
 
@@ -964,7 +964,7 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 
 1. Mirar en *R2* → `tools-data` → *Metrics* si son operaciones (un bucle) o tamaño. Si es un bucle, el registro del Worker (*Workers & Pages* → `tools` → *Logs*) dice qué ruta se llama.
 2. **Cortar ya** (la app sigue funcionando con la copia de los datos de cada navegador o con `app/data/`; solo no se puede guardar):
-   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar los Excel con los cambios".
+   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar copia".
    - O vaciar y borrar el bucket: *R2* → `tools-data` → *Settings* → *Empty bucket* y luego *Delete bucket* (hay que vaciarlo antes). Se pierden las versiones: descargar antes la copia.
 3. **Darse de baja de R2:** *Billing* → *Subscriptions* → R2 → *Cancel*, con un motivo y *Confirm*. La baja es al final del periodo de facturación y no devuelve lo ya cobrado. Si no deja cancelar, desactivar antes R2 (pasos de arriba).
 4. **Quitar el PayPal:** *Billing* → *Payment info*. Cloudflare no deja quitarlo mientras haya suscripciones activas, y lo usado en los últimos 30 días se puede cobrar todavía: esperar 30 días desde la baja.
@@ -983,7 +983,7 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 
 Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener una copia fuera de la app. El detalle técnico está en §8 y §20.
 
-> **Recomendación:** cada vez que se guarde un cambio en los datos de la empresa, descargar los Excel (Ajustes → Datos → Resumen → **Descargar los Excel con los cambios**) y guardar el ZIP en el propio PC, fuera de la app. Ver §23.3.
+> **Recomendación:** cada vez que se guarde un cambio en los datos de la empresa, descargar una copia (Ajustes → Datos → Resumen → **Descargar copia**) y guardar el ZIP en el propio PC, fuera de la app. Ver §23.3.
 
 ### 23.1 Dónde está cada cosa
 
@@ -1020,26 +1020,27 @@ Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener
 
 ### 23.3 Copia de seguridad de los datos de la empresa
 
-La copia es el botón **Ajustes → Datos → Resumen → Descargar los Excel con los cambios**. Baja `datos_<fecha>.zip` con:
+**Ajustes → Datos → Resumen → Descargar copia.** Baja `copia_datos_<fecha>_<hora>.zip`, siempre con todo:
 
 | Fichero | Qué lleva |
 |---|---|
-| `products.xlsx` | Productos, mapa de SKUs y mensajes (enteros, no solo lo cambiado) |
-| `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` | La tarifa entera de ese transportista |
+| `products.xlsx` | Productos, mapa de SKUs y mensajes |
+| `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` | Tarifas de los transportistas |
 | `perfil.json` | Códigos de cliente y agente, % de transporte, reglas de CBL y relación de columnas de SEUR. No es un Excel: se abre con el Bloc de notas. |
 
 Qué hay que saber:
 
-- **Solo van los ficheros que son distintos de los datos iniciales.** Si falta uno, es que está igual que en `app/data/`. No importa cuándo se cambió: entra todo lo acumulado, no solo el último cambio.
-- Mientras nadie haya guardado nada, el botón sale desactivado: no hay nada que copiar.
 - **Lleva lo guardado, no el borrador:** primero guardar, después descargar.
 - En la app publicada, al guardar **no** se descarga nada solo.
+- No entran el historial de pedidos ni el Dashboard (§23.5).
+- Al descargarla, la app la vuelve a leer y avisa si algo no se podría recuperar igual.
+- Con el aviso rojo (§23.2) no se puede descargar: serían unos datos que quizá no son los de la empresa.
 
 Cuándo y cómo:
 
 1. Después de cada cambio guardado, sobre todo de tarifas o del perfil.
-2. Guardar el ZIP en el PC o en la carpeta compartida de la empresa, **fuera de la app** y sin borrar los anteriores. Si hay varios del mismo día, ponerles un nombre que los distinga.
-3. No subirlo al repo, que es público, salvo que se quieran cambiar los datos iniciales a propósito.
+2. Guardar el ZIP en el PC o en la carpeta compartida de la empresa, **fuera de la app** y sin borrar los anteriores.
+3. No subirlo al repo, que es público.
 
 **Copia exacta (técnica).** El ZIP no lleva el historial de versiones. Para copiar lo guardado tal cual, desde `app/` (el `id` sale en Ajustes → Datos → Resumen y en `current.json`):
 
@@ -1054,15 +1055,20 @@ npx wrangler r2 object get tools-data/inout/versions/<id>.json --remote --file ~
 
 **Alguien ha guardado algo mal.** No hace falta la copia: Ajustes → Datos → **Historial** → **Volver a esta** en la versión buena. Se guarda como versión nueva y no se pierde nada.
 
-**Se ha perdido lo guardado y hay que usar la copia.** La app **no tiene un botón para subir el ZIP entero**. Se hace por partes:
+**Hay que volver a una copia descargada:** Ajustes → Datos → Resumen → **Subir copia**.
 
-| Qué | Cómo |
-|---|---|
-| Tarifas | Ajustes → Datos → Tarifas → **Subir tarifa nueva**, con el Excel de la copia |
-| Productos, mapa de SKUs y mensajes | Si son pocos, a mano en la app. Si son muchos, sustituir `app/data/products.xlsx` por el de la copia y desplegar: **solo sirve si el almacén está vacío**, porque si hay algo guardado manda eso. |
-| Perfil (`perfil.json`) | A mano en Ajustes → Datos → Perfil de empresa, mirando el fichero |
+1. Elegir el ZIP. Si no es una copia o tiene algo mal, la app lo dice y no cambia nada.
+2. Se abre **Cambios en los datos** con las diferencias entre lo de ahora y la copia. De momento está solo en ese navegador.
+3. Revisarlas y descartar lo que no se quiera. **Una copia antigua también deshace lo que se haya cambiado después de descargarla.**
+4. Pulsar **Guardar**: se guarda como versión nueva para todos. La anterior sigue en el Historial.
 
-Orden, si el almacén está vacío: primero `products.xlsx` y el despliegue; después, tarifas y perfil desde la app, y guardar. Antes de volver a hacer albaranes, repasar los códigos y los %.
+- Con cambios sin guardar no deja subirla: hay que guardarlos o descartarlos antes.
+- Si al ZIP le falta un fichero, esa parte se queda como está y la app lo dice.
+- Sin conexión se puede revisar, pero no guardar.
+- Sirve también si el almacén se ha quedado vacío. Antes de volver a hacer albaranes, repasar los códigos y los %.
+- Los Excel de la copia se pueden cambiar a mano antes de subirla, sin tocar las hojas ni los títulos de las columnas.
+
+En el código: `shared/src/data/backup.ts` (`backupFiles`, `readBackup`, `overridesBetween`; tests en `backup.test.ts`) y `downloadBackup` / `loadBackup` en `web/src/lib/draft.ts`.
 
 Con la copia exacta se vuelve al mismo punto: subir los tres ficheros con `npx wrangler r2 object put <ruta> --remote --file <fichero>`, `current.json` el último. **Sobrescribe lo que haya:** solo con el almacén vacío o estropeado. En el Historial, las versiones que no se copiaron saldrán en la lista, pero no se podrán abrir.
 

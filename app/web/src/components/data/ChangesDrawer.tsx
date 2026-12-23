@@ -1,12 +1,12 @@
 import { hasErrors } from '@jowy/shared'
 import { FilePen, Save, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { discardAll, discardChange, saveDraft, useDraft } from '@/lib/draft'
+import { discardAll, discardChange, saveDraft, setReviewHandler, useDraft } from '@/lib/draft'
 import { masterSource, useMasterData } from '@/lib/master-data'
 import { DiffView } from './DiffView'
 import { IssuesList } from './IssuesList'
@@ -21,6 +21,15 @@ export function ChangesDrawer() {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+
+  // Al subir una copia (Ajustes → Datos) se abre solo, para revisarla
+  useEffect(() => {
+    setReviewHandler((n) => {
+      setNote(n)
+      setOpen(true)
+    })
+    return () => setReviewHandler(null)
+  }, [])
 
   if (!draft.count || !draft.diff || !draft.next) return null
   const blocking = hasErrors(draft.issues)
@@ -72,7 +81,12 @@ export function ChangesDrawer() {
         <SheetFooter className="gap-2 border-t">
           <Input placeholder="Nota (opcional): qué y por qué" value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="flex gap-2">
-            <Button variant="ghost" className="text-destructive" onClick={() => discardAll()}>
+            <Button variant="ghost" className="text-destructive" onClick={() => {
+                discardAll()
+                setNote('')
+                setOpen(false)
+              }}
+            >
               <Trash2 /> Descartar todo
             </Button>
             <Button className="ml-auto" disabled={!draft.canSave || saving} onClick={save} title={data.offline ? 'Sin conexión con los datos: no se puede guardar' : undefined}>

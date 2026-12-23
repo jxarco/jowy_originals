@@ -88,7 +88,7 @@ function patchSheet<T extends object>(
   }
 
   for (const ch of changes) {
-    const all = rows.get(ch.key) ?? []
+    const all = rows.get(ch.key.trim()) ?? []
     // La fila que vale al leer (la primera o la última si se repite)
     const r = spec.first ? all[0] : all[all.length - 1]
     if (ch.kind === 'removed') {

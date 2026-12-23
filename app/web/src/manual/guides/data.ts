@@ -280,17 +280,33 @@ export const dataGuide: Guide = {
       ],
     },
     {
-      title: 'Copia en Excel',
+      title: 'Copia de seguridad',
       intro: [
+        {
+          type: 'p',
+          text: '**Después de cada cambio guardado, descarga una copia** y guárdala en tu ordenador, fuera de la app. Los dos botones están en **Ajustes → Datos → Resumen**.',
+        },
         {
           type: 'action',
           icon: Download,
-          title: 'Descargar los Excel con los cambios',
+          title: 'Descargar copia',
           blocks: [
             {
               type: 'p',
-              text: 'En **Ajustes → Datos → Resumen**. Descarga un ZIP (`datos_<fecha>.zip`) con los Excel de los datos que han cambiado respecto a los datos iniciales de la app. Es solo una copia de seguridad: la app no los necesita para nada.',
+              text: 'Descarga un ZIP con todos los datos guardados: productos, mapa de SKUs, mensajes y tarifas en Excel, y el perfil de empresa en `perfil.json`. No lleva los cambios sin guardar ni el historial de pedidos.',
             },
+          ],
+        },
+        {
+          type: 'action',
+          icon: Upload,
+          title: 'Subir copia',
+          blocks: [
+            {
+              type: 'p',
+              text: 'Elige un ZIP descargado antes. La app enseña qué cambia respecto a los datos de ahora y **no cambia nada hasta pulsar Guardar**. Ojo: una copia antigua también deshace lo que se haya cambiado después de descargarla.',
+            },
+            { type: 'p', text: 'Si solo quieres deshacer un cambio reciente, es más fácil desde la pestaña **Historial**, con **Volver a esta**.' },
           ],
         },
       ],

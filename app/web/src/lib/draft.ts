@@ -1,5 +1,7 @@
 import {
   applyOverrides,
+  backupFiles,
+  backupIsExact,
   changedDataFiles,
   contentOf,
   type Dataset,
@@ -13,6 +15,8 @@ import {
   type CompanyProfile,
   type MasterData,
   normTitle,
+  overridesBetween,
+  readBackup,
   type SeurColumn,
   seurColumnsOf,
   isEmptyOverrides,
@@ -113,6 +117,15 @@ export function discardChange(area: keyof DatasetOverrides, key?: string) {
   commit(next, base())
 }
 
+// ── Abrir el cajón de cambios desde otra pantalla ────────────────────────────────────────────────────
+
+let onReview: ((note: string) => void) | null = null
+
+/** El cajón de cambios se apunta aquí para que otra pantalla lo pueda abrir con una nota ya puesta. */
+export function setReviewHandler(fn: ((note: string) => void) | null) {
+  onReview = fn
+}
+
 export function discardAll() {
   commit({}, base())
 }
@@ -173,12 +186,48 @@ export function useDraftMaster(): { master: MasterData | null; pending: (area: '
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-/** Ficheros de app/data/ que cambian respecto al repo, en un ZIP (para sustituirlos mientras no exista R2). */
-export async function downloadDataFiles(content: DatasetContent): Promise<number> {
+/** En local, al guardar: los ficheros de app/data/ que cambian respecto al repo, en un ZIP (para sustituirlos). */
+async function downloadDataFiles(content: DatasetContent): Promise<number> {
   const repo = await loadRepoData()
   const files = changedDataFiles(repo.productsBytes, contentOf(repo.dataset), content)
   if (files.length) downloadFile(await zipFiles(`datos_${today()}.zip`, files))
   return files.length
+}
+
+// ── Copia de seguridad (README §23.3) ────────────────────────────────────────────────────────────────
+
+/** 2026-12-23_1148, en hora local: varias copias del mismo día no se pisan. */
+function stamp(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`
+}
+
+/** Descarga un ZIP con todos los datos guardados. `exact: false` = algo no se vuelve a leer igual. */
+export async function downloadBackup(content: DatasetContent): Promise<{ exact: boolean }> {
+  const repo = await loadRepoData()
+  const zip = await zipFiles(`copia_datos_${stamp()}.zip`, backupFiles(repo.productsBytes, content))
+  downloadFile(zip)
+  return { exact: await backupIsExact(zip.bytes, content) }
+}
+
+/** Lee una copia y deja en el borrador lo que cambia respecto a los datos de ahora. No guarda nada. */
+export async function loadBackup(file: File): Promise<{ changes: number; missing: string[] }> {
+  const pending = () => {
+    if (!isEmptyOverrides(overrides)) throw new Error('Tienes cambios sin guardar. Guárdalos o descártalos antes de subir una copia.')
+  }
+  pending()
+  const bytes = await file.arrayBuffer()
+  const current = base()
+  if (!current) throw new Error('Los datos todavía no se han cargado.')
+  const { content, missing } = await readBackup(bytes, current)
+  pending()
+  const next = overridesBetween(current, content)
+  const changes = diffCount(diffDatasets(current, applyOverrides(current, next)))
+  if (changes) {
+    commit(next, current)
+    onReview?.(`Vuelta a la copia ${file.name}`)
+  }
+  return { changes, missing }
 }
 
 /**

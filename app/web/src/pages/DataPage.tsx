@@ -1,4 +1,4 @@
-import { contentOf, hasErrors, type SkuMapRecord } from '@jowy/shared'
+import { contentOf, type DatasetContent, hasErrors, type SkuMapRecord } from '@jowy/shared'
 import { Database, Download, FolderGit2, Pencil, Plus, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -10,12 +10,13 @@ import { IssuesList } from '@/components/data/IssuesList'
 import { ProfilePanel } from '@/components/data/ProfilePanel'
 import { SkuMapForm } from '@/components/data/SkuMapForm'
 import { TariffsPanel } from '@/components/data/TariffsPanel'
+import { FilePickerButton } from '@/components/FilePicker'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { downloadDataFiles, useDraft } from '@/lib/draft'
+import { downloadBackup, loadBackup, useDraft } from '@/lib/draft'
 import { localSource, masterSource, reloadMasterData, useMasterData } from '@/lib/master-data'
 
 // Ajustes → Datos: de dónde salen los datos maestros, su estado, y editar lo que no se edita desde otra pantalla
@@ -70,6 +71,27 @@ export function DataPage() {
       )}
     </div>
   )
+}
+
+async function download(content: DatasetContent) {
+  try {
+    const { exact } = await downloadBackup(content)
+    if (exact) toast.success('Copia descargada. Guárdala en tu ordenador, fuera de la app.')
+    else toast.warning('Copia descargada, pero algún dato no se podría recuperar igual desde ella.', { description: 'Revisa la Comprobación, aquí abajo: suele ser una zona de SEUR sin columna.' })
+  } catch (e) {
+    toast.error(`No se pudo hacer la copia: ${e instanceof Error ? e.message : String(e)}`)
+  }
+}
+
+async function upload(file: File) {
+  try {
+    const { changes, missing } = await loadBackup(file)
+    const kept = missing.length ? `No trae ${missing.join(', ')}: esa parte se queda como está.` : undefined
+    if (changes) toast.info('Copia leída. Todavía no se ha guardado: revisa los cambios y pulsa Guardar.', { description: kept })
+    else toast.success('La copia es igual que los datos actuales: no hay nada que cambiar.', { description: kept })
+  } catch (e) {
+    toast.error('No se ha subido la copia', { description: e instanceof Error ? e.message : String(e) })
+  }
 }
 
 function Summary() {
@@ -134,22 +156,22 @@ function Summary() {
         <Card>
           <CardHeader>
             <CardTitle>Acciones</CardTitle>
-            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor, los cambios se pasan al repo con los ficheros.' : 'Los cambios se guardan para todos al momento. La descarga es solo una copia en Excel.'}</CardDescription>
+            <CardDescription>{masterSource.kind === 'local' ? 'Sin servidor, los cambios se pasan al repo con los ficheros.' : 'Descarga una copia después de cada cambio. Al subirla, primero se revisa: no cambia nada hasta pulsar Guardar.'}</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2">
             <Button variant="outline" onClick={() => reloadMasterData().then(() => toast.success('Datos recargados.'))}>
               <RefreshCw /> Recargar
             </Button>
+            {/* Con los datos de base sin confirmar no: sería una copia de unos datos que pueden no ser los de la empresa */}
             <Button
               variant="outline"
-              disabled={fromRepo}
-              onClick={async () => {
-                const n = await downloadDataFiles(contentOf(ds))
-                if (!n) toast.info('No hay cambios respecto a los datos iniciales: no hay nada que descargar.')
-              }}
+              disabled={data.offline === 'base'}
+              title="Un ZIP con todos los datos guardados, para tenerlo en tu ordenador"
+              onClick={() => void download(contentOf(ds))}
             >
-              <Download /> Descargar los Excel con los cambios
+              <Download /> Descargar copia
             </Button>
+            <FilePickerButton label="Subir copia" accept=".zip" multiple={false} onFiles={(f) => void upload(f[0]!)} />
             {masterSource.kind === 'local' && (
               <Button
                 variant="ghost"
