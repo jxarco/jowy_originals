@@ -1,8 +1,9 @@
 import { type MasterData, mapSku } from './master'
 
 // Reglas de transporte (src/constants.js CBL_RULES / ALWAYS_CBL y core.getTransportForItem de la app actual).
-
-// Son los valores iniciales del perfil de empresa (profile.ts): el cálculo usa los del perfil.
+//
+// ⚠️ DATOS DE BASE (LEGACY): CBL_RULES y ALWAYS_CBL son solo el punto de partida. En cuanto la empresa guarda sus datos en
+// Ajustes → Datos (R2), mandan las reglas del perfil guardado (profile.ts) y cambiar algo aquí ya no tiene efecto.
 
 /** A partir de `max` unidades de un SKU que empieza por `prefix`, va por CBL. */
 export const CBL_RULES = [

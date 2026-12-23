@@ -4,7 +4,9 @@ import type { PlatformId } from '../platforms'
 
 // Datos de contabilidad por plataforma, copiados de src/constants.js de la app actual
 // (PLATFORM_TRANSPORT_COST_PCT, PLATFORM_CLIENT_CODES, PLATFORM_AGENT_CODES), con ids de plataforma explícitos.
-// Son los valores iniciales del perfil de empresa (profile.ts): los albaranes usan los del perfil.
+//
+// ⚠️ DATOS DE BASE (LEGACY): los códigos y los % de este fichero son solo el punto de partida. En cuanto la empresa guarda
+// sus datos en Ajustes → Datos (R2), manda el perfil guardado (profile.ts) y cambiar algo aquí ya no tiene efecto.
 
 /** Parte del precio sin IVA que se descuenta como transporte en el LAL, por plataforma y país. */
 export const TRANSPORT_COST_PCT: Partial<Record<PlatformId, Partial<Record<Country, number>>>> = {
@@ -21,7 +23,7 @@ export const TRANSPORT_COST_PCT: Partial<Record<PlatformId, Partial<Record<Count
   sprinter: { ESPAÑA: 0.19, PORTUGAL: 0.27 },
 }
 
-/** Si una plataforma/país no tiene %, la app actual usa 1e10 (el LAL sale absurdo a propósito). */
+/** Si una plataforma/país no tiene %, la app actual usa 1e10 (el LAL sale absurdo a propósito). No es un dato de base: no está en el perfil. */
 export const MISSING_TRANSPORT_PCT = 1e10
 
 /** Códigos de cliente por plataforma, país y año. Si un año no tiene, se usa el último anterior (ver getClientCode). */

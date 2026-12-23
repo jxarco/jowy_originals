@@ -24,7 +24,9 @@ export interface CompanyProfile {
   seurColumns?: SeurColumn[]
 }
 
-/** Perfil inicial, con los valores del código: es el que se usa hasta que se guarda una versión de los datos. */
+// ⚠️ DATOS DE BASE (LEGACY): se usan hasta que la empresa guarda sus datos en Ajustes → Datos (R2). Desde ese momento manda el
+// perfil guardado, y estos valores solo quedan en la versión "Datos iniciales de la app" del historial.
+/** Perfil inicial, con los valores del código. */
 export function defaultProfile(): CompanyProfile {
   return structuredClone({
     clientCodes: CLIENT_CODES,

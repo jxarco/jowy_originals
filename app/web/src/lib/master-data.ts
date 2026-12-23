@@ -17,6 +17,9 @@ import { useSyncExternalStore } from 'react'
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
 import { idbGet, idbSet } from '@/lib/idb'
 // Ficheros de app/data/ (los de la app nueva; la app actual tiene los suyos en data/). seur.xlsx va con las columnas del PDF.
+// ⚠️ DATOS DE BASE (LEGACY): estos xlsx son solo el punto de partida. En cuanto la empresa guarda sus datos en Ajustes → Datos,
+// en Cloudflare manda la versión de R2 (productos, mapa de SKUs, mensajes, tarifas y perfil) y cambiar un xlsx de aquí
+// ya no actualiza nada. Solo se vuelven a usar si el servidor no responde y el navegador no tiene ninguna copia.
 import cblUrl from '../../../data/cbl.xlsx?url'
 import productsUrl from '../../../data/products.xlsx?url'
 import salvatUrl from '../../../data/salvat.xlsx?url'
