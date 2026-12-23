@@ -149,6 +149,13 @@ export interface SourceFiles {
   tariffs: Record<CalcCarrier, ArrayBuffer | Uint8Array>
 }
 
+/** Una versión guardada antes de que existiera un transportista no trae su tarifa: se coge la de base. */
+export const lacksTariffs = (ds: Pick<DatasetContent, 'tariffs'>) => CALC_CARRIERS.some((c) => !ds.tariffs[c])
+export const withBaseTariffs = (ds: Dataset, base: Pick<DatasetContent, 'tariffs'> | null): Dataset => ({
+  ...ds,
+  tariffs: Object.fromEntries(CALC_CARRIERS.map((c) => [c, ds.tariffs[c] ?? base?.tariffs[c] ?? {}])) as Dataset['tariffs'],
+})
+
 /** Dataset a partir de los xlsx de app/data/ y el perfil del código. SEUR va con las columnas del PDF. */
 export function datasetFromFiles(files: SourceFiles, meta: Omit<DatasetVersion, 'id'>): Dataset {
   const profile = defaultProfile()

@@ -9,6 +9,7 @@ import {
   parseSeurTitleWorkbook,
   parseTariffWorkbook,
   seurColumnsOf,
+  tariffZoneLabel,
   validateDataset,
   writeSeurTitleWorkbook,
   writeTariffWorkbook,
@@ -30,8 +31,8 @@ import { SeurColumnsList, ZoneSelect } from './SeurColumns'
 
 // Tarifas: subir el xlsx nuevo de un transportista, ver qué precios cambian y pasarlo al borrador.
 
-const FILE: Record<CalcCarrier, string> = { CBL: 'cbl.xlsx', SEUR: 'seur.xlsx', SALVAT: 'salvat.xlsx' }
-const ABOUT: Record<CalcCarrier, string> = { CBL: 'Península y Portugal (palés y sacas)', SEUR: 'Paquetería', SALVAT: 'Francia' }
+const FILE: Record<CalcCarrier, string> = { CBL: 'cbl.xlsx', SEUR: 'seur.xlsx', SALVAT: 'salvat.xlsx', CTT: 'ctt.xlsx' }
+const ABOUT: Record<CalcCarrier, string> = { CBL: 'Península y Portugal (palés y sacas)', SEUR: 'Paquetería', SALVAT: 'Francia', CTT: 'Península y Portugal, 48 h y 24 h' }
 
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' })
 
@@ -103,7 +104,7 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
       <CardHeader>
         <CardTitle>{carrier}</CardTitle>
         <CardDescription>
-          {ABOUT[carrier]} · {s.zones} zonas, {s.brackets} tramos ({s.first}–{s.last} kg)
+          {ABOUT[carrier]} · {s.zones} {carrier === 'CTT' ? 'columnas (5 zonas por servicio)' : 'zonas'}, {s.brackets} tramos ({s.first}–{s.last} kg)
           {pending && <span className="text-amber-600 dark:text-amber-400"> · cambio sin guardar</span>}
           {over && <span className="text-primary"> · suelta para subir la tarifa</span>}
         </CardDescription>
@@ -156,10 +157,12 @@ function CarrierCard({ carrier, current, next }: { carrier: CalcCarrier; current
           </div>
         )}
         <p className="text-xs text-muted-foreground">
-          También se puede arrastrar el Excel a esta tarjeta. Ejemplo: zona 1, {s.first} kg = {eur.format(next.tariffs[carrier][1]?.[s.first ?? ''] ?? 0)}.{' '}
+          También se puede arrastrar el Excel a esta tarjeta. Ejemplo: {carrier === 'CTT' ? tariffZoneLabel(carrier, 1) : 'zona 1'}, {s.first} kg = {eur.format(next.tariffs[carrier][1]?.[s.first ?? ''] ?? 0)}.{' '}
           {carrier === 'SEUR'
             ? 'El xlsx lleva la tabla del PDF tal cual: los títulos de columna en la fila "Kilos" y las filas "Hasta N kg". Cada título va a su zona según la lista de abajo.'
-            : `El xlsx tiene que tener el mismo formato que ${FILE[carrier]} (una fila por tramo de kg y una columna por zona).`}
+            : carrier === 'CTT'
+              ? 'El xlsx lleva una fila por tramo de kg y una columna por servicio y zona. La fila "max" es el precio de cada kg adicional.'
+              : `El xlsx tiene que tener el mismo formato que ${FILE[carrier]} (una fila por tramo de kg y una columna por zona).`}
         </p>
         {carrier === 'SEUR' && <SeurColumnsList profile={next.profile} />}
       </CardContent>

@@ -1,4 +1,4 @@
-import type { DatasetDiff, DatasetOverrides, EntityChange } from '@jowy/shared'
+import { type DatasetDiff, type DatasetOverrides, type EntityChange, tariffZoneLabel } from '@jowy/shared'
 import { Undo2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -77,7 +77,7 @@ export function TariffChanges({ diff, max = 12 }: { diff: DatasetDiff; max?: num
             <tbody>
               {changes.slice(0, max).map((t) => (
                 <tr key={`${t.zone}-${t.bracket}`} className="border-t">
-                  <td className="py-1">Zona {t.zone}</td>
+                  <td className="py-1">{tariffZoneLabel(t.carrier, Number(t.zone))}</td>
                   <td>{t.bracket === 'max' ? 'más' : `${t.bracket} kg`}</td>
                   <td className="text-right">{t.before === null ? '—' : eur.format(t.before)}</td>
                   <td className="text-right">→ {t.after === null ? '—' : eur.format(t.after)}</td>

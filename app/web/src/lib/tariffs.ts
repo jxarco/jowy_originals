@@ -1,7 +1,7 @@
 import type { Tariffs } from '@jowy/shared'
 import { loadMasterData, useMasterData } from '@/lib/master-data'
 
-// Tarifas CBL, SEUR y SALVAT. Salen de los datos maestros (master-data.ts).
+// Tarifas CBL, SEUR, SALVAT y CTT. Salen de los datos maestros (master-data.ts).
 
 export function loadTariffs(): Promise<Tariffs> {
   return loadMasterData().then((s) => {

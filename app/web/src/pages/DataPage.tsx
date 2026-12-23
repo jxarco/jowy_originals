@@ -147,7 +147,7 @@ function Summary() {
             </Row>
             <Row label="Tarifas">
               <Link to="/ajustes/datos/tarifas" className="hover:underline">
-                CBL, SEUR, SALVAT
+                CBL, SEUR, SALVAT, CTT
               </Link>
             </Row>
             <Row label="Cambios sin guardar">{draft.count}</Row>

@@ -120,6 +120,7 @@ export function validateDataset(ds: DatasetContent): Issue[] {
         if (!isNum(price) || price < 0) add(`Zona ${zone}, ${kg} kg: el precio no es un número válido.`)
       }
     }
+    if (carrier === 'CTT' && !brackets.includes('max')) add('Falta la fila "max" (precio de cada kg adicional).')
     const numeric = brackets.filter((b) => b !== 'max').map(Number)
     if (numeric.some(Number.isNaN)) add('Hay tramos de peso que no son números.')
     else if (numeric.some((n, i) => i > 0 && n <= numeric[i - 1]!)) add('Los tramos de peso no van de menor a mayor.')

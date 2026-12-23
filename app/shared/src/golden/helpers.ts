@@ -19,7 +19,7 @@ export const missingGolden = (...names: string[]) => names.filter((n) => !exists
 export function loadMaster(): MasterData {
   const file = (name: string) => readFileSync(path.join(REPO_ROOT, 'app/data', name))
   const ds = datasetFromFiles(
-    { products: file('products.xlsx'), tariffs: { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx') } },
+    { products: file('products.xlsx'), tariffs: { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx'), CTT: file('ctt.xlsx') } },
     { createdAt: '', author: null, note: null },
   )
   return toMasterData(JSON.parse(JSON.stringify(ds)) as Dataset)

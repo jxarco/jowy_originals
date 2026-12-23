@@ -226,7 +226,16 @@ export const transportGuide: Guide = {
     {
       title: 'Calculadora de transporte',
       intro: [
-        { type: 'p', text: 'Calcula el coste de envío con CBL, SALVAT (Francia) y SEUR para un producto o unas medidas, por destino.' },
+        { type: 'p', text: 'Calcula el coste de envío con CBL, SALVAT (Francia), SEUR y CTT para un producto o unas medidas, por destino.' },
+        {
+          type: 'list',
+          items: [
+            '**CTT** sale con sus dos servicios, **48 h** y **24 h**. Para marcar el más barato cuenta el de 48 h.',
+            'En CTT, los **recargos** (bultos de más de 30 kg, bultos grandes o más de 5 bultos) salen desglosados y ya están sumados.',
+            'El aviso **Puede superar las medidas de CTT** quiere decir que depende de lo que mida la caja: ese recargo no está sumado.',
+            'CTT no tiene tarifa todavía para Baleares, Canarias, Ceuta, Melilla ni Andorra.',
+          ],
+        },
         { type: 'todo', text: 'Cómo elegir producto y destino, cómo leer el resultado y cuándo conviene cada transportista.' },
       ],
     },

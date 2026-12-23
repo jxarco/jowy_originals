@@ -9,6 +9,7 @@ const tariffs: Tariffs = {
   CBL: parseTariffWorkbook('CBL', readFileSync(path.join(REPO_ROOT, 'app/data/cbl.xlsx'))),
   SEUR: parseSeurWorkbook(readFileSync(path.join(REPO_ROOT, 'app/data/seur.xlsx')), DEFAULT_SEUR_COLUMNS),
   SALVAT: parseTariffWorkbook('SALVAT', readFileSync(path.join(REPO_ROOT, 'app/data/salvat.xlsx'))),
+  CTT: parseTariffWorkbook('CTT', readFileSync(path.join(REPO_ROOT, 'app/data/ctt.xlsx'))),
 }
 
 interface FixtureCase {

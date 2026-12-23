@@ -23,12 +23,14 @@ import {
   validateProduct,
   validateSkuMapEntry,
   writeTariffWorkbook,
+  lacksTariffs,
+  withBaseTariffs,
 } from './index'
 
 // Ficheros de data/ (versionados, sin datos personales)
 const file = (name: string) => readFileSync(fileURLToPath(new URL(`../../../data/${name}`, import.meta.url)))
 const products = file('products.xlsx')
-const tariffs = { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx') }
+const tariffs = { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx'), CTT: file('ctt.xlsx') }
 const ds = datasetFromFiles({ products, tariffs }, { createdAt: '2026-12-19T00:00:00.000Z', author: null, note: null })
 
 describe('datos maestros', () => {
@@ -130,6 +132,24 @@ describe('datos maestros', () => {
 
   it('escribe las tarifas con el mismo formato', () => {
     for (const c of CALC_CARRIERS) expect(parseTariffWorkbook(c, writeTariffWorkbook(c, ds.tariffs[c]))).toEqual(ds.tariffs[c])
+  })
+
+  it('una versión guardada antes de CTT se completa con su tarifa de base', () => {
+    const old = structuredClone(ds)
+    delete (old.tariffs as Partial<typeof old.tariffs>).CTT
+    old.tariffs.CBL[1]!.max = 0.77
+    expect([lacksTariffs(old), lacksTariffs(ds)]).toEqual([true, false])
+    const full = withBaseTariffs(old, ds)
+    expect(full.version).toEqual(old.version)
+    expect(full.tariffs.CTT).toEqual(ds.tariffs.CTT)
+    expect(full.tariffs.CBL[1]!.max).toBe(0.77)
+    expect(withBaseTariffs(old, null).tariffs.CTT).toEqual({})
+  })
+
+  it('tarifa de CTT sin la fila del kg adicional: error', () => {
+    const content = structuredClone(contentOf(ds))
+    for (const z of Object.values(content.tariffs.CTT)) delete z.max
+    expect(validateDataset(content).filter((i) => i.area === 'tariffs').map((i) => i.key)).toEqual(['CTT'])
   })
 
   it('tarifa rota: error', () => {

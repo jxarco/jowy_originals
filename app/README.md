@@ -90,7 +90,7 @@ npx wrangler whoami               # comprobar la cuenta
 
 ```
 app/
-├── data/                   Datos maestros de esta versión (products.xlsx, cbl.xlsx, seur.xlsx por columnas del PDF, salvat.xlsx). Se versionan.
+├── data/                   Datos maestros de esta versión (products.xlsx, cbl.xlsx, seur.xlsx por columnas del PDF, salvat.xlsx, ctt.xlsx). Se versionan.
 ├── shared/                 Lógica pura, sin interfaz. Con tests.
 │   └── src/
 │       ├── platforms.ts        Lista de plataformas (ids, transportista, países)
@@ -306,7 +306,7 @@ Un `Dataset` es un JSON con:
 | `products` | `ProductRecord[]`: sku, descripción, ancho, grosor y largo (**cm**), peso (kg), unidades por bulto, excluir | `products.xlsx`, hoja PRODUCTOS |
 | `skuMap` | `SkuMapRecord[]`: SKU de plataforma, SKUs internos (varios = pack), reparto del precio (`null` = a partes iguales), unidades | `products.xlsx`, hoja SKU MAP |
 | `messages` | `MessageRecord[]`: título, texto, tipo, imagen | `products.xlsx`, hoja MENSAJES |
-| `tariffs` | Precio por transportista, zona y tramo de kg | `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` |
+| `tariffs` | Precio por transportista, zona y tramo de kg | `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`, `ctt.xlsx` |
 | `profile` | `CompanyProfile` (§9) | El código |
 
 - **Versión:** el `id` es una huella FNV-1a de 64 bits sobre el contenido. Dos versiones con los mismos datos tienen el mismo id, y sirve para saber si hay que volver a descargar.
@@ -409,7 +409,7 @@ Por eso **no se regenera**. `patchProductsWorkbook` parte del fichero original y
 
 El resto queda igual, y lo comprueba un test.
 
-`writeTariffWorkbook` escribe las tarifas de CBL y SALVAT con el formato de `app/data/` (`KG` y una columna por zona); SEUR se escribe con `writeSeurTitleWorkbook` (§8.8). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`. SEUR también sale si solo cambia la relación de columnas.
+`writeTariffWorkbook` escribe las tarifas de CBL, SALVAT y CTT con el formato de `app/data/` (`KG` y una columna por zona; en CTT, por servicio y zona: "48 h Provincial"…); SEUR se escribe con `writeSeurTitleWorkbook` (§8.8). `changedDataFiles` devuelve solo los ficheros que cambian. El perfil se entrega como `perfil.json`. SEUR también sale si solo cambia la relación de columnas.
 
 ### 8.8 Tarifa de SEUR por columnas del PDF (`shared/src/data/seur.ts`)
 
@@ -495,7 +495,7 @@ No se descarga ningún ZIP: el resto de personas reciben la versión nueva la pr
 | Entra | Sale |
 |---|---|
 | Formularios de la app (productos, mapa, mensajes, perfil) | Versión nueva en R2 |
-| xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`), con el formato de `app/data/` | xlsx de tarifa actual, para editarla |
+| xlsx de tarifa (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`, `ctt.xlsx`), con el formato de `app/data/` | xlsx de tarifa actual, para editarla |
 | Copia entera (ZIP con los xlsx y `perfil.json`), que pasa al borrador (§23.4) | La misma copia (§23.3) |
 
 ---
@@ -533,9 +533,9 @@ Los golden usan el perfil tal como se guarda (pasado por JSON), y `engine/albara
 
 **Ficha** (`/productos/:sku`):
 
-- **Datos:** medidas, peso, unidades por bulto, volumen y peso volumétrico (×220 CBL, ×200 SEUR).
+- **Datos:** medidas, peso, unidades por bulto, volumen y peso volumétrico (×220 CBL, ×200 SEUR, ×167 CTT).
 - **Transporte:**
-  - Precio a Barcelona (08001) con CBL y SEUR, combustible incluido, marcando el más barato. Por defecto 1 unidad; se puede ver con 5 o 20 (`PREVIEW_UNITS`), con el precio por unidad. Para otro destino o cantidad, el botón "Calcular transporte" de la cabecera.
+  - Precio a Barcelona (08001) con CBL, SEUR y CTT (48 h), combustible incluido, marcando el más barato. Por defecto 1 unidad; se puede ver con 5 o 20 (`PREVIEW_UNITS`), con el precio por unidad. Para otro destino o cantidad, el botón "Calcular transporte" de la cabecera.
   - La regla con la que lo envía la app en los pedidos.
 - **En plataformas:** los SKUs de plataforma y packs que acaban en este producto, con sus unidades y su parte del precio. Se pueden añadir y editar.
 - **Ventas:** con la misma fuente que el Dashboard (§12).
@@ -547,14 +547,25 @@ Desde Ctrl+K, elegir un SKU abre su ficha y Ctrl+Enter abre la calculadora.
 
 ## 11. Calculadora de transporte
 
-Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.tsx`. Compara CBL (SALVAT para Francia) con SEUR para un producto del catálogo, o para medidas puestas a mano, y para un número de unidades y un código postal.
+Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.tsx`. Compara CBL, SEUR y CTT (en Francia, SALVAT y SEUR) para un producto del catálogo, o para medidas puestas a mano, y para un número de unidades y un código postal.
 
 - **Zona por CP:** `cityZone`, con `ZONE_RULES` por país y transportista. Se aplica la regla con el prefijo más largo.
 - **Bultos:** las planchas de 1,06 × 1,06 m se reparten en palés o sacas según el grosor (`packagingOptions`).
-- **Kg cobrados:** el mayor entre el peso real y el volumétrico. El factor es 200 para SEUR, 300 para Francia, 333 para Baleares y Portugal, y 220 en el resto.
+- **Kg cobrados:** el mayor entre el peso real y el volumétrico. El factor es 200 para SEUR, 300 para Francia, 333 para Baleares y Portugal, 167 para CTT y 220 en el resto.
 - **Precio:** el tramo de la tarifa por zona, más combustible (×1,09; ×1,065 en Francia).
   - CBL desde 300 kg: €/kg.
   - SEUR desde 30 kg: precio de 30 kg más €/kg extra.
+
+**CTT** (solo en esta versión; oferta del 28/9/2026):
+
+- **Dos servicios en la misma tarifa**, 48 h y 24 h (`CTT_SERVICES`). El de 48 h es el de por defecto: es el que cuenta para "Más barato" y el que sale en la ficha. `ctt.xlsx` lleva las 5 zonas de cada uno (columnas 1-5 y 6-10).
+- **Zonas saliendo de Barcelona** (`cttZone`): Provincial = Barcelona; Regional = resto de Cataluña; Peninsular+ = Asturias, Galicia, Extremadura y Andalucía; Peninsular = el resto; y Portugal. Sin tarifa: Baleares, Canarias, Ceuta, Melilla, Andorra e islas de Portugal, hasta que la empresa diga qué servicio usa.
+- **Precio:** el tramo hasta 10 kg; por encima, el de 10 kg más el kg adicional **con decimales** (la oferta no dice cómo se redondea: confirmar con una factura).
+- **Bultos:** según las uds. por bulto del producto; las planchas, en sacas. Con medidas a mano, un solo bulto. No se calculan palés.
+
+**Límites por bulto** (`shared/src/limits.ts`): recargos por peso, medidas y nº de bultos, y máximos. Son opcionales: un transportista sin entrada en `PACKAGE_LIMITS` se calcula sin límites (hoy solo los tiene CTT). Los recargos se suman aparte, **sin combustible**. Las medidas solo se cobran cuando se conocen (1 unidad por bulto o planchas); con varias unidades la caja real no se sabe y, si apiladas pasarían del límite, solo se avisa.
+
+**Añadir un transportista a los datos:** una versión guardada antes no trae su tarifa, así que `withBaseTariffs` la completa con la de `app/data/` hasta que se vuelva a guardar. Una copia de seguridad antigua también vale: esa tarifa se queda como está.
 
 **Favoritos y recientes** (`jowy.transportSkus`): como mucho 10, primero los favoritos. Se marcan con la estrella. El último cálculo se recuerda en `jowy.transportCalc`.
 
@@ -1026,7 +1037,7 @@ Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener
 | Fichero | Qué lleva |
 |---|---|
 | `products.xlsx` | Productos, mapa de SKUs y mensajes |
-| `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` | Tarifas de los transportistas |
+| `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`, `ctt.xlsx` | Tarifas de los transportistas |
 | `perfil.json` | Códigos de cliente y agente, % de transporte, reglas de CBL y relación de columnas de SEUR. No es un Excel: se abre con el Bloc de notas. |
 
 Qué hay que saber:

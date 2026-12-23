@@ -1,4 +1,4 @@
-import { calculateShipping, carriersFor, type MasterData, type Product, type Tariffs } from '@jowy/shared'
+import { calculateShipping, carriersFor, mainOption, type MasterData, type Product, type Tariffs } from '@jowy/shared'
 
 // Ayudas para el catálogo y la ficha de producto (datos de app/data/products.xlsx y las tarifas).
 
@@ -17,7 +17,7 @@ export const REFERENCE_DESTINATION = { postalCode: '08001', city: 'Barcelona', c
 
 export interface QuickQuote {
   carrier: string
-  /** Precio final con combustible, la opción más barata de ese transportista. null = sin tarifa. */
+  /** Precio final con combustible de su opción principal (la más barata; en CTT, la de 48 h). null = sin tarifa. */
   price: number | null
 }
 
@@ -28,10 +28,11 @@ export function quickQuotes(tariffs: Tariffs, p: Product, units = 1): QuickQuote
     const options = calculateShipping(tariffs, carrier, {
       dims: { width: p.ANCHO, height: p.GROSOR, depth: p.LARGO, weight: p.PESO },
       units,
+      unitsPerPackage: p['UDS./BULTO'],
       postalCode,
       country,
     })
-    const valid = options?.filter((o) => !o.noTariff) ?? []
-    return { carrier, price: valid.length ? Math.min(...valid.map((o) => o.finalPrice)) : null }
+    const main = mainOption(options)
+    return { carrier: main?.service ? `${carrier} ${main.service}` : carrier, price: main?.finalPrice ?? null }
   })
 }

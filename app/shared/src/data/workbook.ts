@@ -164,7 +164,7 @@ export function patchProductsWorkbook(original: ArrayBuffer | Uint8Array, next: 
   return XLSX.write(wb, { bookType: 'xlsx', type: 'array' }) as Uint8Array
 }
 
-/** Fichero de tarifas de un transportista con el mismo formato que los de data/ (cbl.xlsx, seur.xlsx, salvat.xlsx). */
+/** Fichero de tarifas de un transportista con el mismo formato que los de data/ (cbl.xlsx, seur.xlsx, salvat.xlsx, ctt.xlsx). */
 export function writeTariffWorkbook(carrier: CalcCarrier, prices: ZonePrices): Uint8Array {
   const { zones, kgColumn, zoneColumn } = TARIFF_LAYOUT[carrier]
   const brackets = Object.keys(prices[1] ?? {})

@@ -170,6 +170,7 @@ function DataCard({ product: p }: { product: Product }) {
           <Row label="Volumen">{num.format(volume)} m³</Row>
           <Row label="Peso volumétrico CBL (×220)">{num.format(volume * 220)} kg</Row>
           <Row label="Peso volumétrico SEUR (×200)">{num.format(volume * 200)} kg</Row>
+          <Row label="Peso volumétrico CTT (×167)">{num.format(volume * 167)} kg</Row>
         </dl>
       </CardContent>
     </Card>

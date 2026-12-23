@@ -6,7 +6,7 @@ import { applyOverrides, backupFiles, backupIsExact, BACKUP_FILES, contentOf, ty
 
 const file = (name: string) => readFileSync(fileURLToPath(new URL(`../../../data/${name}`, import.meta.url)))
 const products = file('products.xlsx')
-const initial = contentOf(datasetFromFiles({ products, tariffs: { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx') } }, { createdAt: '', author: null, note: null }))
+const initial = contentOf(datasetFromFiles({ products, tariffs: { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx'), CTT: file('ctt.xlsx') } }, { createdAt: '', author: null, note: null }))
 
 /** Datos con un cambio, un alta y una baja de cada cosa. */
 function edited(): DatasetContent {
@@ -71,6 +71,12 @@ describe('copia de seguridad', () => {
     expect(r.content.profile).toEqual(now.profile)
     expect(r.content.tariffs.SEUR).toEqual(now.tariffs.SEUR)
     expect(r.content.tariffs.CBL).toEqual(initial.tariffs.CBL)
+  })
+
+  it('una copia de antes de CTT sigue valiendo', async () => {
+    const r = await readBackup(await altered(await zipOf(edited()), { 'ctt.xlsx': null }), initial)
+    expect(r.missing).toEqual(['ctt.xlsx'])
+    expect(r.content.tariffs.CTT).toEqual(initial.tariffs.CTT)
   })
 
   it('vale dentro de una carpeta y con la marca del Bloc de notas', async () => {

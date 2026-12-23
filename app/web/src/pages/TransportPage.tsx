@@ -9,6 +9,8 @@ import {
   calculateShipping,
   carriersFor,
   cityZone,
+  destinationZoneLabel,
+  mainOption,
 } from '@jowy/shared'
 import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, IdCard, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
@@ -80,6 +82,7 @@ const CARRIER_COLOR: Record<CalcCarrier, string> = {
   CBL: 'text-red-600 dark:text-red-400',
   SALVAT: 'text-orange-600 dark:text-orange-400',
   SEUR: 'text-sky-600 dark:text-sky-400',
+  CTT: 'text-rose-600 dark:text-rose-400',
 }
 
 export function TransportPage() {
@@ -113,7 +116,7 @@ export function TransportPage() {
       <PageHeader
         title="Transporte"
         icon={CalculatorIcon}
-        meta={<p className="text-sm text-muted-foreground">Coste de envío con CBL (SALVAT en Francia) y SEUR.</p>}
+        meta={<p className="text-sm text-muted-foreground">Coste de envío con CBL (SALVAT en Francia), SEUR y CTT.</p>}
       />
       {error ? (
         <p className="text-sm text-destructive">{error}</p>
@@ -156,14 +159,20 @@ function Calculator({
   const carriers = carriersFor(state.country)
   const results = carriers.map((carrier) =>
     dims && Number.isFinite(units) && state.cp.trim()
-      ? calculateShipping(tariffs, carrier, { dims, units, postalCode: state.cp.trim(), country: state.country })
+      ? calculateShipping(tariffs, carrier, {
+          dims,
+          units,
+          unitsPerPackage: state.mode === 'catalog' ? product?.['UDS./BULTO'] : undefined,
+          postalCode: state.cp.trim(),
+          country: state.country,
+        })
       : null,
   )
 
-  // Mejor opción de cada transportista (sin contar los destinos sin tarifa)
-  const best = results.map((r) => (r && !r[0]?.noTariff ? Math.min(...r.map((o) => o.finalPrice)) : null))
-  const both = best[0] != null && best[1] != null
-  const cheapest = both ? (best[0]! <= best[1]! ? 0 : 1) : null
+  // Lo que cuenta de cada transportista: su opción más barata o, en CTT, la de 48 h (null = sin tarifa)
+  const best = results.map((r) => mainOption(r)?.finalPrice ?? null)
+  const priced = best.filter((p) => p !== null)
+  const cheapest = priced.length > 1 ? best.indexOf(Math.min(...priced)) : null
 
   const switchMode = (mode: string) => {
     if (mode === state.mode) return
@@ -189,7 +198,11 @@ function Calculator({
         : `${num(d.width)} × ${num(d.depth)} × ${num(d.height)} m, ${num(d.weight)} kg ×${units}`
     const city = results.find((r) => r?.length)?.[0]?.city
     const where = city ? `${city} (${state.cp.trim()})` : `CP ${state.cp.trim()}`
-    const prices = carriers.map((c, i) => `${c} ${best[i] != null ? EUR.format(best[i]!) : results[i] ? 'sin tarifa' : 'sin zona'}`)
+    const prices = carriers.map((c, i) => {
+      const main = mainOption(results[i]!)
+      if (!main) return `${c} ${results[i] ? 'sin tarifa' : 'sin zona'}`
+      return `${main.service ? `${c} ${main.service}` : c} ${EUR.format(main.finalPrice)}`
+    })
     const text = [what, where, ...prices].join(' · ')
     navigator.clipboard.writeText(text).then(
       () => toast.success('Resumen copiado', { description: text }),
@@ -286,7 +299,7 @@ function Calculator({
               Ver detalle
             </Label>
           </div>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className={cn('grid gap-4 lg:grid-cols-2', carriers.length > 2 && '2xl:grid-cols-3')}>
             {carriers.map((carrier, i) => (
               <CarrierCard
                 key={carrier}
@@ -294,8 +307,8 @@ function Calculator({
                 options={results[i]!}
                 country={state.country}
                 cheapest={cheapest === i}
-                diff={both && cheapest !== i ? best[i]! - best[1 - i]! : null}
-                other={carriers[1 - i]!}
+                diff={cheapest !== null && cheapest !== i && best[i] !== null ? best[i]! - best[cheapest]! : null}
+                other={cheapest !== null ? carriers[cheapest]! : carrier}
                 details={state.details}
               />
             ))}
@@ -335,7 +348,7 @@ function CpHint({ cp, country }: { cp: string; country: CalcCountry }) {
       {zones.map(([c, z]) => (
         <span key={c}>
           {' · '}
-          {z?.zones.length ? `${c} zona ${z.zones.join(' + ')}` : `sin tarifa ${c}`}
+          {z?.zones.length ? `${c} ${destinationZoneLabel(c, z.zones)}` : `sin tarifa ${c}`}
         </span>
       ))}
     </p>
@@ -456,7 +469,7 @@ function CarrierCard({
   details: boolean
 }) {
   const noTariff = options?.[0]?.noTariff
-  const bestIdx = options && options.length > 1 ? options.reduce((b, o, i) => (o.finalPrice < options[b]!.finalPrice ? i : b), 0) : 0
+  const main = mainOption(options)
 
   return (
     <Card className={cn(cheapest && 'ring-2 ring-primary')}>
@@ -480,14 +493,27 @@ function CarrierCard({
             {carrier} no tiene tarifa para {options[0]!.city}.
           </p>
         ) : (
-          options.map((o, i) => <OptionBlock key={o.packaging.type} option={o} highlight={options.length > 1 && i === bestIdx} details={details} />)
+          options.map((o) => <OptionBlock key={o.service ?? o.packaging.type} carrier={carrier} option={o} main={main!} highlight={options.length > 1 && o === main} details={details} />)
         )}
       </CardContent>
     </Card>
   )
 }
 
-function OptionBlock({ option: o, highlight, details }: { option: ShippingOption; highlight: boolean; details: boolean }) {
+function OptionBlock({
+  carrier,
+  option: o,
+  main,
+  highlight,
+  details,
+}: {
+  carrier: CalcCarrier
+  option: ShippingOption
+  /** La opción principal del transportista: con servicios, las demás enseñan la diferencia con ella. */
+  main: ShippingOption
+  highlight: boolean
+  details: boolean
+}) {
   const formatted = EUR.format(o.finalPrice)
   const copy = () => {
     const text = formatted.replace('€', '').trim()
@@ -498,10 +524,39 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
   }
   const pallet = o.packaging.type === 'Pallet'
   const count = o.packaging.count
-  const kind = pallet ? (count === 1 ? 'pallet' : 'pallets') : count === 1 ? 'saca' : 'sacas'
+  const kind = o.packaging.type.toLowerCase() + (count === 1 ? '' : 's')
+  const extra = o.surcharges?.reduce((t, s) => t + s.price, 0) ?? 0
+  const formula = `${EUR.format(o.price)} × ${num(o.fuelFactor)}${extra ? ` + ${EUR.format(extra)}` : ''}`
+  const diff = o.service && o !== main ? o.finalPrice - main.finalPrice : null
+  const service = o.service && (
+    <span className="font-medium whitespace-nowrap">
+      {o.service}
+      {diff !== null && <span className="font-normal text-muted-foreground"> ({diff >= 0 ? '+' : ''}{EUR.format(diff)})</span>}
+    </span>
+  )
+  // Los recargos y avisos son del envío, no del servicio: se enseñan una vez, en la opción principal
+  const notes = o === main && !!(o.surcharges?.length || o.warnings?.length) && (
+    <ul className="mt-2 space-y-0.5 text-xs">
+      {o.surcharges?.map((s) => (
+        <li key={s.label} className="flex justify-between gap-3 text-muted-foreground">
+          <span>
+            Recargo: {s.label.toLowerCase()}
+            {s.count > 1 && ` (×${s.count})`}
+          </span>
+          <span className="tabular-nums">{EUR.format(s.price)}</span>
+        </li>
+      ))}
+      {o.warnings?.map((w) => (
+        <li key={w} className="flex gap-1.5 text-amber-600 dark:text-amber-400">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+          {w}
+        </li>
+      ))}
+    </ul>
+  )
   const perPackage = o.packaging.unitsPerPackage
 
-  const icon = pallet ? <Package className="size-4 shrink-0 text-muted-foreground" /> : <ShoppingBag className="size-4 shrink-0 text-muted-foreground" />
+  const icon = pallet || o.service ? <Package className="size-4 shrink-0 text-muted-foreground" /> : <ShoppingBag className="size-4 shrink-0 text-muted-foreground" />
   const copyButton = (
     <Button variant="ghost" size="icon-sm" onClick={copy} title="Copiar precio" aria-label="Copiar precio">
       <Copy />
@@ -511,23 +566,32 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
   // Plegado: una sola línea (el destino ya sale debajo del código postal)
   if (!details) {
     return (
-      <div className={cn('@container flex items-center gap-3 rounded-lg border px-3 py-2', highlight && 'border-primary/50 bg-primary/5')}>
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          {icon}
-          <span className="font-medium whitespace-nowrap">
-            {count} {kind}
-          </span>
-          {count > 1 && <span className="truncate text-muted-foreground">({groupUnits(perPackage)})</span>}
+      <div className={cn('@container rounded-lg border px-3 py-2', highlight && 'border-primary/50 bg-primary/5')}>
+        <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 text-sm">
+            {icon}
+            {service}
+            {/* Con servicios, los bultos son los mismos: solo en la opción principal (en móvil no caben en las dos) */}
+            {diff === null && (
+              <>
+                <span className="font-medium whitespace-nowrap">
+                  {count} {kind}
+                </span>
+                {count > 1 && <span className="truncate text-muted-foreground">({groupUnits(perPackage)})</span>}
+              </>
+            )}
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <span className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:inline" title={`Tarifa × recargo de combustible${extra ? ' + recargos' : ''}`}>
+              {formula}
+            </span>
+            <span className="text-xl font-semibold tabular-nums" title={`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible${extra ? ` + ${EUR.format(extra)} de recargos` : ''}`}>
+              {formatted}
+            </span>
+            {copyButton}
+          </div>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          <span className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:inline" title="Tarifa × recargo de combustible">
-            {EUR.format(o.price)} × {num(o.fuelFactor)}
-          </span>
-          <span className="text-xl font-semibold tabular-nums" title={`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible`}>
-            {formatted}
-          </span>
-          {copyButton}
-        </div>
+        {notes}
       </div>
     )
   }
@@ -537,6 +601,7 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
           {icon}
+          {service}
           <span className="font-medium whitespace-nowrap">
             {count} {kind}
           </span>
@@ -550,7 +615,7 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
           <div className="text-right">
             <div className="text-2xl font-semibold tabular-nums">{formatted}</div>
             <div className="text-xs text-muted-foreground tabular-nums">
-              {EUR.format(o.price)} × {num(o.fuelFactor)} combustible
+              {EUR.format(o.price)} × {num(o.fuelFactor)} combustible{extra > 0 && ` + ${EUR.format(extra)}`}
             </div>
           </div>
           {copyButton}
@@ -559,7 +624,7 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
         <Item label="Destino">
-          {o.city} · zona {o.zones.join(' + ')}
+          {o.city} · {destinationZoneLabel(carrier, o.zones)}
         </Item>
         <Item label="Medidas">
           {num(o.height)} × {num(o.width)} × {num(o.depth)} m
@@ -572,8 +637,9 @@ function OptionBlock({ option: o, highlight, details }: { option: ShippingOption
         <Item label="Se cobra">
           {num(o.chargeableKgs, 2)} kg <span className="text-muted-foreground">{o.byVolume ? 'por volumen' : 'por peso'}</span>
         </Item>
-        <Item label="Tramo">{o.bracket === 'max' ? 'último (€/kg)' : `hasta ${o.bracket} kg`}</Item>
+        <Item label="Tramo">{o.bracket === 'max' ? (o.service ? 'último + kg adicional' : 'último (€/kg)') : `hasta ${o.bracket} kg`}</Item>
       </dl>
+      {notes}
     </div>
   )
 }

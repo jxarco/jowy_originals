@@ -9,7 +9,7 @@ import { patchProductsWorkbook, writeTariffWorkbook } from './workbook'
 // Ficheros para sustituir en app/data/ (en local, al guardar): solo los que cambian respecto a los del repo. La copia
 // de seguridad, con todos, está en backup.ts.
 
-export const TARIFF_FILE = { CBL: 'cbl.xlsx', SEUR: 'seur.xlsx', SALVAT: 'salvat.xlsx' } as const
+export const TARIFF_FILE = { CBL: 'cbl.xlsx', SEUR: 'seur.xlsx', SALVAT: 'salvat.xlsx', CTT: 'ctt.xlsx' } as const
 
 export function changedDataFiles(repoProducts: ArrayBuffer | Uint8Array, repo: DatasetContent, next: DatasetContent): OutputFile[] {
   const d = diffDatasets(repo, next)

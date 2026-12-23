@@ -1,9 +1,11 @@
+import { PACKAGE_LIMITS, type PackageSize, packageSurcharges, type Surcharge } from './limits'
 import { readWorkbook, sheetRows } from './xlsx'
 
 // Calculadora de transporte (src/apps/trans_calculator.js y las tarifas de src/data.js de la app actual).
 // Fase 1: mismo resultado que la app actual, rarezas incluidas (apuntadas en docs/PREGUNTAS_Y_BUGS.md).
+// CTT solo está en esta versión: tiene sus propias zonas, dos servicios (48 h y 24 h) y recargos por bulto.
 
-export const CALC_CARRIERS = ['CBL', 'SEUR', 'SALVAT'] as const
+export const CALC_CARRIERS = ['CBL', 'SEUR', 'SALVAT', 'CTT'] as const
 export type CalcCarrier = (typeof CALC_CARRIERS)[number]
 
 export const CALC_COUNTRIES = ['España', 'Francia', 'Portugal'] as const
@@ -17,7 +19,7 @@ interface ZoneRule {
   /** Prefijo del CP, rango "a-b" (solo cuenta el primer dígito de cada lado) o lista de prefijos. */
   prefix: string | string[]
   city: string
-  /** Zonas por transportista, en el orden de CALC_CARRIERS. Varias zonas = se suman sus precios. */
+  /** Zonas por transportista, en el orden de CALC_CARRIERS (CTT no: ver cttZone). Varias zonas = se suman sus precios. */
   zone: number[][]
 }
 
@@ -136,13 +138,50 @@ export const ZONE_RULES: Record<CalcCountry, ZoneRule[]> = {
   ],
 }
 
-// ---------- Tarifas (data/cbl.xlsx, seur.xlsx, salvat.xlsx) ----------
+// ---------- Zonas y servicios de CTT ----------
+
+/** Saliendo de Barcelona. La zona de la tarifa es la posición (1-5) en el servicio de 48 h, y +5 en el de 24 h. */
+const CTT_ZONES = ['Provincial', 'Regional', 'Peninsular', 'Peninsular+', 'Portugal'] as const
+/** El primero es el que se usa por defecto (y el que cuenta al comparar con otros transportistas). */
+export const CTT_SERVICES = ['48 h', '24 h'] as const
+
+const CTT_REGIONAL = ['17', '25', '43']
+/** Asturias, Galicia, Extremadura y Andalucía (dicho por la empresa: la oferta solo pone "más de 800 km"). */
+const CTT_FAR = ['33', '15', '27', '32', '36', '06', '10', '04', '11', '14', '18', '21', '23', '29', '41']
+/** Baleares, Canarias, Ceuta, Melilla y Andorra: sin tarifa hasta que la empresa diga qué servicio usa. */
+const CTT_NONE = ['07', '35', '38', '51', '52', 'AD']
+
+/** Zona de CTT (servicio de 48 h) para un CP que ya se sabe que existe en `ZONE_RULES`. */
+function cttZone(postalCode: string, country: CalcCountry): number[] {
+  // Portugal: los CP que empiezan por 9 son las islas
+  if (country === 'Portugal') return postalCode.startsWith('9') ? [] : [5]
+  const prefix = postalCode.slice(0, 2)
+  if (country !== 'España' || CTT_NONE.includes(prefix)) return []
+  if (prefix === '08') return [1]
+  if (CTT_REGIONAL.includes(prefix)) return [2]
+  return [CTT_FAR.includes(prefix) ? 4 : 3]
+}
+
+// ---------- Tarifas (data/cbl.xlsx, seur.xlsx, salvat.xlsx, ctt.xlsx) ----------
 
 export const TARIFF_LAYOUT: Record<CalcCarrier, { zones: number; kgColumn: string; zoneColumn: (i: number) => string }> = {
   CBL: { zones: 11, kgColumn: 'KG', zoneColumn: (i) => `${i}` },
   SEUR: { zones: 7, kgColumn: 'Kilos', zoneColumn: (i) => `${i}` },
   SALVAT: { zones: 49, kgColumn: 'KG', zoneColumn: (i) => `ZONA ${i}` },
+  // "48 h Provincial" … "24 h Portugal"
+  CTT: {
+    zones: CTT_ZONES.length * CTT_SERVICES.length,
+    kgColumn: 'KG',
+    zoneColumn: (i) => `${CTT_SERVICES[Math.floor((i - 1) / CTT_ZONES.length)]} ${CTT_ZONES[(i - 1) % CTT_ZONES.length]}`,
+  },
 }
+
+/** Nombre de una columna de la tarifa, para enseñarla: "Zona 3" o, en CTT, "48 h Peninsular". */
+export const tariffZoneLabel = (carrier: CalcCarrier, zone: number) => (carrier === 'CTT' ? TARIFF_LAYOUT.CTT.zoneColumn(zone) : `Zona ${zone}`)
+
+/** Zona de un destino, sin el servicio: "zona 6 + 10" o, en CTT, "Peninsular". */
+export const destinationZoneLabel = (carrier: CalcCarrier, zones: readonly number[]) =>
+  carrier === 'CTT' ? zones.map((z) => CTT_ZONES[(z - 1) % CTT_ZONES.length]).join(' + ') : `zona ${zones.join(' + ')}`
 
 /** Lee la hoja de tarifas de un transportista (como Data.load). Se lee como texto, igual que la app actual. */
 export function parseTariffWorkbook(carrier: CalcCarrier, data: ArrayBuffer | Uint8Array): ZonePrices {
@@ -153,7 +192,7 @@ export function parseTariffWorkbook(carrier: CalcCarrier, data: ArrayBuffer | Ui
     prices[i] = {}
     for (const row of rows) {
       const price = row[zoneColumn(i)]
-      if (!price) throw new Error(`Falta el precio de la zona ${i} en la tarifa de ${carrier}`)
+      if (!price) throw new Error(carrier === 'CTT' ? `Falta algún precio en la columna "${zoneColumn(i)}"` : `Falta el precio de la zona ${i} en la tarifa de ${carrier}`)
       // Ojo: "1,327.51" → 1 (parseFloat corta en la coma). Igual que la app actual: ver PREGUNTAS_Y_BUGS.
       prices[i]![row[kgColumn]] = Number.parseFloat(price)
     }
@@ -190,13 +229,15 @@ export function cityZone(postalCode: string, country: CalcCountry, carrier: Calc
   if (!matches.length) return null
   // La regla con el prefijo más largo (en las listas cuenta el nº de prefijos, como en la app actual)
   const best = [...matches].sort((a, b) => b.prefix.length - a.prefix.length)[0]!
+  if (carrier === 'CTT') return { city: best.city, zones: cttZone(pc.toUpperCase(), country) }
   return { city: best.city, zones: best.zone[CALC_CARRIERS.indexOf(carrier)] ?? [] }
 }
 
 // ---------- Bultos ----------
 
 export interface Packaging {
-  type: 'Pallet' | 'Saca'
+  /** 'Bulto': solo en CTT, según las uds. por bulto del producto. */
+  type: 'Pallet' | 'Saca' | 'Bulto'
   count: number
   unitsPerPackage: number[]
 }
@@ -247,6 +288,8 @@ export interface Dimensions {
 export interface ShippingInput {
   dims: Dimensions
   units: number
+  /** Uds. por bulto del producto (solo CTT). Sin indicar, todo en un bulto. */
+  unitsPerPackage?: number
   postalCode: string
   country: CalcCountry
 }
@@ -275,15 +318,27 @@ export interface ShippingOption {
   /** Precio de tarifa, sin combustible. */
   price: number
   fuelFactor: number
-  /** Precio final con combustible. */
+  /** Precio final con combustible (y recargos, si los hay). */
   finalPrice: number
+  /** Servicio (solo CTT: una opción por servicio, la primera es la de por defecto). */
+  service?: string
+  /** Recargos por bulto, sin combustible. */
+  surcharges?: Surcharge[]
+  warnings?: string[]
   /** El transportista no tiene tarifa para este destino (el precio sale 0). */
   noTariff: boolean
 }
 
-/** Transportistas que se comparan para un país: CBL (SALVAT en Francia) y SEUR. */
-export function carriersFor(country: CalcCountry): [CalcCarrier, CalcCarrier] {
-  return [country === 'Francia' ? 'SALVAT' : 'CBL', 'SEUR']
+/** Transportistas que se comparan para un país: CBL, SEUR y CTT, y en Francia, SALVAT y SEUR. */
+export function carriersFor(country: CalcCountry): CalcCarrier[] {
+  return country === 'Francia' ? ['SALVAT', 'SEUR'] : ['CBL', 'SEUR', 'CTT']
+}
+
+/** La opción que cuenta para comparar transportistas: la más barata o, si hay servicios, la del servicio por defecto. null = sin tarifa. */
+export function mainOption(options: ShippingOption[] | null): ShippingOption | null {
+  const valid = options?.filter((o) => !o.noTariff) ?? []
+  if (!valid.length) return null
+  return valid[0]!.service ? valid[0]! : valid.reduce((best, o) => (o.finalPrice < best.finalPrice ? o : best))
 }
 
 function volumeBracket(tariffs: Tariffs, carrier: CalcCarrier, kgs: number): string {
@@ -303,6 +358,7 @@ export function calculateShipping(tariffs: Tariffs, carrier: CalcCarrier, input:
   if (!cz) return null
 
   const { width, height, depth, weight } = dims
+  if (carrier === 'CTT') return calculateCtt(tariffs.CTT ?? {}, input, cz)
   const packaging = width === 1.06 && depth === 1.06 ? packagingOptions(height, q) : [{ type: 'Saca' as const, count: 1, unitsPerPackage: [q] }]
 
   const balears = postalCode.startsWith('07')
@@ -352,6 +408,78 @@ export function calculateShipping(tariffs: Tariffs, carrier: CalcCarrier, input:
       fuelFactor,
       finalPrice: price * fuelFactor,
       noTariff: cz.zones.length === 0,
+    }
+  })
+}
+
+// ---------- CTT ----------
+
+/** Reparte las unidades en bultos. `perPackage` puede ser menor que 1 (una unidad en varios bultos). */
+function splitUnits(units: number, perPackage: number): number[] {
+  const size = perPackage > 0 ? perPackage : 1
+  const full = Math.floor(units / size + 1e-9)
+  const rest = Math.round((units - full * size) * 1000) / 1000
+  return [...Array.from({ length: full }, () => size), ...(rest > 0 ? [rest] : [])]
+}
+
+/**
+ * CTT (oferta del 28/9/2026): una opción por servicio. Se cobra el envío entero (todos los bultos sumados) por el mayor
+ * de los kg reales y los volumétricos (167 kg/m³), con los recargos por bulto aparte y sin combustible.
+ */
+function calculateCtt(prices: ZonePrices, input: ShippingInput, cz: CityZone): ShippingOption[] {
+  const { dims, units } = input
+  const { width, height, depth, weight } = dims
+  const tile = width === 1.06 && depth === 1.06
+  const bags = tile ? packagingOptions(height, units).find((o) => o.type === 'Saca') : undefined
+  const unitsPerPackage = bags?.unitsPerPackage ?? splitUnits(units, input.unitsPerPackage ?? units)
+  const packaging: Packaging = { type: 'Bulto', count: unitsPerPackage.length, unitsPerPackage }
+
+  const cm = (n: number): [number, number, number] => [width * 100, height * n * 100, depth * 100]
+  const packages = unitsPerPackage.map((n): PackageSize => {
+    if (n === 1 || tile) return { sides: cm(n), weight: n * weight }
+    return { sides: n > 1 ? cm(1) : [0, 0, 0], stacked: cm(Math.max(n, 1)), weight: n * weight }
+  })
+  const { surcharges, warnings } = packageSurcharges(PACKAGE_LIMITS.CTT, 'CTT', packages)
+  const extra = surcharges.reduce((t, s) => t + s.price, 0)
+
+  const volFactor = 167
+  const fuelFactor = 1.09
+  const fullHeight = units * height
+  const fullWeight = units * weight
+  const totalVolume = fullHeight * width * depth
+  const volumeKgs = totalVolume * volFactor
+  const byVolume = !(fullWeight >= volumeKgs)
+  const chargeableKgs = byVolume ? volumeKgs : fullWeight
+
+  return CTT_SERVICES.map((service, i) => {
+    const zones = cz.zones.map((z) => z + i * CTT_ZONES.length)
+    const row = prices[zones[0] ?? 0] ?? {}
+    const steps = Object.keys(row).map(Number).filter((n) => !Number.isNaN(n))
+    const step = steps.find((n) => chargeableKgs <= n)
+    const last = steps.at(-1) ?? 0
+    // Por encima del último tramo: su precio y el kg adicional por cada kg de más (con decimales)
+    const price = step !== undefined ? row[step]! : (row[last] ?? 0) + (chargeableKgs - last) * (row['max'] ?? 0)
+    return {
+      service,
+      packaging,
+      height: fullHeight,
+      width,
+      depth,
+      weight: fullWeight,
+      totalVolume,
+      chargeableKgs,
+      volumeKgs,
+      volFactor,
+      byVolume,
+      bracket: step !== undefined ? String(step) : 'max',
+      zones,
+      city: cz.city,
+      price,
+      fuelFactor,
+      finalPrice: price * fuelFactor + extra,
+      surcharges,
+      warnings,
+      noTariff: !zones.length || !steps.length,
     }
   })
 }

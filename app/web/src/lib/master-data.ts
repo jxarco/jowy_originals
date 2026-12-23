@@ -6,12 +6,14 @@ import {
   type DatasetVersion,
   datasetFromFiles,
   type Issue,
+  lacksTariffs,
   makeDataset,
   type MasterData,
   type Tariffs,
   toMasterData,
   toTariffs,
   validateDataset,
+  withBaseTariffs,
 } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
@@ -21,6 +23,7 @@ import { idbGet, idbSet } from '@/lib/idb'
 // en Cloudflare manda la versión de R2 (productos, mapa de SKUs, mensajes, tarifas y perfil) y cambiar un xlsx de aquí
 // ya no actualiza nada. Solo se vuelven a usar si el servidor no responde y el navegador no tiene ninguna copia.
 import cblUrl from '../../../data/cbl.xlsx?url'
+import cttUrl from '../../../data/ctt.xlsx?url'
 import productsUrl from '../../../data/products.xlsx?url'
 import salvatUrl from '../../../data/salvat.xlsx?url'
 import seurUrl from '../../../data/seur.xlsx?url'
@@ -68,12 +71,19 @@ export function loadRepoData(): Promise<RepoData> {
     fetchBytes(cblUrl, 'cbl.xlsx'),
     fetchBytes(seurUrl, 'seur.xlsx'),
     fetchBytes(salvatUrl, 'salvat.xlsx'),
-  ]).then(([products, CBL, SEUR, SALVAT]) => ({
+    fetchBytes(cttUrl, 'ctt.xlsx'),
+  ]).then(([products, CBL, SEUR, SALVAT, CTT]) => ({
     productsBytes: products,
-    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Datos iniciales de la app' }),
+    dataset: datasetFromFiles({ products, tariffs: { CBL, SEUR, SALVAT, CTT } }, { createdAt: new Date(0).toISOString(), author: null, note: 'Datos iniciales de la app' }),
   }))
   repoPromise.catch(() => (repoPromise = null))
   return repoPromise
+}
+
+/** Completa una versión guardada antes de añadir un transportista con su tarifa de base (hasta que se vuelva a guardar). */
+async function complete(ds: Dataset): Promise<Dataset> {
+  if (!lacksTariffs(ds)) return ds
+  return withBaseTariffs(ds, await loadRepoData().then((r) => r.dataset, () => null))
 }
 
 // ── Fuente local (este navegador) ────────────────────────────────────────────────────────────────────
@@ -116,7 +126,8 @@ export const localSource: MasterSource & { resetToRepo(): Promise<void>; repoCha
   async get(id) {
     const repo = (await loadRepoData()).dataset
     if (id === repo.version.id) return repo
-    return (await idbGet<Dataset>(kData(id))) ?? null
+    const ds = await idbGet<Dataset>(kData(id))
+    return ds ? complete(ds) : null
   },
   async restore(id) {
     const ds = await this.get(id)
@@ -235,7 +246,7 @@ export const workerSource: MasterSource = {
   },
   async get(id) {
     const ds = await fetchVersion(id)
-    if (ds) return ds
+    if (ds) return complete(ds)
     const repo = (await loadRepoData()).dataset
     return id === repo.version.id ? repo : null
   },
@@ -285,7 +296,7 @@ function readyState(ds: Dataset, extra: Partial<MasterDataState> = {}): Partial<
 
 async function fetchState(): Promise<MasterDataState> {
   try {
-    const ds = await masterSource.load()
+    const ds = await complete(await masterSource.load())
     publish(readyState(ds, { offline: false, repoChanged: masterSource.kind === 'local' && (await localSource.repoChanged()) }))
     idbSet(K_CACHE, ds).catch(() => {})
   } catch (e) {
@@ -296,7 +307,7 @@ async function fetchState(): Promise<MasterDataState> {
     // escribe cuando el servidor contesta: si la hay, es que la última vez no había nada guardado y estos eran los buenos
     const known = !!cached || (!!state.dataset && state.offline !== 'base')
     const base = copy ? undefined : await loadRepoData().then((r) => r.dataset, () => cached)
-    if (copy) publish(readyState(copy, { offline: 'copy' }))
+    if (copy) publish(readyState(await complete(copy), { offline: 'copy' }))
     else if (base) publish(readyState(base, { offline: known ? 'copy' : 'base' }))
     else publish({ status: 'error', error: e instanceof Error ? e.message : String(e) })
   }

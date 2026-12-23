@@ -32,7 +32,7 @@ export const dataGuide: Guide = {
             '**Productos**: SKU, descripción, medidas (cm), peso (kg) y unidades por bulto. Sirven para el transporte, las etiquetas y el stock.',
             '**Mapa de SKUs**: traduce el SKU que usa cada plataforma al SKU interno. Un pack apunta a varios SKUs internos, con el reparto del precio.',
             '**Mensajes**: las respuestas de atención al cliente.',
-            '**Tarifas**: los precios de CBL, SEUR y SALVAT por zona y kg.',
+            '**Tarifas**: los precios de CBL, SEUR, SALVAT y CTT por zona y kg.',
             '**Perfil de empresa**: códigos de cliente y de agente, % de transporte y reglas de CBL. **Cuidado:** afecta a la contabilidad. Lo que se guarda aquí es lo que sale en los albaranes (LAL y ALB) y lo que decide qué pedidos de las plataformas van por CBL.',
           ],
         },
@@ -191,8 +191,8 @@ export const dataGuide: Guide = {
         {
           type: 'list',
           items: [
-            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx` o `salvat.xlsx`). Es la que está usando la app ahora mismo.',
-            '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y las mismas columnas. En SEUR, ver más abajo.',
+            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` o `ctt.xlsx`). Es la que está usando la app ahora mismo.',
+            '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y las mismas columnas. En CTT hay una columna por servicio y zona, y la fila `max` es el precio de cada kg adicional. En SEUR, ver más abajo.',
             '**3. Subirla** con **Subir tarifa nueva** en la tarjeta del transportista.',
             '**4. Revisar** qué precios cambian (antes → después y en %). Si sale algo raro, como precios que bajan sin motivo, seguramente el Excel no era el bueno.',
             '**5. Usar esta tarifa** la pasa al borrador. Después, guardar desde **Cambios sin guardar**, con una nota como "Tarifa SEUR 2027".',

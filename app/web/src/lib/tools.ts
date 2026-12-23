@@ -89,7 +89,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     label: 'Herramientas',
     tools: [
       { path: '/productos', title: 'Productos', description: 'Catálogo con la ficha de cada producto: medidas, plataformas, transporte y ventas.', icon: Boxes },
-      { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT y SEUR.', icon: Calculator },
+      { path: '/otros/transporte', title: 'Transporte', description: 'Calculadora de costes CBL, SALVAT, SEUR y CTT.', icon: Calculator },
       { path: '/otros/packer-seur', title: 'Packer SEUR', description: 'Combinar varios ficheros de etiquetas SEUR en uno.', icon: Package },
       { path: '/otros/respuestas', title: 'Respuestas rápidas', description: 'Respuestas listas para copiar en atención al cliente.', icon: MessageSquareQuote },
     ],
