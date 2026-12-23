@@ -32,6 +32,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 20. [Historial de pedidos (D1)](#20-historial-de-pedidos-d1)
 21. [WooCommerce por el Worker](#21-woocommerce-por-el-worker-apisrcwoots)
 22. [Facturación de Cloudflare](#22-facturación-de-cloudflare-límites-y-qué-hacer-si-llega-un-aviso)
+23. [Gestión de los datos: fallos y copias de seguridad](#23-gestión-de-los-datos-fallos-y-copias-de-seguridad)
 
 ---
 
@@ -293,6 +294,8 @@ Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wc
 
 Son los datos de la empresa que usan las herramientas: **productos**, **mapa de SKUs**, **mensajes** de atención al cliente, **tarifas** de transporte y **perfil de empresa**. En Cloudflare se guardan en el servidor (R2), donde cada versión es un único fichero (§8.9). En local (`npm run dev`) salen de los xlsx de `app/data/` y lo guardado se queda en el navegador.
 
+Qué pasa si el servidor falla y cómo hacer copias de seguridad: §23.
+
 ### 8.1 Formato (`shared/src/data/dataset.ts`)
 
 Un `Dataset` es un JSON con:
@@ -388,7 +391,7 @@ Ajustes → Datos → Resumen enseña:
 - la versión actual y su origen;
 - el contenido (cuántos productos, mapas y mensajes hay);
 - la comprobación completa de los datos;
-- tres acciones: "Recargar", "Descargar ficheros para app/data/" y "Volver a los datos del repo".
+- tres acciones: "Recargar", "Descargar los Excel con los cambios" y "Volver a los datos del repo".
 
 ### 8.7 Escritura de los xlsx (`shared/src/data/workbook.ts`, `files.ts`)
 
@@ -451,9 +454,9 @@ En Cloudflare los datos maestros están en el bucket R2 `tools-data` (Europa occ
 
 | Momento | Fuente de verdad | Papel de los xlsx de `app/data/` |
 |---|---|---|
-| Hoy (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
+| En local, `npm run dev` (fuente `local`) | Los xlsx de `app/data/` del repo. Lo guardado solo vive en el navegador de quien lo guarda. | Son los datos. Para que un cambio llegue a todos, se suben al repo los del ZIP. |
 | R2 vacío | Los xlsx de `app/data/`. Al primer guardado, la web sube antes esa versión de partida con la nota "Datos iniciales de la app", así queda en el Historial. | Origen de la primera versión. |
-| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar ficheros para app/data/". La app no los lee. |
+| Con el servidor | La versión actual de R2 (un JSON, §8.1). | Copia de seguridad legible: se generan con "Descargar los Excel con los cambios". La app no los lee. |
 
 Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6), porque los transportistas las mandan en PDF y alguien las pasa a Excel. El flujo es: descargar la tarifa actual desde Tarifas, cambiar los precios en ese mismo fichero y subirlo. Como la app enseña el diff contra la tarifa en uso, se nota si se sube un Excel antiguo.
 
@@ -961,7 +964,7 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 
 1. Mirar en *R2* → `tools-data` → *Metrics* si son operaciones (un bucle) o tamaño. Si es un bucle, el registro del Worker (*Workers & Pages* → `tools` → *Logs*) dice qué ruta se llama.
 2. **Cortar ya** (la app sigue funcionando con la copia de los datos de cada navegador o con `app/data/`; solo no se puede guardar):
-   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar ficheros para app/data/".
+   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar los Excel con los cambios".
    - O vaciar y borrar el bucket: *R2* → `tools-data` → *Settings* → *Empty bucket* y luego *Delete bucket* (hay que vaciarlo antes). Se pierden las versiones: descargar antes la copia.
 3. **Darse de baja de R2:** *Billing* → *Subscriptions* → R2 → *Cancel*, con un motivo y *Confirm*. La baja es al final del periodo de facturación y no devuelve lo ya cobrado. Si no deja cancelar, desactivar antes R2 (pasos de arriba).
 4. **Quitar el PayPal:** *Billing* → *Payment info*. Cloudflare no deja quitarlo mientras haya suscripciones activas, y lo usado en los últimos 30 días se puede cobrar todavía: esperar 30 días desde la baja.
@@ -973,3 +976,103 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 **Dominio:** es una compra anual, no un aviso raro. Para no renovarlo: *Domain Registration* → el dominio → desactivar la renovación automática (*Auto-renew*). Si caduca, la web deja de verse en ese dominio (`tools.comercialhxg.workers.dev` sigue).
 
 **Nunca** contratar un plan de pago "para que vuelva a funcionar" al llegar a un límite diario: basta esperar a las 00:00 UTC, y la app sigue funcionando sin la API mientras tanto.
+
+---
+
+## 23. Gestión de los datos: fallos y copias de seguridad
+
+Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener una copia fuera de la app. El detalle técnico está en §8 y §20.
+
+> **Recomendación:** cada vez que se guarde un cambio en los datos de la empresa, descargar los Excel (Ajustes → Datos → Resumen → **Descargar los Excel con los cambios**) y guardar el ZIP en el propio PC, fuera de la app. Ver §23.3.
+
+### 23.1 Dónde está cada cosa
+
+| Datos | Dónde se guardan | ¿Se pueden perder? |
+|---|---|---|
+| **Datos de la empresa:** productos, mapa de SKUs, mensajes, tarifas y perfil | R2 (almacén de ficheros de Cloudflare), con todas las versiones. Cada navegador tiene además una copia de la última que cargó. | Solo si se borra el almacén o la cuenta de Cloudflare. Por eso conviene la copia en el PC. |
+| **Datos iniciales:** los de partida, de antes del primer guardado | Dentro de la propia app: `app/data/*.xlsx` y los valores del código (perfil) | No: están en el repo. Pero **no se actualizan** con lo que se guarda en la app. |
+| **Historial de pedidos** (Dashboard y ventas de cada producto) | D1 (base de datos de Cloudflare), sin datos personales | Solo si se borra la base. Copia: §23.5. |
+| **Pedidos de las tiendas web** | WooCommerce. La app los lee, no los guarda. | No dependen de la app. |
+| **Ficheros cargados** (exports, listados) | En la memoria de la pestaña | Sí: al recargar o cerrar hay que volver a cargarlos. |
+| **Cambios sin guardar** y preferencias | En ese navegador | Sí, si se borran los datos del navegador. |
+
+### 23.2 Qué pasa si algo falla
+
+**R2 (almacén de ficheros de Cloudflare) no funciona.** Las herramientas siguen, pero no se pueden guardar cambios en los datos. La app usa lo primero que tenga:
+
+| Situación | Qué datos usa | Aviso |
+|---|---|---|
+| Todo bien | Los últimos guardados por la empresa | Ninguno |
+| Todo bien, y nadie ha guardado nunca | Los datos iniciales, que son los correctos | Ninguno |
+| Falla, y ese navegador ya había conectado antes | Los de la última vez que conectó | **Naranja:** pueden faltar los cambios guardados después |
+| Falla, y ese navegador no ha conectado nunca | Los datos iniciales, que pueden estar anticuados | **Rojo:** no generar IVA ni albaranes hasta que vuelva |
+
+- Cuenta como fallo que dé error, que la respuesta llegue cortada o que tarde más de 10 segundos en responder.
+- El botón **Reintentar** del aviso vuelve a pedir los datos. Al recuperar la conexión, el aviso no se quita solo: hay que pulsarlo o recargar la página (al recargar hay que volver a cargar los ficheros).
+- Los avisos no bloquean nada: con el rojo se puede generar un albarán, pero podría llevar códigos o % antiguos.
+- **Si el almacén funciona pero está vacío** (alguien lo ha borrado), no sale ningún aviso: la app entiende que nunca se ha guardado nada y usa los datos iniciales. Hay que restaurar la copia cuanto antes (§23.4) y, mientras, no generar IVA ni albaranes.
+
+**D1 (base de datos de Cloudflare) no funciona.** El Dashboard y las ventas de cada producto no cargan. Las plataformas funcionan igual: lo que toque guardar en el historial espera en ese navegador y se manda solo cuando vuelve (§20.5). No borrar los datos del navegador mientras haya algo pendiente.
+
+**WooCommerce no responde.** Fallan las pantallas de las tiendas web. Lo demás no se entera.
+
+**Cloudflare entero no funciona.** La web no abre. Si ya estaba abierta en una pestaña, no cerrarla ni recargarla: las herramientas de ficheros siguen funcionando.
+
+### 23.3 Copia de seguridad de los datos de la empresa
+
+La copia es el botón **Ajustes → Datos → Resumen → Descargar los Excel con los cambios**. Baja `datos_<fecha>.zip` con:
+
+| Fichero | Qué lleva |
+|---|---|
+| `products.xlsx` | Productos, mapa de SKUs y mensajes (enteros, no solo lo cambiado) |
+| `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` | La tarifa entera de ese transportista |
+| `perfil.json` | Códigos de cliente y agente, % de transporte, reglas de CBL y relación de columnas de SEUR. No es un Excel: se abre con el Bloc de notas. |
+
+Qué hay que saber:
+
+- **Solo van los ficheros que son distintos de los datos iniciales.** Si falta uno, es que está igual que en `app/data/`. No importa cuándo se cambió: entra todo lo acumulado, no solo el último cambio.
+- Mientras nadie haya guardado nada, el botón sale desactivado: no hay nada que copiar.
+- **Lleva lo guardado, no el borrador:** primero guardar, después descargar.
+- En la app publicada, al guardar **no** se descarga nada solo.
+
+Cuándo y cómo:
+
+1. Después de cada cambio guardado, sobre todo de tarifas o del perfil.
+2. Guardar el ZIP en el PC o en la carpeta compartida de la empresa, **fuera de la app** y sin borrar los anteriores. Si hay varios del mismo día, ponerles un nombre que los distinga.
+3. No subirlo al repo, que es público, salvo que se quieran cambiar los datos iniciales a propósito.
+
+**Copia exacta (técnica).** El ZIP no lleva el historial de versiones. Para copiar lo guardado tal cual, desde `app/` (el `id` sale en Ajustes → Datos → Resumen y en `current.json`):
+
+```sh
+mkdir -p ~/copia-jowy
+npx wrangler r2 object get tools-data/inout/current.json --remote --file ~/copia-jowy/current.json
+npx wrangler r2 object get tools-data/inout/index.json --remote --file ~/copia-jowy/index.json
+npx wrangler r2 object get tools-data/inout/versions/<id>.json --remote --file ~/copia-jowy/<id>.json
+```
+
+### 23.4 Recuperar los datos
+
+**Alguien ha guardado algo mal.** No hace falta la copia: Ajustes → Datos → **Historial** → **Volver a esta** en la versión buena. Se guarda como versión nueva y no se pierde nada.
+
+**Se ha perdido lo guardado y hay que usar la copia.** La app **no tiene un botón para subir el ZIP entero**. Se hace por partes:
+
+| Qué | Cómo |
+|---|---|
+| Tarifas | Ajustes → Datos → Tarifas → **Subir tarifa nueva**, con el Excel de la copia |
+| Productos, mapa de SKUs y mensajes | Si son pocos, a mano en la app. Si son muchos, sustituir `app/data/products.xlsx` por el de la copia y desplegar: **solo sirve si el almacén está vacío**, porque si hay algo guardado manda eso. |
+| Perfil (`perfil.json`) | A mano en Ajustes → Datos → Perfil de empresa, mirando el fichero |
+
+Orden, si el almacén está vacío: primero `products.xlsx` y el despliegue; después, tarifas y perfil desde la app, y guardar. Antes de volver a hacer albaranes, repasar los códigos y los %.
+
+Con la copia exacta se vuelve al mismo punto: subir los tres ficheros con `npx wrangler r2 object put <ruta> --remote --file <fichero>`, `current.json` el último. **Sobrescribe lo que haya:** solo con el almacén vacío o estropeado. En el Historial, las versiones que no se copiaron saldrán en la lista, pero no se podrán abrir.
+
+### 23.5 Copia del historial de pedidos
+
+Es la base de datos D1. Se exporta desde `app/`:
+
+```sh
+mkdir -p ~/copia-jowy
+npx wrangler d1 export tools --remote --output ~/copia-jowy/historial.sql
+```
+
+No lleva nombres ni direcciones, pero sí números de pedido e importes: guardarla fuera del repo. No hace falta tras cada cambio; basta de vez en cuando y siempre antes de tocar la base (migraciones o borrados).
