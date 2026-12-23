@@ -1,6 +1,8 @@
 // Despliegue en Cloudflare: un solo Worker con la web (ficheros estáticos) y la API. Ver README §17.
 {
   "name": "tools",
+  // Cuenta de Cloudflare de la empresa (no es un secreto): con la sesión de otra cuenta, wrangler falla en vez de desplegar allí.
+  "account_id": "d28d9173ccefd6ae6cdf7b2785702a5a",
   "compatibility_date": "2026-12-01",
   // Solo la URL de workers.dev, que es la que protege Access. Las de previsualización (por versión) quedarían fuera.
   "workers_dev": true,

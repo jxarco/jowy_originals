@@ -673,7 +673,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 - **API:** `GET /api/health` (sin sesión), `/api/me`, historial (§20), datos maestros (§8.9) y WooCommerce (§21). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
 - **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
-- A mano, desde `app/`: `npm run deploy` (antes, `npx wrangler login`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
+- A mano, desde `app/`: `npm run deploy` (antes, una sola vez por ordenador: `npx wrangler auth create jowy` y `npx wrangler auth activate jowy`, que deja la sesión de la empresa ligada a esta carpeta; `account_id` está fijado en `wrangler.jsonc`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
 - Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
 
 **Arquitectura prevista:**
