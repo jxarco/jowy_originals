@@ -1,6 +1,5 @@
 import { LX } from 'lexgui';
 import { CblTrackingApp } from './apps/cbl_tracking_app.js';
-import { ChillApp } from './apps/chill_app.js';
 import { DecathlonApp } from './apps/decathlon_app.js';
 import { DecathlonAPIApp } from './apps/decathlon_api_app.js';
 import { ManualApp } from './apps/manual_app.js';
@@ -142,7 +141,6 @@ const core = {
         this.seurPackerApp = new SeurPackerApp( this, 'seur-packer' );
         this.acMessagesApp = new ACMessagesApp( this, 'ac-messages' );
         this.manualApp = new ManualApp( this, 'manual' );
-        this.chillApp = new ChillApp( this, 'chill' );
         this.settingsApp = new SettingsApp( this, 'settings' );
 
         // Footer
@@ -161,7 +159,8 @@ const core = {
             // Start last tool
             const useLast = JSON.parse( localStorage.getItem( 'jowy_rememberLastApp' ) ) === true;
             const lastTool = useLast ? localStorage.getItem( 'jowy_lastTool' ) ?? 'tracking-messages' : 'tracking-messages';
-            this.openApp( this.apps[lastTool] );
+            // Si la última herramienta ya no existe, la de por defecto
+            this.openApp( this.apps[lastTool] ?? this.cblTrackingApp );
         }
 
         // LX.requestBinary( "listadoenvios.xlsx", (data) => {
@@ -988,7 +987,6 @@ if( localStorage.getItem( 'jowy_centerPage' ) === null ) localStorage.setItem( '
                 { name: 'Stock', disabled: true, callback: core.redirectToOAuth.bind( core ), icon: 'Boxes' }
             ]
         },
-        { name: 'Chill', callback: ( v, e ) => core.openApp( core.chillApp ) },
         { name: 'Manual', callback: ( v, e ) => core.openApp( core.manualApp ) },
         { name: 'Ajustes', float: 'right', callback: ( v, e ) => core.openApp( core.settingsApp ) }
     ] );
@@ -1024,18 +1022,6 @@ if( localStorage.getItem( 'jowy_centerPage' ) === null ) localStorage.setItem( '
             }
         }
     ], { float: 'center' } );
-
-    // Move Chill to right side
-    {
-        const entry = document.querySelector( '#Chill' );
-        LX.insertChildAtIndex( menubar.root, entry );
-    }
-
-    {
-        const separator = LX.makeContainer( [ '1px', '100%' ], 'content-center ml-4 mr-2', '' );
-        LX.makeContainer( [ 'auto', '1.25rem' ], 'bg-muted', '', separator );
-        LX.insertChildAtIndex( menubar.root, separator );
-    }
 
     // Move Manual to right side
     {

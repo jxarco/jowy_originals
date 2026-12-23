@@ -4,7 +4,6 @@ import {
   BookOpen,
   Boxes,
   Calculator,
-  Coffee,
   Earth,
   History,
   LayoutDashboard,
@@ -107,7 +106,6 @@ export const TOOL_GROUPS: ToolGroup[] = [
 /** Pie de la barra lateral (junto a Ajustes). */
 export const FOOTER_TOOLS: Tool[] = [
   { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
-  { path: '/chill', title: 'Chill', description: 'Un respiro.', icon: Coffee },
 ]
 
 /** Grupos planos (el desplegable como grupo propio y el pie como "Más"), para Inicio y el buscador. */

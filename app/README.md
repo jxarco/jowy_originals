@@ -148,7 +148,6 @@ El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola 
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
 | | Ajustes | `/ajustes` | `SettingsPage` |
 | | Datos | `/ajustes/datos`, `/ajustes/datos/:pestaña` | `DataPage` |
-| | Chill | `/chill` | sin portar |
 
 - **Sin portar:** `isPorted()` decide qué se puede abrir. Una herramienta está portada si tiene página propia (`TOOL_PAGES`) o, si es una plataforma, configuración en `PLATFORM_CONFIGS`.
 - **Desplegable Mirakl:** se abre solo si estás en una de esas plataformas o si alguna tiene ficheros cargados. Si no, se queda como lo dejaste (`jowy.sidebarSubOpen`). Con la barra plegada, sus plataformas salen como iconos sueltos.

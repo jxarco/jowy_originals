@@ -158,8 +158,8 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
-          {/* Manual, Ajustes y Chill */}
-          {FOOTER_TOOLS.slice(0, 1).map((tool) => (
+          {/* Manual y Ajustes */}
+          {FOOTER_TOOLS.map((tool) => (
             <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
           ))}
           <SidebarMenuItem>
@@ -168,9 +168,6 @@ export function AppSidebar() {
               <span>Ajustes</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
-          {FOOTER_TOOLS.slice(1).map((tool) => (
-            <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
-          ))}
         </SidebarMenu>
         {/* Con el menú plegado no cabe: se oculta */}
         <p className="px-2 pb-1 text-[11px] leading-tight text-muted-foreground group-data-[collapsible=icon]:hidden">
