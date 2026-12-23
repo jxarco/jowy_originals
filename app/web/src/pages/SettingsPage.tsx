@@ -3,8 +3,11 @@ import { Link } from 'react-router-dom'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { type Accent, ACCENTS, type Theme, useTheme } from '@/lib/theme'
 import { PageHeader } from '@/components/PageHeader'
+import { SidebarOrder } from '@/components/SidebarOrder'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Switch } from '@/components/ui/switch'
+import { reopenLast } from '@/lib/prefs'
 
 const THEMES = [
   { value: 'system', label: 'Sistema' },
@@ -37,6 +40,7 @@ const Swatch = ({ accent }: { accent: Accent }) => (
 
 export function SettingsPage() {
   const { theme, setTheme, accent, setAccent } = useTheme()
+  const reopen = reopenLast.use()
 
   return (
     <div className="max-w-md space-y-6">
@@ -73,6 +77,20 @@ export function SettingsPage() {
               ))}
             </SelectContent>
           </Select>
+        </div>
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <Label htmlFor="reopen">Abrir donde lo dejaste</Label>
+            <p className="text-xs text-muted-foreground">Al entrar, vuelve a la última pantalla en vez de a Inicio.</p>
+          </div>
+          <Switch id="reopen" checked={reopen} onCheckedChange={(v) => reopenLast.set(v)} />
+        </div>
+        <div className="space-y-2">
+          <div className="space-y-1">
+            <Label>Orden del menú</Label>
+            <p className="text-xs text-muted-foreground">Arrastra las categorías para cambiarlas de sitio.</p>
+          </div>
+          <SidebarOrder />
         </div>
       </div>
       <Link to="/ajustes/datos" className="block">

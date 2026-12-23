@@ -149,7 +149,7 @@ Principios que se siguen en todo el código:
 
 ## 4. Herramientas y rutas
 
-El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola lista: `web/src/lib/tools.ts` (`TOOL_GROUPS`, `FOOTER_TOOLS`). Las herramientas sin portar salen en el menú pero desactivadas.
+El menú lateral y el buscador (Ctrl+K) salen de una sola lista: `web/src/lib/tools.ts` (`TOOL_GROUPS`, `FOOTER_TOOLS`). Las herramientas sin portar salen en el menú pero desactivadas.
 
 | Grupo | Herramienta | Ruta | Página |
 |---|---|---|---|
@@ -168,6 +168,9 @@ El menú lateral, la página de inicio y el buscador (Ctrl+K) salen de una sola 
 
 - **Sin portar:** `isPorted()` decide qué se puede abrir. Una herramienta está portada si tiene página propia (`TOOL_PAGES`) o, si es una plataforma, configuración en `PLATFORM_CONFIGS`.
 - **Desplegable Mirakl:** se abre solo si estás en una de esas plataformas o si alguna tiene ficheros cargados. Si no, se queda como lo dejaste (`jowy.sidebarSubOpen`). Con la barra plegada, sus plataformas salen como iconos sueltos.
+- **Orden de las categorías:** se cambia en Ajustes arrastrando (`components/SidebarOrder.tsx`). Se guarda por `id` de categoría (`jowy.sidebarOrder`); una categoría nueva sale detrás (`orderedToolGroups`).
+- **Inicio** (`/`, `HomePage`): las 4 últimas herramientas abiertas (`jowy.recentTools`) y la carga única de ficheros (§6.1).
+- **Abrir donde se dejó:** al arrancar en `/`, la app pasa a la última pantalla (`restoreLastPath` en `lib/prefs.ts`, antes de pintar). Un enlace a otra pantalla se respeta. Se apaga en Ajustes.
 
 ---
 
@@ -244,6 +247,19 @@ El flujo:
 - **Duplicados:** un fichero ya cargado se rechaza.
 - **Estado:** los ficheros cargados viven en memoria (`lib/workspace.tsx`), por plataforma, mientras la pestaña del navegador esté abierta. El menú marca con un punto las plataformas que tienen ficheros.
 - **Formas de cargar:** se puede arrastrar sobre cualquier parte de la pantalla (`lib/drop.tsx`) o usar los botones de elegir fichero.
+- **Aviso al recargar o cerrar:** con ficheros cargados (plataformas, Packer o listado de la web), el navegador pregunta antes (`beforeunload` en `AppShell`).
+
+### 6.1 Carga única (Inicio)
+
+Se sueltan todos los ficheros a la vez y cada uno va a su herramienta, sin salir de Inicio. Las reglas están en `shared/src/route.ts` y el proceso en `web/src/lib/dispatch.ts`:
+
+1. **Pedidos:** manda el contenido. Si encajan varias plataformas (los Mirakl), decide el nombre del fichero con los `aliases` de `platforms.ts`. Si el nombre contradice al contenido, se pregunta.
+2. **Listados de SEUR y CTT**, después de los pedidos: a la plataforma que diga el nombre; si no dice ninguna, a todas las que tengan cargado algún pedido del listado (se cruzan por destinatario, igual que en Seguimiento: mismo límite que B6). Con `web` en el nombre, a Gestión de pedidos.
+3. **Listado de envíos de la web** (`REFERENCIA` y `NENVIO`): a Gestión de pedidos (`lib/shipments.ts`). Solo cabe uno.
+4. **Etiquetas SEUR:** al Packer.
+5. **Lo que no se sabe:** un solo diálogo con un selector por fichero (`components/home/DispatchDialog.tsx`). Si después de cargar los pedidos queda algún listado sin destino, se pregunta aparte.
+
+Los exports van siempre a Pedidos; IVA/Albarán ya los usa por defecto.
 
 ---
 
@@ -662,6 +678,9 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 |---|---|
 | `jowy.theme`, `jowy.accent` | Tema y color. |
 | `jowy.sidebarSubOpen` | Desplegables del menú abiertos a mano. |
+| `jowy.sidebarOrder` | Orden de las categorías del menú. |
+| `jowy.reopenLast`, `jowy.lastPath` | Si se abre donde se dejó, y la última pantalla. |
+| `jowy.recentTools` | Últimas herramientas abiertas (Inicio). |
 | `jowy.transportCalc` | Último cálculo de la calculadora. |
 | `jowy.transportSkus` | SKUs favoritos y recientes. |
 | `jowy.webOrdersDays` | Días de Pedidos pendientes. |
@@ -734,7 +753,7 @@ Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
 | `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
 | `access` | Build de Cloudflare (`npm run build:cloudflare`: modo `cloudflare`, `web/.env.cloudflare` pone `VITE_AUTH=access`) | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
 
-- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró, **Administrar webs** (el wp-admin de Jowy, HxG y Bathby en otra pestaña, como los logos de la app actual) y **Cerrar sesión**. La pantalla de Inicio (todas las herramientas) es el primer ítem del menú, suelto, sin grupo.
+- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró, **Administrar webs** (el wp-admin de Jowy, HxG y Bathby en otra pestaña, como los logos de la app actual) y **Cerrar sesión**. La pantalla de Inicio es el primer ítem del menú, suelto, sin grupo.
 - **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
 - **El autor de los cambios de datos no sale de aquí:** lo pone el Worker con el email de Access (§8.9). En local sigue siendo "Este navegador".
 - En desarrollo, `__jowyExpireSession()` en la consola enseña el aviso.
@@ -1006,7 +1025,7 @@ Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener
 | **Datos iniciales:** los de partida, de antes del primer guardado | Dentro de la propia app: `app/data/*.xlsx` y los valores del código (perfil) | No: están en el repo. Pero **no se actualizan** con lo que se guarda en la app. |
 | **Historial de pedidos** (Dashboard y ventas de cada producto) | D1 (base de datos de Cloudflare), sin datos personales | Solo si se borra la base. Copia: §23.5. |
 | **Pedidos de las tiendas web** | WooCommerce. La app los lee, no los guarda. | No dependen de la app. |
-| **Ficheros cargados** (exports, listados) | En la memoria de la pestaña | Sí: al recargar o cerrar hay que volver a cargarlos. |
+| **Ficheros cargados** (exports, listados) | En la memoria de la pestaña | Sí: al recargar o cerrar hay que volver a cargarlos (el navegador pregunta antes). |
 | **Cambios sin guardar** y preferencias | En ese navegador | Sí, si se borran los datos del navegador. |
 
 ### 23.2 Qué pasa si algo falla

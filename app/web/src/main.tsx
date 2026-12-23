@@ -5,8 +5,11 @@ import { DropProvider } from '@/lib/drop'
 import { SidePanelProvider } from '@/lib/side-panel'
 import { WorkspaceProvider } from '@/lib/workspace'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { restoreLastPath } from '@/lib/prefs'
 import App from './App.tsx'
 import './index.css'
+
+restoreLastPath()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

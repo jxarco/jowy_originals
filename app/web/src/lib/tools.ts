@@ -26,7 +26,7 @@ import {
   WortenIcon,
 } from '@/components/icons/brand-icons'
 
-// Herramientas de la app. El menú lateral, Inicio y el buscador se generan a partir de aquí.
+// Herramientas de la app. El menú lateral y el buscador se generan a partir de aquí.
 
 export interface Tool {
   path: string
@@ -41,6 +41,11 @@ export interface ToolGroup {
   tools: Tool[]
   /** Desplegable al final del grupo (Mirakl dentro de Marketplaces). */
   sub?: { label: string; icon: ComponentType<{ className?: string }>; tools: Tool[] }
+}
+
+/** Categoría del menú. El id es fijo: con él se guarda el orden elegido en Ajustes. */
+export interface MenuGroup extends ToolGroup {
+  id: string
 }
 
 // Iconos de marca de la app actual. Planeta Huerto, un planeta; Miravia no tenía y va con uno genérico
@@ -72,8 +77,9 @@ const marketplaces = MARKETPLACE_ORDER.map((id) => PLATFORMS.find((p) => p.id ==
 // Menú ordenado por el trabajo de cada día: tiendas web y marketplaces arriba, herramientas sueltas, y el análisis
 // abajo. Mirakl va desplegable dentro de Marketplaces. La API de Decathlon (DecathlonMirakl) ya no tiene entrada
 // propia: cuando se porte, será una pestaña API dentro de Decathlon.
-export const TOOL_GROUPS: ToolGroup[] = [
+export const TOOL_GROUPS: MenuGroup[] = [
   {
+    id: 'web',
     label: 'Tiendas web',
     tools: [
       { path: '/web/seguimiento', title: 'Gestión de pedidos', description: 'Listado de envíos, mensajes de seguimiento, facturas y estados de WooCommerce.', icon: PackageSearch },
@@ -81,11 +87,13 @@ export const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
   {
+    id: 'marketplaces',
     label: 'Marketplaces',
     tools: marketplaces,
     sub: { label: 'Mirakl', icon: Store, tools: PLATFORMS.filter((p) => p.group === 'mirakl').map(platformTool) },
   },
   {
+    id: 'herramientas',
     label: 'Herramientas',
     tools: [
       { path: '/productos', title: 'Productos', description: 'Catálogo con la ficha de cada producto: medidas, plataformas, transporte y ventas.', icon: Boxes },
@@ -95,6 +103,7 @@ export const TOOL_GROUPS: ToolGroup[] = [
     ],
   },
   {
+    id: 'analisis',
     label: 'Análisis',
     tools: [
       { path: '/dashboard', title: 'Dashboard', description: 'Ventas de tiendas web y plataformas: cifras, evolución y productos.', icon: LayoutDashboard },
@@ -103,12 +112,18 @@ export const TOOL_GROUPS: ToolGroup[] = [
   },
 ]
 
+/** Categorías en el orden elegido en Ajustes. Las que no estén en él (nuevas) van detrás, en su orden. */
+export function orderedToolGroups(order: string[]): MenuGroup[] {
+  const position = (g: MenuGroup) => (order.includes(g.id) ? order.indexOf(g.id) : order.length)
+  return [...TOOL_GROUPS].sort((a, b) => position(a) - position(b))
+}
+
 /** Pie de la barra lateral (junto a Ajustes). */
 export const FOOTER_TOOLS: Tool[] = [
   { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
 ]
 
-/** Grupos planos (el desplegable como grupo propio y el pie como "Más"), para Inicio y el buscador. */
+/** Grupos planos (el desplegable como grupo propio y el pie como "Más"), para el buscador. */
 export const TOOL_SECTIONS: ToolGroup[] = [
   ...TOOL_GROUPS.flatMap((g) => (g.sub ? [{ label: g.label, tools: g.tools }, { label: g.sub.label, tools: g.sub.tools }] : [g])),
   { label: 'Más', tools: FOOTER_TOOLS },
@@ -118,6 +133,11 @@ export const ALL_TOOLS = TOOL_SECTIONS.flatMap((g) => g.tools)
 
 export function findTool(pathname: string): Tool | undefined {
   return ALL_TOOLS.find((t) => t.path === pathname)
+}
+
+/** Herramienta a la que pertenece una ruta (la ficha de un producto es Productos). */
+export function toolForPath(pathname: string): Tool | undefined {
+  return ALL_TOOLS.find((t) => pathname === t.path || pathname.startsWith(`${t.path}/`))
 }
 
 /** Seguimiento probado con un listado real (golden). En el resto la pestaña sale desactivada hasta probarlo. */

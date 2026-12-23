@@ -1,5 +1,4 @@
 import {
-  readFirstSheetRows,
   type Row,
   SHIPMENT_STATUS,
   SHIPMENT_TRANSPORTS,
@@ -19,7 +18,7 @@ import {
   wooOrderUrl,
 } from '@jowy/shared'
 import { Copy, ExternalLink, PackageSearch, Eye, LoaderCircle, MoreVertical, PlaneTakeoff, Plus, RefreshCw, CheckCircle, Star } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { EmptyDrop } from '@/components/EmptyDrop'
@@ -42,7 +41,8 @@ import { ShipmentMessage } from '@/components/web/ShipmentMessage'
 import { StatusBadge } from '@/components/web/StatusBadge'
 import { WooGate, WooStatus } from '@/components/web/WooGate'
 import { useFileDrop } from '@/lib/drop'
-import { copyToClipboard, readXlsxFiles } from '@/lib/files'
+import { copyToClipboard } from '@/lib/files'
+import { loadShipments, useShipments } from '@/lib/shipments'
 import { setWooStatus } from '@/lib/woo'
 
 // "Seguimiento/Facturas" (cbl_tracking_app.js): listado de envíos de CBL/SEUR repartido por marca, cruzado con los
@@ -59,34 +59,19 @@ const STATUS_RULES: Record<WooWritableStatus, (order: WooOrder | undefined, situ
 }
 const TABS: { id: ShipmentGroup; name: string }[] = [...WOO_STORE_IDS.map((id) => ({ id, name: WOO_STORES[id].name })), { id: 'otros', name: 'Otros' }]
 
-// El listado se queda al cambiar de pantalla (como en la app actual, hasta "Limpiar")
-let loaded: { name: string; rows: Row[] } | null = null
-
 export function WebTrackingPage() {
-  const [file, setFile] = useState(loaded)
+  const file = useShipments()
   const [tab, setTab] = useState<ShipmentGroup>('jowy')
   const [transport, setTransport] = useState('CBL')
   const [newOpen, setNewOpen] = useState(false)
   const split = useMemo(() => (file ? splitShipments(file.rows) : null), [file])
 
-  const load = useCallback(async (files: File[]) => {
-    try {
-      const [first] = await readXlsxFiles(files.slice(0, 1), (data) => readFirstSheetRows(data))
-      if (!first) return
-      if (first.rows.length && !('REFERENCIA' in first.rows[0]!)) {
-        toast.error(`"${first.name}" no parece un listado de envíos (no tiene REFERENCIA).`)
-        return
-      }
-      loaded = first
-      setFile(first)
-      setTab('jowy')
-      const s = splitShipments(first.rows)
-      if (s.missingRef) toast.warning(`${s.missingRef} fila/s sin REFERENCIA: van a "Otros".`)
-      toast.success(`${first.rows.length} envíos cargados de "${first.name}".`)
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : String(e))
-    }
-  }, [])
+  const load = async ([file]: File[]) => {
+    const count = file ? await loadShipments(file) : null
+    if (count === null) return
+    setTab('jowy')
+    toast.success(`${count} envíos cargados de "${file!.name}".`)
+  }
 
   useFileDrop({ label: 'el listado de envíos', onFiles: (f) => void load(f) })
 

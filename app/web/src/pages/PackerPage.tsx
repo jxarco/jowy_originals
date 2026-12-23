@@ -33,7 +33,7 @@ import { saveLabelsHistory } from '@/lib/history'
 import { useFileLoader } from '@/lib/loader'
 import { useMaster } from '@/lib/master'
 import { findTool } from '@/lib/tools'
-import { enabledRows, usePlatformState, usePlatformStates, useWorkspace } from '@/lib/workspace'
+import { enabledRows, PACKER_LOOSE, usePlatformState, usePlatformStates, useWorkspace } from '@/lib/workspace'
 
 // Packer SEUR: junta en un solo fichero las etiquetas SEUR de todas las plataformas que van por SEUR (Shein, Decathlon
 // y los Mirakl), sacadas de los pedidos ya cargados en cada una (no hay que volver a soltarlos). Como en la app
@@ -41,8 +41,6 @@ import { enabledRows, usePlatformState, usePlatformStates, useWorkspace } from '
 // (golden: shared/src/golden/packer.golden.test.ts).
 
 const PATH = '/otros/packer-seur'
-/** Ficheros de etiquetas sueltos: se guardan como una "plataforma" más del espacio de trabajo. */
-const LOOSE = 'packer-seur'
 const ORIGIN = '__origen'
 
 const SEUR_CONFIGS = Object.values(PLATFORM_CONFIGS).filter(
@@ -70,7 +68,7 @@ function Packer({ master }: { master: MasterData }) {
   const tool = findTool(PATH)
   const stateOf = usePlatformStates()
   const { update } = useWorkspace()
-  const loose = usePlatformState(LOOSE)
+  const loose = usePlatformState(PACKER_LOOSE)
   const load = useFileLoader()
   const [excluded, setExcluded] = useState<Set<string>>(new Set())
 

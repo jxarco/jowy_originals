@@ -18,7 +18,8 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { UserMenu } from '@/components/UserMenu'
-import { FOOTER_TOOLS, isPorted, type Tool, TOOL_GROUPS } from '@/lib/tools'
+import { FOOTER_TOOLS, isPorted, type Tool, orderedToolGroups } from '@/lib/tools'
+import { sidebarOrder } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
 import { usePlatformsInUse } from '@/lib/workspace'
 
@@ -74,6 +75,7 @@ export function AppSidebar() {
   const { state, setOpenMobile } = useSidebar()
   const inUse = new Set(usePlatformsInUse().map((id) => `/plataformas/${id}`))
   const [subOpen, setSubOpen] = useState(readSubOpen)
+  const groups = orderedToolGroups(sidebarOrder.use())
   const isActive = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
 
   // En móvil el menú es un panel por encima: se cierra al ir a cualquier sitio.
@@ -96,7 +98,7 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        {/* Inicio: todas las herramientas. Suelto, sin grupo */}
+        {/* Inicio: recientes y carga de ficheros. Suelto, sin grupo */}
         <SidebarGroup className="pb-0">
           <SidebarMenu>
             <SidebarMenuItem>
@@ -107,7 +109,7 @@ export function AppSidebar() {
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        {TOOL_GROUPS.map((group) => {
+        {groups.map((group) => {
           const sub = group.sub
           // El desplegable se abre solo si estás en uno de ellos o alguno tiene ficheros; si no, como lo dejaste
           const subForced = !!sub?.tools.some((t) => isActive(t.path) || inUse.has(t.path))

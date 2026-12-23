@@ -23,7 +23,7 @@ const MIN_SCORE = 0.8
 
 /** Columnas del export de pedidos que tienen que estar (las que crea el motor, como *_OLD o _quantity, no). */
 export function orderSignature(config: PlatformConfig): string[] {
-  const { oldSku: _oldSku, ...cols } = config.columns
+  const { oldSku: _oldSku, priceKind: _priceKind, ...cols } = config.columns
   return [...new Set(Object.values(cols).filter((c): c is string => !!c && !c.startsWith('_')))]
 }
 

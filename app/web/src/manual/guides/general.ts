@@ -116,6 +116,29 @@ export const generalGuide: Guide = {
       ],
     },
     {
+      title: 'Inicio y carga de ficheros',
+      intro: [
+        {
+          type: 'p',
+          text: 'En **Inicio** salen las últimas cuatro herramientas abiertas y un recuadro para cargar ficheros. Se pueden soltar **todos los del día a la vez**, en cualquier parte de la pantalla: cada uno se carga en su herramienta y la aplicación se queda en Inicio. Las plataformas con ficheros cargados se marcan con un punto en el menú.',
+        },
+        {
+          type: 'list',
+          items: [
+            '**Pedidos:** la plataforma se reconoce por el contenido. Decathlon y los demás marketplaces de Mirakl tienen el mismo formato, así que se distinguen por el **nombre del fichero**: basta con que lleve la plataforma (`Carrefour 22-12`, `Carre`, `Leroy`, `Planeta`, `Decat`…).',
+            '**Listados de SEUR y CTT:** van al Seguimiento de todas las plataformas que tengan cargado algún pedido del listado. Si el nombre lleva una plataforma, solo a esa; si lleva `web`, a Gestión de pedidos.',
+            '**Listado de envíos de las tiendas web** (CBL): va a Gestión de pedidos.',
+            '**Etiquetas SEUR** ya exportadas: van al Packer SEUR.',
+            'Si no se sabe de dónde es un fichero, la aplicación lo **pregunta**. Con **No cargar**, ese fichero se deja fuera.',
+          ],
+        },
+        {
+          type: 'p',
+          text: 'Los ficheros cargados se pierden al recargar o cerrar la pestaña, así que el navegador pregunta antes. En **Ajustes** se puede cambiar el orden del menú y elegir si la aplicación se abre donde se dejó o en Inicio.',
+        },
+      ],
+    },
+    {
       title: 'Protocolo de incidencias',
       intro: [{ type: 'todo', text: 'Qué hacer ante un error: a quién avisar, qué datos enviar (captura, fichero cargado, plataforma) y cómo seguir trabajando mientras tanto.' }],
     },

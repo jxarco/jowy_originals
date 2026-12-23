@@ -38,6 +38,9 @@ const initialState = (): PlatformState => ({
   albDate: Date.now(),
 })
 
+/** Etiquetas SEUR sueltas del Packer: se guardan como una plataforma más. */
+export const PACKER_LOOSE = 'packer-seur'
+
 type Patch = Partial<PlatformState> | ((s: PlatformState) => Partial<PlatformState>)
 
 interface Store {

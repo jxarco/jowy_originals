@@ -21,7 +21,7 @@ import { type FileGroup, fileSignature, useWorkspace, withAddedFiles } from '@/l
 // (shared/detect): si parece de otra plataforma o de otro tipo, no lo carga y avisa con dos salidas:
 // llevarlo a donde toca o cargarlo aquí igualmente. Si es de esta plataforma pero de otra pestaña, se carga en esa
 // pestaña (y se cambia a ella si todo lo soltado es de ese tipo). Lo que no se reconoce se carga como siempre.
-// Es la base de una futura zona de carga única que reparta cada fichero a su plataforma.
+// La zona de carga única de Inicio (lib/dispatch) reparte los ficheros y los añade con useAddFiles.
 
 const TAB_FOR_GROUP: Record<FileGroup, string> = { orders: 'pedidos', tracking: 'seguimiento', albaran: 'albaran' }
 const GROUP_TAB_LABEL: Record<FileGroup, string> = { orders: 'Pedidos', tracking: 'Seguimiento', albaran: 'IVA/Albarán' }
@@ -73,7 +73,8 @@ function misplaced(
 }
 
 export function useFileLoader() {
-  const { peek, update } = useWorkspace()
+  const { update } = useWorkspace()
+  const addFiles = useAddFiles()
   const navigate = useNavigate()
 
   const load = async (id: PlatformId, group: FileGroup, files: File[], checkPlatform = true): Promise<void> => {
@@ -127,14 +128,22 @@ export function useFileLoader() {
       const groups = [...byGroup.keys()]
       if (groups.length === 1 && groups[0] !== group) update(id, { tab: TAB_FOR_GROUP[groups[0]!] })
 
-      for (const [g, groupFiles] of byGroup) await addFiles(id, config, g, groupFiles)
+      for (const [g, groupFiles] of byGroup) {
+        const loaded = await addFiles(id, config, g, groupFiles)
+        if (loaded.length) toast.success(`Cargado en ${title(id)} · ${GROUP_TAB_LABEL[g]}: ${loaded.join(', ')}`)
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e))
     }
   }
 
-  /** Lee los ficheros de un tipo, descarta duplicados y los añade a la plataforma. */
-  const addFiles = async (id: PlatformId, config: PlatformConfig, group: FileGroup, files: File[]) => {
+  return load
+}
+
+/** Lee los ficheros de un tipo, descarta duplicados y los añade a la plataforma. Devuelve los nombres de los añadidos. */
+export function useAddFiles() {
+  const { peek, update } = useWorkspace()
+  return async (id: PlatformId, config: PlatformConfig, group: FileGroup, files: File[]): Promise<string[]> => {
     const read = await readXlsxFiles(files, (data) => readPlatformRows(data, config, group === 'tracking' ? 'tracking' : 'orders'))
     for (const f of read.filter((f) => f.rows.length === 0)) {
       toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
@@ -156,13 +165,13 @@ export function useFileLoader() {
       seen.set(sig, f.name)
       loaded.push(f)
     }
-    if (!loaded.length) return
+    if (!loaded.length) return []
 
     update(id, withAddedFiles(group, loaded))
     if (group === 'orders') {
       const master = await loadMaster()
       const warnings = prepareRows(loaded.flatMap((f) => f.rows), config, master, 'pedidos').warnings
-      warnings.forEach((w) => toast.warning(w, { duration: Infinity }))
+      warnings.forEach((w) => toast.warning(w, { description: title(id), duration: Infinity }))
       // Historial (solo las plataformas conectadas): se guarda solo, sin esperar ni bloquear la carga
       void saveOrdersHistory(config, master, loaded).catch((e) => console.error('Historial', e))
     } else if (group === 'albaran' && config.history?.rows) {
@@ -170,8 +179,6 @@ export function useFileLoader() {
       const master = await loadMaster()
       void saveOrdersHistory(config, master, loaded).catch((e) => console.error('Historial', e))
     }
-    toast.success(`Cargado en ${title(id)} · ${GROUP_TAB_LABEL[group]}: ${loaded.map((f) => f.name).join(', ')}`)
+    return loaded.map((f) => f.name)
   }
-
-  return load
 }

@@ -1,6 +1,6 @@
 import { Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Outlet, useLocation } from 'react-router-dom'
 import { MasterNotice } from '@/components/data/MasterNotice'
 import { AppSidebar } from '@/components/AppSidebar'
 import { CommandPalette } from '@/components/CommandPalette'
@@ -10,13 +10,30 @@ import { ThemeToggle } from '@/components/ThemeToggle'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { useDropContext } from '@/lib/drop'
+import { recordVisit } from '@/lib/prefs'
+import { useShipments } from '@/lib/shipments'
 import { useSidePanel } from '@/lib/side-panel'
+import { toolForPath } from '@/lib/tools'
+import { usePlatformsInUse } from '@/lib/workspace'
 
 export function AppShell() {
   const drop = useDropContext()
   const panel = useSidePanel()
   const [dragLabel, setDragLabel] = useState<string | null>(null)
   const depth = useRef(0) // dragenter/dragleave se disparan también al pasar por los hijos
+
+  const { pathname } = useLocation()
+  useEffect(() => recordVisit(pathname, toolForPath(pathname)?.path), [pathname])
+
+  // Los ficheros cargados solo viven en esta pestaña: el navegador pregunta antes de recargar o cerrar
+  const platformsInUse = usePlatformsInUse().length > 0
+  const filesLoaded = useShipments() !== null || platformsInUse
+  useEffect(() => {
+    if (!filesLoaded) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [filesLoaded])
 
   const hasFiles = (e: React.DragEvent) => e.dataTransfer.types.includes('Files')
 
