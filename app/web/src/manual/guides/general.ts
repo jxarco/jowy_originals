@@ -101,18 +101,24 @@ export const generalGuide: Guide = {
       intro: [
         {
           type: 'p',
-          text: 'Para entrar en la aplicación se usa la **cuenta de Google** (el Gmail de cada uno). Al abrir la dirección de la aplicación sale una pantalla de acceso: pulsa **Entrar con Google** y elige tu cuenta. Si un día Google da problemas, en esa misma pantalla se puede pedir un **código por email**: llega al correo y se escribe ahí.',
+          text: 'La aplicación está en `https://tools.comercialhxg.workers.dev`. Conviene guardarla en favoritos. Al abrirla sale una pantalla de acceso, en inglés, con dos formas de entrar:',
         },
         {
           type: 'list',
           items: [
-            'Solo pueden entrar los emails autorizados. Si no te deja, pide que añadan tu Gmail.',
+            '**Google** (la normal): pulsa **Google** y elige tu cuenta.',
+            '**Código por email** (de reserva, si Google da problemas): escribe tu email, pulsa **Send login code** y copia el código que llega al correo. Si no llega, mira en spam.',
+          ],
+        },
+        {
+          type: 'list',
+          items: [
+            'Solo pueden entrar los emails autorizados. Si no te deja, pide que añadan tu email.',
             'Durante un tiempo no se vuelve a pedir: se queda la sesión abierta en ese navegador.',
             'Arriba en el menú de la izquierda, debajo de **Jowy Originals**, sale quién ha entrado. Al pulsarlo, **Cerrar sesión** (por ejemplo, en un ordenador que no es tuyo).',
             'Si la sesión caduca mientras trabajas, sale un aviso: pulsa **Volver a entrar**. Los cambios sin guardar de los datos se conservan; los ficheros cargados en las plataformas hay que volver a soltarlos.',
           ],
         },
-        { type: 'todo', text: 'Dirección de la aplicación cuando esté en el servidor, y captura de la pantalla de acceso.' },
       ],
     },
     {
@@ -140,7 +146,81 @@ export const generalGuide: Guide = {
     },
     {
       title: 'Protocolo de incidencias',
-      intro: [{ type: 'todo', text: 'Qué hacer ante un error: a quién avisar, qué datos enviar (captura, fichero cargado, plataforma) y cómo seguir trabajando mientras tanto.' }],
+      intro: [
+        {
+          type: 'p',
+          text: 'Si algo falla o un resultado no cuadra, **no sigas con ese fichero**: no lo subas al transportista ni al marketplace, y no lo mandes al contable. Primero, estos pasos:',
+        },
+        {
+          type: 'list',
+          items: [
+            '**1. Lee el aviso.** Casi todos dicen qué pasa y qué hacer.',
+            '**2. Comprueba el fichero:** que sea el correcto, del día correcto y tal como se descargó, sin abrirlo y guardarlo con Excel.',
+            '**3. Recarga la página y vuelve a probar.** Los ficheros cargados se pierden: hay que soltarlos otra vez.',
+            '**4. Si sigue igual, avisa** a la persona que lleva la aplicación, con los datos de abajo.',
+          ],
+        },
+      ],
+      sections: [
+        {
+          title: 'Qué enviar al avisar',
+          blocks: [
+            {
+              type: 'list',
+              items: [
+                'Una **captura de toda la pantalla**, con el aviso si lo hay.',
+                'La **herramienta o plataforma** y la pestaña (por ejemplo, Shein, Seguimiento).',
+                'Qué estabas haciendo, qué esperabas y qué ha salido.',
+                'El **fichero** que has cargado y, si el error está en el resultado, también el que ha generado la aplicación.',
+                'Si le pasa a alguien más o solo en tu ordenador.',
+              ],
+            },
+            {
+              type: 'p',
+              text: 'Los ficheros llevan **datos de clientes**: envíalos solo a esa persona, nunca a un grupo ni a un sitio público.',
+            },
+          ],
+        },
+        {
+          title: 'Problemas habituales',
+          blocks: [
+            {
+              type: 'list',
+              items: [
+                '**Aviso naranja de datos de la empresa:** no hay conexión con el servidor y se usan los de la última vez. Se puede trabajar, pero pueden faltar cambios recientes. Pulsa **Reintentar** más tarde.',
+                '**Aviso rojo de datos de la empresa:** los datos pueden estar anticuados. **No generes IVA ni albaranes** hasta que desaparezca, y revisa las etiquetas y el stock.',
+                '**Punto rojo junto al nombre de una plataforma:** no hay conexión con el historial. Se puede seguir trabajando: lo pendiente se guarda solo cuando vuelve. No borres los datos del navegador mientras tanto.',
+                '**SKU desconocido:** la plataforma usa un código que no está en el mapa de SKUs. Se añade desde el propio aviso.',
+                '**Un pedido sin número de seguimiento:** el nombre del destinatario no coincide con el del listado del transportista. Se escribe a mano antes de exportar.',
+                '**Fichero cargado por error:** quítalo de la plataforma y, si ya se guardó en el historial, deshaz su lote en **Historial**.',
+                '**La sesión ha caducado:** pulsa **Volver a entrar**.',
+              ],
+            },
+          ],
+        },
+        {
+          title: 'Si falla algo de las tiendas web',
+          blocks: [
+            {
+              type: 'p',
+              text: 'Facturar, enviar notas y cambiar estados se hace directamente en WooCommerce, y una nota le llega al cliente. Si da error a mitad, **abre el pedido en WooCommerce antes de repetirlo** y mira si se llegó a hacer, para no facturar ni avisar dos veces.',
+            },
+          ],
+        },
+        {
+          title: 'Cómo seguir trabajando mientras tanto',
+          blocks: [
+            {
+              type: 'list',
+              items: [
+                'Si falla una sola herramienta, las demás se pueden usar con normalidad.',
+                'Si no se abre la aplicación nueva, o falla lo que necesitas, usa la **aplicación anterior** mientras siga disponible.',
+                'Si se ha generado algo mal y **ya se ha enviado** (etiquetas, seguimientos, IVA o albaranes), dilo cuanto antes y no lo corrijas por tu cuenta: hay que ver qué se ha llegado a usar.',
+              ],
+            },
+          ],
+        },
+      ],
     },
   ],
 }
