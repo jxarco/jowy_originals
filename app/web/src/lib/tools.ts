@@ -131,6 +131,7 @@ export const TRACKING_VERIFIED: readonly string[] = [
   'sprinter',
   'planeta-huerto',
   'worten',
+  'mediamarkt', // sin golden: mismo código que los demás Mirakl
 ]
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */

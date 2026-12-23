@@ -5,7 +5,7 @@ import { temu } from '../platforms/temu'
 import { goldenSuite } from './suite'
 
 // Seguimiento: pedidos del 22/12/2026, listados reales de SEUR (uno para todas) y CTT, y los ficheros que sacó la
-// app actual ese día. TikTok tiene el suyo en tiktok.golden.test.ts; MediaMarkt, sin datos.
+// app actual ese día. TikTok tiene el suyo en tiktok.golden.test.ts; MediaMarkt, sin datos (activado igualmente).
 const DIR = '22_12_2026'
 const cases: [PlatformConfig, input: string, file: string, listado?: string, sinTracking?: number[]][] = [
   [shein, 'Shein 22-12 Dirección de pedido de exportación.xlsx', 'SEUR_SHEIN'],

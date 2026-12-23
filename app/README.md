@@ -167,10 +167,10 @@ Shein, TikTok, Temu, Miravia, Decathlon y los marketplaces Mirakl (Carrefour, Le
 | `temu` | Temu | marketplace | CTT | ES | Sí |
 | `miravia` | Miravia | marketplace | (sin etiquetas) | ES, PT, FR, IT | Sí (IVA/Albarán) |
 | `decathlon` | Decathlon | mirakl | SEUR | ES, PT | Sí |
-| `carrefour`, `leroy-merlin`, `sprinter`, `planeta-huerto`, `worten`, `mediamarkt` | Mirakl | mirakl | SEUR | ES, PT, FR | Sí (MediaMarkt, sin el seguimiento) |
+| `carrefour`, `leroy-merlin`, `sprinter`, `planeta-huerto`, `worten`, `mediamarkt` | Mirakl | mirakl | SEUR | ES, PT, FR | Sí (el seguimiento de MediaMarkt, sin golden) |
 
 - **Sin verificar:** las plataformas que no están en `GOLDEN_VERIFIED` (`shared/src/platforms/index.ts`) llevan un aviso "Sin probar con exports reales" en la cabecera.
-- **Seguimiento:** la pestaña solo se activa en las que están en `TRACKING_VERIFIED` (`web/src/lib/tools.ts`): todas menos MediaMarkt, sin datos para probarla. Golden con los pedidos y los listados de SEUR y CTT del 22/12/2026 (`golden/tracking.golden.test.ts`; TikTok, en el suyo).
+- **Seguimiento:** la pestaña solo se activa en las que están en `TRACKING_VERIFIED` (`web/src/lib/tools.ts`): todas. MediaMarkt está activada sin golden propio (no hay datos), porque usa el mismo código que los demás Mirakl. Golden con los pedidos y los listados de SEUR y CTT del 22/12/2026 (`golden/tracking.golden.test.ts`; TikTok, en el suyo).
 - **Miravia** no genera etiquetas ni seguimiento, porque los gestiona la propia plataforma.
 - **Mirakl:** golden con un export real de cada marketplace (21/12/2026): stock, etiquetas, IVA y albaranes (`golden/mirakl.golden.test.ts`; los listados de stock, en un solo .txt por secciones: `fichero.txt#TITULO`). Los 7 comparten cabeceras, así que la detección no distingue un marketplace Mirakl de otro: al cargar un export en cualquiera de ellos no avisa.
 
