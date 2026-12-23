@@ -2,7 +2,7 @@ import { temu } from '../platforms/temu'
 import { goldenSuite } from './suite'
 
 // Generados con la app actual el 19/12/2026, albarán nº 10 (v1.9; IVA y albaranes regenerados con la v1.10 tras arreglar B21).
-// Sin ficheros de seguimiento todavía.
+// El seguimiento, en tracking.golden.test.ts.
 goldenSuite({
   config: temu,
   date: new Date(2026, 11, 19),

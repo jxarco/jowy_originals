@@ -4,7 +4,7 @@ import { goldenSuite } from './suite'
 
 // Generados con la app actual el 21/12/2026, albarán nº 1. Un export de pedidos por marketplace, su fichero de
 // etiquetas, IVA y albaranes; los listados de stock, copiados todos en un .txt (una sección por marketplace).
-// Sin ficheros de seguimiento todavía.
+// El seguimiento, en tracking.golden.test.ts.
 const cases: [PlatformConfig, input: string, file: string, stock: string, zip: string][] = [
   [decathlon, 'Decathlon 16-09.xlsx', 'Decathlon', 'DECATLON', 'DECATHLON'],
   [carrefour, 'Carrefour 07-09.xlsx', 'Carrefour', 'CARREFOUR', 'CARREFOUR'],

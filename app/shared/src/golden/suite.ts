@@ -25,6 +25,8 @@ export interface GoldenSpec {
   labels?: [string, string][]
   /** [input de pedidos, listado de trackings del transportista, fichero de seguimiento] */
   tracking?: [string, string, string][]
+  /** Filas (0 = primera) que no están en el listado del transportista y salen sin tracking. */
+  trackingMissing?: number[]
   /** Inputs que se arrastraron juntos a IVA/Albarán y sus salidas. */
   albaran?: { inputs: string[]; iva?: string; zip?: string }
   expectedNames?: { labels?: string; iva?: string; tracking?: string }
@@ -93,7 +95,7 @@ export function goldenSuite(spec: GoldenSpec) {
         const prepared = prepareRows(readInput(input), config, master, 'pedidos')
         const trackingRows = readFirstSheetRows(readBytes(golden(trackingInput)), { raw: config.read.raw })
         const result = buildTracking(prepared, config, trackingRows)
-        expect(result.errors).toEqual([])
+        expect(result.errors.map((e) => e.row)).toEqual(spec.trackingMissing ?? [])
         const file = trackingFile(config, result.data, spec.date)
         if (spec.expectedNames?.tracking) expect(file.filename).toBe(spec.expectedNames.tracking)
         expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(output))))

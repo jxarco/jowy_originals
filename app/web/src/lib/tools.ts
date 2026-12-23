@@ -121,7 +121,17 @@ export function findTool(pathname: string): Tool | undefined {
 }
 
 /** Seguimiento probado con un listado real (golden). En el resto la pestaña sale desactivada hasta probarlo. */
-export const TRACKING_VERIFIED: readonly string[] = ['tiktok']
+export const TRACKING_VERIFIED: readonly string[] = [
+  'tiktok',
+  'shein',
+  'temu',
+  'decathlon',
+  'carrefour',
+  'leroy-merlin',
+  'sprinter',
+  'planeta-huerto',
+  'worten',
+]
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */
 export const TOOL_PAGES: readonly string[] = ['/dashboard', '/historial', '/productos', '/manual', '/otros/transporte', '/otros/respuestas', '/otros/packer-seur', '/web/pedidos', '/web/seguimiento']

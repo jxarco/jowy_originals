@@ -79,4 +79,11 @@ describe.skipIf(!hasGoldenDir())('detectFile con exports reales', () => {
     const det = detectFile(readBytes(golden('TIKTOK/INPUT_SEGUIMIENTO_TIKTOK.xlsx')))
     expect(det[0]).toMatchObject({ kind: 'tracking', carrier: 'CTT' })
   })
+
+  it.each([
+    ['22_12_2026/trackings/seur_trackings.xlsx', 'SEUR'],
+    ['22_12_2026/trackings/ctt_trackings_2.xlsx', 'CTT'],
+  ])('%s sale como listado de %s', (file, carrier) => {
+    expect(detectFile(readBytes(golden(file)))[0]).toMatchObject({ kind: 'tracking', carrier })
+  })
 })
