@@ -70,7 +70,8 @@ export function CommandPalette() {
         <span className="max-sm:hidden">Buscar…</span>
         <kbd className="ml-auto rounded border bg-muted px-1.5 font-mono text-[10px] max-sm:hidden">{isMac ? '⌘' : 'Ctrl'} K</kbd>
       </Button>
-      <CommandDialog className="sm:max-w-xl" open={open} onOpenChange={setOpen} title="Buscar" description="Herramientas, plataformas y productos">
+      {/* En móvil, arriba del todo: si no, el teclado tapa los últimos resultados */}
+      <CommandDialog className="max-sm:top-4 sm:max-w-xl" open={open} onOpenChange={setOpen} title="Buscar" description="Herramientas, plataformas y productos">
         <Command
           value={highlighted}
           onValueChange={setHighlighted}
@@ -123,7 +124,7 @@ export function CommandPalette() {
                     <Package />
                     <span className="font-medium whitespace-nowrap">{p['CÓDIGO']}</span>
                     <span className="truncate text-muted-foreground">{p['DESCRIPCIÓN']}</span>
-                    <CommandShortcut>Ficha · {isMac ? '⌘' : 'Ctrl'}↵ transporte</CommandShortcut>
+                    <CommandShortcut className="max-sm:hidden">Ficha · {isMac ? '⌘' : 'Ctrl'}↵ transporte</CommandShortcut>
                   </CommandItem>
                 ))}
               </CommandGroup>

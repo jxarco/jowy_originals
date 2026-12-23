@@ -156,6 +156,15 @@
   }
 }
 
+/* Diálogo o menú lateral abiertos en pantalla táctil: Base UI bloquea el scroll de body, pero aquí el que se
+   desplaza es <main> (AppShell) y el dedo movía la página de detrás. Solo táctil: con ratón no pasa y quitar
+   la barra de scroll movería el contenido. */
+@media (pointer: coarse) {
+  body:has([data-slot='dialog-overlay'][data-open], [data-slot='sheet-overlay'][data-open]) main {
+    overflow: hidden;
+  }
+}
+
 /* Avisos más anchos que los de serie (356px): los de ficheros llevan nombres largos y dos botones */
 [data-sonner-toaster] {
   --width: 440px !important;
