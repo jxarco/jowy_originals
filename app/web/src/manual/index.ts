@@ -1,7 +1,9 @@
 import { dataGuide } from './guides/data'
 import { generalGuide } from './guides/general'
+import { miraklGuide, miraviaGuide } from './guides/marketplaces'
 import { messagesGuide } from './guides/messages'
-import { exportPlatformsGuide, miraklGuide, miraviaGuide, transportGuide } from './guides/platforms'
+import { exportPlatformsGuide } from './guides/platforms'
+import { transportGuide } from './guides/transport'
 import { webGuide } from './guides/web'
 import type { Guide } from './types'
 

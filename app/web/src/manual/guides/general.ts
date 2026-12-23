@@ -160,6 +160,7 @@ export const generalGuide: Guide = {
             '**4. Si sigue igual, avisa** a la persona que lleva la aplicación, con los datos de abajo.',
           ],
         },
+        { type: 'todo', confirm: true, text: 'Este protocolo es una propuesta: falta que la empresa lo revise y diga a quién se avisa y por dónde.' },
       ],
       sections: [
         {

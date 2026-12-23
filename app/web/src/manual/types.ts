@@ -10,8 +10,8 @@ export type Block =
   | { type: 'action'; icon: ComponentType<{ className?: string }>; title: string; blocks: Block[] }
   /** Hueco reservado para una captura de la app nueva. */
   | { type: 'shot'; caption: string }
-  /** Parte que falta por escribir (en la app actual salía en rojo con "..."). */
-  | { type: 'todo'; text: string }
+  /** Parte que falta por escribir (en la app actual salía en rojo con "..."). `confirm`: está escrito, pero es una recomendación o un dato sin confirmar. */
+  | { type: 'todo'; text: string; confirm?: boolean }
 
 export interface Section {
   title: string
