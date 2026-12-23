@@ -1,4 +1,4 @@
-import { addDays, ALWAYS_CBL, CBL_RULES, type DateRange, filterLines, type MasterData, type Product } from '@jowy/shared'
+import { addDays, type CompanyProfile, type DateRange, filterLines, type MasterData, type Product } from '@jowy/shared'
 import { ArrowLeft, Calculator, FlaskConical, History, ImageIcon, Package, Pencil, PiggyBank, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -176,10 +176,10 @@ function DataCard({ product: p }: { product: Product }) {
   )
 }
 
-/** Cómo lo envía la app según las reglas de transporte (CBL_RULES / ALWAYS_CBL). */
-function transportRule(sku: string): string {
-  if (ALWAYS_CBL.includes(sku)) return 'Siempre por CBL.'
-  const rule = CBL_RULES.find((r) => sku.startsWith(r.prefix))
+/** Cómo lo envía la app según las reglas de transporte del perfil de empresa. */
+function transportRule(profile: CompanyProfile, sku: string): string {
+  if (profile.alwaysCbl.includes(sku)) return 'Siempre por CBL.'
+  const rule = profile.cblRules.find((r) => sku.startsWith(r.prefix))
   if (rule) return `SEUR hasta ${rule.max} ${rule.max === 1 ? 'unidad' : 'unidades'}; a partir de ${rule.max + 1}, CBL.`
   return 'Por SEUR.'
 }
@@ -187,7 +187,7 @@ function transportRule(sku: string): string {
 /** Unidades de la vista previa de la tarjeta de transporte (para más, la calculadora). */
 const PREVIEW_UNITS = [1, 5, 20] as const
 
-function TransportCard({ product }: { master: MasterData; product: Product }) {
+function TransportCard({ master, product }: { master: MasterData; product: Product }) {
   const sku = product['CÓDIGO']
   const tariffs = useTariffs()
   const [units, setUnits] = useState<number>(1)
@@ -230,7 +230,7 @@ function TransportCard({ product }: { master: MasterData; product: Product }) {
           </dl>
         )}
         <p className="text-muted-foreground">
-          <span className="font-medium text-foreground">En los pedidos:</span> {transportRule(sku)}
+          <span className="font-medium text-foreground">En los pedidos:</span> {transportRule(master.profile, sku)}
         </p>
       </CardContent>
     </Card>

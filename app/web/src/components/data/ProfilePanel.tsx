@@ -1,5 +1,5 @@
 import { type CompanyProfile, COUNTRIES, type Country, PLATFORMS, type PlatformId } from '@jowy/shared'
-import { Info, Plus, X } from 'lucide-react'
+import { Plus, TriangleAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,9 +8,8 @@ import { draftProfile, useDraft } from '@/lib/draft'
 import { masterSource } from '@/lib/master-data'
 import { parseDecimal, showDecimal } from './format'
 
-// Perfil de empresa: lo que hoy está en el código (códigos de cliente y agente, % de transporte, reglas de CBL).
-// Se puede editar y se guarda como el resto, pero la app sigue usando los valores del código (en local, al guardar
-// se descarga perfil.json para pasarlo al código).
+// Perfil de empresa: códigos de cliente y agente, % de transporte y reglas de CBL. Lo que se guarda aquí es lo que usan
+// los albaranes (LAL y ALB) y el transporte de las plataformas (en local, al guardar se descarga además perfil.json).
 
 const THIS_YEAR = new Date().getFullYear()
 const title = (id: string) => PLATFORMS.find((p) => p.id === id)?.title ?? id
@@ -120,13 +119,13 @@ function TransportPct({ profile }: { profile: CompanyProfile }) {
                       <Input
                         className="h-8 text-center tabular-nums"
                         inputMode="decimal"
-                        defaultValue={showDecimal(profile.transportPct[p.id]?.[c] === undefined ? undefined : Math.round(profile.transportPct[p.id]![c]! * 1000) / 10)}
+                        defaultValue={showDecimal(profile.transportPct[p.id]?.[c] === undefined ? undefined : Math.round(profile.transportPct[p.id]![c]! * 10000) / 100)}
                         onBlur={(e) =>
                           update(profile, (d) => {
                             const v = parseDecimal(e.target.value)
                             const byCountry = (d.transportPct[p.id as PlatformId] ??= {})
                             if (Number.isNaN(v)) delete byCountry[c]
-                            else byCountry[c] = Math.round(v * 10) / 1000
+                            else byCountry[c] = Math.round(v * 100) / 10000
                           })
                         }
                       />
@@ -175,7 +174,7 @@ function CblRules({ profile }: { profile: CompanyProfile }) {
     <Card>
       <CardHeader>
         <CardTitle>Reglas de CBL</CardTitle>
-        <CardDescription>Qué va por CBL en vez de SEUR. A partir de más de "máximo" unidades de un SKU que empieza por el prefijo, CBL.</CardDescription>
+        <CardDescription>Qué va por CBL en los pedidos de las plataformas (los de las tiendas web tienen su propia regla). A partir de más de "máximo" unidades de un SKU que empieza por el prefijo, CBL.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
@@ -217,11 +216,12 @@ export function ProfilePanel() {
   if (!profile) return null
   return (
     <div className="space-y-4">
-      <div className="flex items-start gap-3 rounded-lg border border-dashed px-4 py-3 text-sm">
-        <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-        <p className="text-muted-foreground">
-          <span className="font-medium text-foreground">Todavía no se usa.</span> Se pueden revisar y guardar, pero de momento el IVA, los albaranes y el
-          transporte siguen saliendo con los valores de siempre: cambiar algo aquí aún no cambia ningún fichero.{masterSource.kind === 'local' && (<> Al guardar se descarga <code>perfil.json</code> para pasarlo al código.</>)}
+      <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+        <p>
+          <span className="font-medium text-amber-700 dark:text-amber-400">Cuidado: estos datos afectan a la contabilidad.</span> Los códigos y los % de
+          transporte salen en los albaranes (LAL y ALB) de IVA/Albarán, y las reglas de CBL deciden con qué transportista va cada pedido. Al guardar, los cambios
+          se aplican a todos los ficheros que se generen desde ese momento.{masterSource.kind === 'local' && (<> También se descarga <code>perfil.json</code>.</>)}
         </p>
       </div>
       <ClientCodes profile={profile} />

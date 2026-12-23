@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { MasterData } from '../master'
+import { defaultProfile } from '../profile'
 import { invoicePayload, WooClient } from './client'
 import { type WooOrder, webOrderLines, webOrderLineTsv, webTransport, wooInvoice } from './orders'
 import { shipmentOrderIds, shipmentOrderNumber, shipmentRefBase, splitShipments, trackingMessage } from './shipments'
@@ -11,6 +12,7 @@ const master: MasterData = {
   products: {},
   skuMap: { 'WEB-PACK': { skus: ['JW-DF20'], prices: [1], quantity: 1 } },
   acMessages: {},
+  profile: defaultProfile(),
 }
 
 function order(o: Partial<WooOrder> & { number: string }): WooOrder {

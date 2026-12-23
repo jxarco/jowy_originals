@@ -2,6 +2,8 @@ import { type MasterData, mapSku } from './master'
 
 // Reglas de transporte (src/constants.js CBL_RULES / ALWAYS_CBL y core.getTransportForItem de la app actual).
 
+// Son los valores iniciales del perfil de empresa (profile.ts): el cálculo usa los del perfil.
+
 /** A partir de `max` unidades de un SKU que empieza por `prefix`, va por CBL. */
 export const CBL_RULES = [
   { prefix: 'JW-DF20', max: 3 },
@@ -24,9 +26,10 @@ export function transportForItem(
   defaultTransport = 'SEUR',
   secondaryTransport = 'CBL',
 ): string {
+  const { alwaysCbl, cblRules } = master.profile
   const mapped = mapSku(master, sku).sku
-  if (ALWAYS_CBL.includes(mapped)) return secondaryTransport
-  for (const rule of CBL_RULES) {
+  if (alwaysCbl.includes(mapped)) return secondaryTransport
+  for (const rule of cblRules) {
     if (mapped.startsWith(rule.prefix) && quantity > rule.max) return secondaryTransport
   }
   return defaultTransport

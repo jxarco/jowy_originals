@@ -100,7 +100,8 @@ app/
 │       ├── data/               Datos maestros como dataset versionado (formato, comprobación, diff, borrador, escritura de xlsx)
 │       ├── calculator.ts       Calculadora de transporte (tarifas, zonas por CP, bultos)
 │       ├── transport.ts        Qué transportista lleva cada SKU (reglas de CBL)
-│       ├── accounting/codes.ts Códigos de cliente y agente, % de transporte (contabilidad)
+│       ├── accounting/codes.ts Códigos de cliente y agente, % de transporte: valores iniciales del perfil
+│       ├── profile.ts          Perfil de empresa (§9)
 │       ├── clientCodes.ts      Código de cliente por plataforma, país y año
 │       ├── countries.ts        Países y sus alias en los exports
 │       ├── normalize.ts        Normalización de CP, nombres y direcciones
@@ -226,7 +227,7 @@ El flujo:
 1. Añadir el id a `PLATFORM_IDS` y su entrada a `PLATFORMS` (`shared/src/platforms.ts`).
 2. Crear su configuración en `shared/src/platforms/` copiando la más parecida: Shein para SEUR, TikTok o Temu para CTT. Si usa el formato estándar de Mirakl, basta con una línea más en `platforms/mirakl.ts`.
 3. Registrarla en `PLATFORM_CONFIGS`.
-4. Añadir sus códigos de contabilidad en `accounting/codes.ts`: % de transporte, códigos de cliente por año y código de agente.
+4. Añadir sus códigos de contabilidad en `accounting/codes.ts`: % de transporte, códigos de cliente por año y código de agente. Son solo los valores iniciales: si ya hay datos guardados en el servidor, hay que ponerlos también en Ajustes → Datos → Perfil de empresa (§9).
 5. Añadir su icono en `PLATFORM_ICONS` (`web/src/lib/tools.ts`).
 6. Añadir su export real a `detect.test.ts` y, con exports reales, un test golden. Después, añadirla a `GOLDEN_VERIFIED`.
 
@@ -334,7 +335,7 @@ El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y me
 | Mapa de SKUs | SKU de plataforma vacío o repetido; SKU interno vacío; reparto que no coincide en número, con negativos o que no suma 1 (±1 %); unidades no enteras o < 1 | SKU interno que no está en los productos |
 | Mensajes | Título o texto vacío; título repetido | — |
 | Tarifas | Sin tarifa; zonas con tramos distintos de los de la zona 1; precios no numéricos; tramos que no van de menor a mayor | — |
-| Perfil | Regla de CBL sin prefijo o con máximo no válido; % de transporte fuera de [0, 1) | — |
+| Perfil | Regla de CBL sin prefijo o con máximo no válido; % de transporte fuera de [0, 1); plataforma y país con código de cliente pero sin % (o al revés); plataforma en uso sin código de agente | — |
 
 Algunos valores de los datos reales salen como aviso y no como error porque la app los acepta: unidades por bulto de 0,5 (una unidad en 2 bultos) y peso 0 (se cobra solo por volumen).
 
@@ -494,21 +495,23 @@ No se descarga ningún ZIP: el resto de personas reciben la versión nueva la pr
 
 ## 9. Perfil de empresa
 
-Son los datos de la empresa que hoy están en el código:
+Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfile`, `shared/src/profile.ts`). Van dentro de los datos maestros y **el cálculo los lee de ahí** (`MasterData.profile`):
 
-| Dato | Dónde está | Para qué |
+| Dato | Valores iniciales | Para qué |
 |---|---|---|
 | Códigos de cliente por plataforma, país y año | `shared/src/accounting/codes.ts` (`CLIENT_CODES`) | ALB y LAL. Si un año no tiene código, se usa el del último año anterior (`getClientCode`). |
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
 | % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`. |
 | Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
-| Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. **Esta sí se usa**: es la que lee el Excel que se sube. |
+| Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. |
 
-`defaultProfile()` los reúne en un `CompanyProfile`.
+`defaultProfile()` reúne los valores iniciales. Se usan mientras no haya ninguna versión guardada. **Desde el primer guardado manda el perfil guardado**: cambiar `codes.ts` o `transport.ts` ya no cambia nada en la app, hay que editarlo en la pantalla.
 
 En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente y las reglas de CBL.
 
-El perfil editado se guarda como el resto, pero **el cálculo sigue usando los valores del código**. Al guardar se descarga `perfil.json` para pasarlo al código.
+**Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
+
+Los golden usan el perfil tal como se guarda (pasado por JSON), y `engine/albaran.test.ts` y `transport.test.ts` comprueban que un perfil editado cambia el resultado. Los pedidos de las tiendas web tienen su propia regla de CBL, en el código (§7.3).
 
 ---
 

@@ -1,7 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as XLSX from 'xlsx'
-import { type MasterData, parseProductsWorkbook } from '../master'
+import { type Dataset, datasetFromFiles, toMasterData } from '../data/dataset'
+import type { MasterData } from '../master'
 
 // Tests golden: comparan la salida de la app nueva con exports reales de la app actual.
 // Los ficheros tienen datos personales: viven fuera de git (export_tests/ está en .gitignore).
@@ -14,8 +15,14 @@ export const golden = (name: string) => path.join(GOLDEN_DIR, name)
 export const hasGoldenDir = () => existsSync(GOLDEN_DIR)
 export const missingGolden = (...names: string[]) => names.filter((n) => !existsSync(golden(n)))
 
+/** Datos maestros por el mismo camino que en producción: el JSON que se guarda en R2 (con el perfil de empresa). */
 export function loadMaster(): MasterData {
-  return parseProductsWorkbook(readFileSync(path.join(REPO_ROOT, 'app/data/products.xlsx')))
+  const file = (name: string) => readFileSync(path.join(REPO_ROOT, 'app/data', name))
+  const ds = datasetFromFiles(
+    { products: file('products.xlsx'), tariffs: { CBL: file('cbl.xlsx'), SEUR: file('seur.xlsx'), SALVAT: file('salvat.xlsx') } },
+    { createdAt: '', author: null, note: null },
+  )
+  return toMasterData(JSON.parse(JSON.stringify(ds)) as Dataset)
 }
 
 export const readBytes = (file: string) => new Uint8Array(readFileSync(file))

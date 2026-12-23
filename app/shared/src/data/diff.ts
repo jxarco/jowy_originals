@@ -1,5 +1,6 @@
 import { CALC_CARRIERS, type CalcCarrier } from '../calculator'
-import type { CompanyProfile, DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
+import type { CompanyProfile } from '../profile'
+import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 import { seurColumnsOf } from './seur'
 
 // Diferencias entre dos versiones de los datos maestros: qué se añade, qué se quita y qué cambia, campo a campo.

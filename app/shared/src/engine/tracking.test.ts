@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { tiktok } from '../platforms/tiktok'
+import { defaultProfile } from '../profile'
 import type { PreparedRows } from './prepare'
 import { applyTrackingFixes, buildTracking, trackingToTsv } from './tracking'
 
 // Datos inventados (sin datos reales de clientes)
 const prepared: PreparedRows = {
-  ctx: { master: { products: {}, skuMap: {}, acMessages: {} }, packUnits: {} },
+  ctx: { master: { products: {}, skuMap: {}, acMessages: {}, profile: defaultProfile() }, packUnits: {} },
   warnings: [],
   rows: [
     { 'Order ID': '1', Recipient: 'Ana Pérez', Transport: 'CTT' },

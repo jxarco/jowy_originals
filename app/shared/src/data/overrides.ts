@@ -1,5 +1,6 @@
 import type { CalcCarrier, ZonePrices } from '../calculator'
-import type { CompanyProfile, DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
+import type { CompanyProfile } from '../profile'
+import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 
 // Borrador de cambios: lo que se ha tocado, por clave, encima de la versión actual. null = quitar.
 // Guardarlo así (y no una copia entera) permite descartar un cambio suelto y seguir sirviendo si la versión

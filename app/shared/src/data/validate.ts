@@ -1,4 +1,5 @@
 import { CALC_CARRIERS } from '../calculator'
+import { PLATFORMS } from '../platforms'
 import { normTitle, SEUR_ZONES, seurColumnsOf } from './seur'
 import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 
@@ -133,6 +134,20 @@ export function validateDataset(ds: DatasetContent): Issue[] {
       if (!isNum(pct) || pct < 0 || pct >= 1)
         issues.push({ level: 'error', area: 'profile', key: `${platform} ${country}`, message: 'El % de transporte tiene que ir entre 0 y 1 (p. ej. 0,19).' })
     }
+  }
+
+  // Cada plataforma y país con el que se trabaja necesita las dos cosas: sin %, el LAL sale absurdo; sin código, -1
+  const { clientCodes, transportPct, agentCodes } = ds.profile
+  for (const p of PLATFORMS) {
+    let used = false
+    for (const country of p.countries) {
+      const code = Object.values(clientCodes[p.id]?.[country] ?? {}).some((v) => v?.trim())
+      const pct = transportPct[p.id]?.[country] !== undefined
+      if (code || pct) used = true
+      if (code !== pct)
+        issues.push({ level: 'error', area: 'profile', key: `${p.title} ${country}`, message: code ? 'Falta el % de transporte.' : 'Falta el código de cliente.' })
+    }
+    if (used && !agentCodes[p.id]?.trim()) issues.push({ level: 'error', area: 'profile', key: p.title, message: 'Falta el código de agente.' })
   }
 
   const seurTitles = new Set<string>()

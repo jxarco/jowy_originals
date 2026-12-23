@@ -1,3 +1,4 @@
+import { type CompanyProfile, defaultProfile } from './profile'
 import { readWorkbook, sheetRows, type Row } from './xlsx'
 
 // Datos maestros de data/products.xlsx (equivale a Data.load de src/data.js).
@@ -35,8 +36,11 @@ export interface MasterData {
   /** SKU de plataforma → SKU(s) interno(s). */
   skuMap: Record<string, SkuMapEntry>
   acMessages: Record<string, AcMessage>
+  /** Códigos de contabilidad, % de transporte y reglas de CBL. */
+  profile: CompanyProfile
 }
 
+/** Datos maestros a partir de products.xlsx, con el perfil de empresa inicial (no está en el Excel). */
 export function parseProductsWorkbook(data: ArrayBuffer | Uint8Array): MasterData {
   const workbook = readWorkbook(data)
   const products: Record<string, Product> = {}
@@ -80,7 +84,7 @@ export function parseProductsWorkbook(data: ArrayBuffer | Uint8Array): MasterDat
     acMessages[p['title']] = { title: p['title'], message: p['message'], type: p['type'] ?? 'info', image: p['image'] }
   }
 
-  return { products, skuMap, acMessages }
+  return { products, skuMap, acMessages, profile: defaultProfile() }
 }
 
 /** SKU de plataforma → SKU interno y unidades del pack (como core.mapSku). Los packs de varios productos no se cambian. */

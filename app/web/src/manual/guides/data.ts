@@ -33,7 +33,7 @@ export const dataGuide: Guide = {
             '**Mapa de SKUs**: traduce el SKU que usa cada plataforma al SKU interno. Un pack apunta a varios SKUs internos, con el reparto del precio.',
             '**Mensajes**: las respuestas de atención al cliente.',
             '**Tarifas**: los precios de CBL, SEUR y SALVAT por zona y kg.',
-            '**Perfil de empresa**: códigos de cliente y de agente, % de transporte y reglas de CBL. De momento se puede consultar y editar, pero los cálculos siguen usando los valores de siempre.',
+            '**Perfil de empresa**: códigos de cliente y de agente, % de transporte y reglas de CBL. **Cuidado:** afecta a la contabilidad. Lo que se guarda aquí es lo que sale en los albaranes (LAL y ALB) y lo que decide qué pedidos de las plataformas van por CBL.',
           ],
         },
         {

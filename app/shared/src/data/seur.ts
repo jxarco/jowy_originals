@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx'
 import { TARIFF_LAYOUT, type ZonePrices } from '../calculator'
-import type { CompanyProfile } from './dataset'
+import type { CompanyProfile } from '../profile'
 
 // Tarifa de SEUR con las columnas del PDF. SEUR no numera las zonas: cada columna lleva un título ("Area BCN",
 // "Corto España Peninsular"…), varias columnas pueden ser la misma tarifa, y los títulos cambian de un año a otro.

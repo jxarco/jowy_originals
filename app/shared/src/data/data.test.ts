@@ -4,6 +4,7 @@ import * as XLSX from 'xlsx'
 import { describe, expect, it } from 'vitest'
 import { CALC_CARRIERS, parseTariffWorkbook } from '../calculator'
 import { parseProductsWorkbook, unknownSkus } from '../master'
+import type { CompanyProfile } from '../profile'
 import {
   applyOverrides,
   DEFAULT_SEUR_COLUMNS,
@@ -46,6 +47,17 @@ describe('datos maestros', () => {
   it('los datos actuales no tienen errores', () => {
     const errors = validateDataset(contentOf(ds)).filter((i) => i.level === 'error')
     expect(errors).toEqual([])
+  })
+
+  it('perfil: avisa si falta un código o un % de una plataforma en uso', () => {
+    const errors = (fn: (p: CompanyProfile) => void) => {
+      const content = structuredClone(contentOf(ds))
+      fn(content.profile)
+      return validateDataset(content).filter((i) => i.level === 'error').map((i) => `${i.key}: ${i.message}`)
+    }
+    expect(errors((p) => delete p.transportPct.shein!.PORTUGAL)).toEqual(['Shein PORTUGAL: Falta el % de transporte.'])
+    expect(errors((p) => delete p.clientCodes.temu!['ESPAÑA'])).toEqual(['Temu ESPAÑA: Falta el código de cliente.'])
+    expect(errors((p) => delete p.agentCodes.worten)).toEqual(['Worten: Falta el código de agente.'])
   })
 
   it('comprobación de un producto y del mapa', () => {

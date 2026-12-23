@@ -1,13 +1,9 @@
-import { AGENT_CODES, CLIENT_CODES, TRANSPORT_COST_PCT } from '../accounting/codes'
 import { CALC_CARRIERS, type CalcCarrier, parseTariffWorkbook, type Tariffs, type ZonePrices } from '../calculator'
-import type { ClientCodeTable } from '../clientCodes'
-import type { Country } from '../countries'
 import type { AcMessage, MasterData, Product, SkuMapEntry } from '../master'
-import type { PlatformId } from '../platforms'
-import { ALWAYS_CBL, CBL_RULES } from '../transport'
+import { type CompanyProfile, defaultProfile } from '../profile'
 import { readWorkbook, sheetRows } from '../xlsx'
 import { contentHash } from './hash'
-import { DEFAULT_SEUR_COLUMNS, parseSeurWorkbook, type SeurColumn } from './seur'
+import { parseSeurWorkbook } from './seur'
 
 export { contentHash }
 
@@ -51,23 +47,6 @@ export interface MessageRecord {
   image: string | null
 }
 
-/** Regla de CBL: a partir de `max` unidades de un SKU que empieza por `prefix`, va por CBL. */
-export interface CblRule {
-  prefix: string
-  max: number
-}
-
-/** Lo que hoy está metido en el código y es de la empresa (MEJORAS §5). */
-export interface CompanyProfile {
-  clientCodes: ClientCodeTable
-  agentCodes: Partial<Record<PlatformId, string>>
-  transportPct: Partial<Record<PlatformId, Partial<Record<Country, number>>>>
-  cblRules: CblRule[]
-  alwaysCbl: string[]
-  /** Columnas del PDF de SEUR → zona (seur.ts). Falta en los perfiles guardados antes de existir: usar seurColumnsOf. */
-  seurColumns?: SeurColumn[]
-}
-
 export interface DatasetVersion {
   /** Huella del contenido: dos versiones con los mismos datos tienen el mismo id. */
   id: string
@@ -88,18 +67,6 @@ export interface Dataset {
 }
 
 export type DatasetContent = Omit<Dataset, 'version'>
-
-/** Perfil con los valores que hoy están en el código (accounting/codes.ts y transport.ts). */
-export function defaultProfile(): CompanyProfile {
-  return structuredClone({
-    clientCodes: CLIENT_CODES,
-    agentCodes: AGENT_CODES,
-    transportPct: TRANSPORT_COST_PCT,
-    cblRules: CBL_RULES.map((r) => ({ ...r })),
-    alwaysCbl: [...ALWAYS_CBL],
-    seurColumns: DEFAULT_SEUR_COLUMNS,
-  })
-}
 
 const num = (v: unknown, fallback: number) => {
   const n = Number.parseFloat(String(v ?? ''))
@@ -206,7 +173,7 @@ export function productFromRecord(r: ProductRecord): Product {
 }
 
 /** MasterData igual que el de parseProductsWorkbook sobre el mismo fichero. */
-export function toMasterData(ds: Pick<DatasetContent, 'products' | 'skuMap' | 'messages'>): MasterData {
+export function toMasterData(ds: Pick<DatasetContent, 'products' | 'skuMap' | 'messages' | 'profile'>): MasterData {
   const products: Record<string, Product> = {}
   for (const r of ds.products) products[r.sku] = productFromRecord(r)
   const skuMap: Record<string, SkuMapEntry> = {}
@@ -224,7 +191,7 @@ export function toMasterData(ds: Pick<DatasetContent, 'products' | 'skuMap' | 'm
     msg.image = m.image ?? undefined
     acMessages[m.title] = msg
   }
-  return { products, skuMap, acMessages }
+  return { products, skuMap, acMessages, profile: structuredClone(ds.profile) }
 }
 
 export function toTariffs(ds: Pick<DatasetContent, 'tariffs'>): Tariffs {

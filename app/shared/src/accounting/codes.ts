@@ -4,6 +4,7 @@ import type { PlatformId } from '../platforms'
 
 // Datos de contabilidad por plataforma, copiados de src/constants.js de la app actual
 // (PLATFORM_TRANSPORT_COST_PCT, PLATFORM_CLIENT_CODES, PLATFORM_AGENT_CODES), con ids de plataforma explícitos.
+// Son los valores iniciales del perfil de empresa (profile.ts): los albaranes usan los del perfil.
 
 /** Parte del precio sin IVA que se descuenta como transporte en el LAL, por plataforma y país. */
 export const TRANSPORT_COST_PCT: Partial<Record<PlatformId, Partial<Record<Country, number>>>> = {

@@ -1,4 +1,4 @@
-import { AGENT_CODES, CLIENT_CODES, MISSING_TRANSPORT_PCT, TRANSPORT_COST_PCT } from '../accounting/codes'
+import { MISSING_TRANSPORT_PCT } from '../accounting/codes'
 import { getClientCode } from '../clientCodes'
 import { COUNTRY_IVA, type Country } from '../countries'
 import { packComponents } from '../master'
@@ -71,6 +71,7 @@ interface LalItem {
 export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, options: AlbaranOptions): AlbaranResult {
   const c = config.columns
   const { rows, ctx } = prepared
+  const { agentCodes, clientCodes, transportPct: transportPcts } = ctx.master.profile
   const warnings: string[] = []
   const countries = config.countries
   const ivaOf = (country: string) => COUNTRY_IVA[country as Country]
@@ -131,7 +132,7 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
       const pct = component.price
       pctCheck += pct
       const sinIva = priceWithoutIva(row) * pct
-      const transportPct = TRANSPORT_COST_PCT[config.id]?.[country as Country] ?? MISSING_TRANSPORT_PCT
+      const transportPct = transportPcts[config.id]?.[country as Country] ?? MISSING_TRANSPORT_PCT
       // El % del componente se aplica dos veces (B4): se mantiene igual que la app actual
       const transport = sinIva * transportPct * pct
       const productTotal = sinIva - transport
@@ -208,8 +209,8 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
       dateStr,
       0,
       'LLA',
-      AGENT_CODES[config.id] ?? -1,
-      getClientCode(CLIENT_CODES, config.id, country, year) ?? -1,
+      agentCodes[config.id] ?? -1,
+      getClientCode(clientCodes, config.id, country, year) ?? -1,
       `Ventas ${toTitleCase(config.name)} ${country} Semana ${week}`,
       0,
       0,
