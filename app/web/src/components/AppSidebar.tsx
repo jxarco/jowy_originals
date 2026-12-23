@@ -1,5 +1,5 @@
 import { ChevronRight, House, Settings } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   Sidebar,
@@ -70,11 +70,15 @@ function ToolItem({ tool, active, inUse }: { tool: Tool; active: boolean; inUse:
 }
 
 export function AppSidebar() {
-  const { pathname } = useLocation()
-  const { state } = useSidebar()
+  const { pathname, key } = useLocation()
+  const { state, setOpenMobile } = useSidebar()
   const inUse = new Set(usePlatformsInUse().map((id) => `/plataformas/${id}`))
   const [subOpen, setSubOpen] = useState(readSubOpen)
   const isActive = (path: string) => pathname === path || pathname.startsWith(`${path}/`)
+
+  // En móvil el menú es un panel por encima: se cierra al ir a cualquier sitio.
+  // Con `key` (cambia en cada navegación) también al pulsar la página en la que ya estás.
+  useEffect(() => setOpenMobile(false), [key, setOpenMobile])
 
   const toggleSub = (label: string, open: boolean) => {
     const next = { ...subOpen, [label]: open }
