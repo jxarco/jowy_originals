@@ -68,6 +68,21 @@ La web no tiene claves: las de WooCommerce son del Worker (§21). En local van e
 
 En la web solo hay `VITE_AUTH` (`web/.env.cloudflare`); los tipos, en `web/src/vite-env.d.ts`.
 
+### Cuenta de Cloudflare (wrangler)
+
+Estar dentro de Cloudflare en el navegador no le sirve a wrangler: guarda su propia sesión. Para no ir cambiando de cuenta si en el mismo ordenador hay proyectos de otra, la de la empresa va en un **perfil ligado a `app/`**. Una sola vez por ordenador, desde `app/`:
+
+```sh
+npx wrangler auth create jowy     # abre el navegador: autorizar con la cuenta de la empresa
+npx wrangler auth activate jowy   # liga el perfil a esta carpeta
+npx wrangler whoami               # comprobar la cuenta
+```
+
+- **No usar `wrangler login` para esta cuenta.** Cambia la sesión general, la que usan las demás carpetas. Si ya se ha hecho, entrar en el navegador con la otra cuenta y repetir `npx wrangler login` fuera de `app/`; el perfil `jowy` no se toca.
+- Si caduca la sesión, repetir `npx wrangler auth create jowy`.
+- `account_id` está fijado en `wrangler.jsonc` (no es un secreto): con la sesión de otra cuenta, el despliegue falla en vez de subirse a la que no es.
+- Los perfiles son experimentales en wrangler 4.176.
+
 ---
 
 ## 2. Estructura
@@ -673,7 +688,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 - **API:** `GET /api/health` (sin sesión), `/api/me`, historial (§20), datos maestros (§8.9) y WooCommerce (§21). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
 - **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
-- A mano, desde `app/`: `npm run deploy` (antes, una sola vez por ordenador: `npx wrangler auth create jowy` y `npx wrangler auth activate jowy`, que deja la sesión de la empresa ligada a esta carpeta; `account_id` está fijado en `wrangler.jsonc`). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
+- A mano, desde `app/`: `npm run deploy` (con el perfil de wrangler de la empresa, §1). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
 - Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
 
 **Arquitectura prevista:**
