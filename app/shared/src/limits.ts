@@ -1,15 +1,14 @@
 // Límites por bulto de cada transportista y los recargos por pasarse (README §11). Solo los que tenemos por escrito:
 // un transportista sin entrada se calcula sin límites. CTT: oferta del 28/9/2026, págs. 13 y 14.
 
-/** Un bulto. Medidas en cm; `weight` = kg de báscula. */
+/** Medidas en cm, en cualquier orden. */
+export type Sides = [number, number, number]
+
+/** Un bulto. `weight` = kg de báscula. */
 export interface PackageSize {
-  sides: [number, number, number]
+  /** null = no se sabe (una unidad repartida en varios bultos): no se cobran medidas. */
+  sides: Sides | null
   weight: number
-  /**
-   * Las medidas son las de verdad (1 unidad, o planchas apiladas). Si no, `sides` son las de una unidad (el bulto mide
-   * al menos eso) y `stacked` las de apilar todas, que solo sirven para avisar: la caja real no se sabe.
-   */
-  stacked?: [number, number, number]
 }
 
 /** Recargo a partir de `over` (sin incluirlo): fijo o, si se indica, por cada `per` de exceso. Se aplica el último que toque. */
@@ -73,18 +72,47 @@ function stepPrice(steps: readonly Step[], value: number): number {
   return step.per ? Math.ceil(clean((value - step.over) / step.per)) * step.price : step.price
 }
 
-function measures(sides: readonly number[]) {
-  const [a, b, c] = [...sides].map(clean).sort((x, y) => y - x) as [number, number, number]
-  return { side: a, second: b, sum: clean(a + b + c) }
+function sizePrices(limits: PackageLimits, [a, b, c]: Sides) {
+  const side = clean(Math.max(a, b, c))
+  const sum = clean(a + b + c)
+  const second = clean(sum - side - Math.min(a, b, c))
+  const { first, second: max2, price } = limits.irregular
+  const prices = { sum: stepPrice(limits.sum, sum), side: stepPrice(limits.side, side), irregular: side > first && second > max2 ? price : 0 }
+  return { ...prices, total: prices.sum + prices.side + prices.irregular, refused: sum > limits.max.sum || side > limits.max.side }
 }
 
-function sizePrices(limits: PackageLimits, sides: readonly number[]) {
-  const m = measures(sides)
-  const { first, second, price } = limits.irregular
-  return { sum: stepPrice(limits.sum, m.sum), side: stepPrice(limits.side, m.side), irregular: m.side > first && m.second > second ? price : 0 }
+/** El bulto más compacto con `n` unidades en filas, columnas y capas: el de menos recargo y, a igualdad, el que menos mide. */
+export function compactBox(limits: PackageLimits, [w, h, d]: Sides, n: number): { sides: Sides; price: number } {
+  let best: { sides: Sides; price: number; sum: number } | null = null
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= Math.ceil(n / i); j++) {
+      const sides: Sides = [w * i, h * j, d * Math.ceil(n / (i * j))]
+      const price = sizePrices(limits, sides).total
+      const sum = sides[0] + sides[1] + sides[2]
+      if (!best || price < best.price || (price === best.price && sum < best.sum)) best = { sides, price, sum }
+    }
+  }
+  return { sides: best!.sides, price: best!.price }
 }
 
-/** Recargos de un envío (se suman entre sí) y avisos de lo que no se puede asegurar. */
+/** Más unidades por bulto no se prueban (solo pasaría con medidas a mano y muchas unidades). */
+const MAX_PER_PACKAGE = 300
+
+/**
+ * Cuántas unidades van en cada bulto, como mucho `perPackage`: las que den menos recargo por medidas en todo el envío y,
+ * a igualdad, las más posibles. Si una unidad suelta cabe en los límites, son las que caben juntas sin recargo.
+ */
+export function unitsThatFit(limits: PackageLimits, unit: Sides, units: number, perPackage: number): number {
+  const price = (n: number) => (n ? compactBox(limits, unit, n).price : 0)
+  let best = { n: 1, cost: Number.POSITIVE_INFINITY }
+  for (let n = Math.min(Math.floor(perPackage), units, MAX_PER_PACKAGE); n >= 1 && best.cost > 0; n--) {
+    const cost = clean(Math.floor(units / n) * price(n) + price(units % n))
+    if (cost < best.cost) best = { n, cost }
+  }
+  return best.n
+}
+
+/** Recargos de un envío (se suman entre sí) y aviso si el transportista puede rechazarlo. */
 export function packageSurcharges(limits: PackageLimits, carrier: string, packages: readonly PackageSize[]): { surcharges: Surcharge[]; warnings: string[] } {
   const total = new Map<string, Surcharge>()
   const add = (label: string, price: number) => {
@@ -92,27 +120,21 @@ export function packageSurcharges(limits: PackageLimits, carrier: string, packag
     const s = total.get(label) ?? { label, count: 0, price: 0 }
     total.set(label, { label, count: s.count + 1, price: clean(s.price + price) })
   }
-  let maybe = false
   let refused = packages.length > limits.max.packages
   for (const p of packages) {
     const weight = clean(p.weight)
-    const size = sizePrices(limits, p.sides)
     add(`Más de ${limits.weight[0]!.over} kg por bulto`, stepPrice(limits.weight, weight))
+    if (weight > limits.max.weight) refused = true
+    if (!p.sides) continue
+    const size = sizePrices(limits, p.sides)
     add(`Lados que suman más de ${limits.sum[0]!.over} cm`, size.sum)
     add(`Un lado de más de ${limits.side[0]!.over} cm`, size.side)
     add('Bulto irregular', size.irregular)
-    const m = measures(p.sides)
-    if (weight > limits.max.weight || m.sum > limits.max.sum || m.side > limits.max.side) refused = true
-    if (p.stacked) {
-      const s = sizePrices(limits, p.stacked)
-      if (s.sum > size.sum || s.side > size.side || s.irregular > size.irregular) maybe = true
-    }
+    if (size.refused) refused = true
   }
   const extra = packages.length - limits.packages.included
   if (extra > 0) total.set('packages', { label: `Más de ${limits.packages.included} bultos`, count: extra, price: clean(extra * limits.packages.price) })
 
-  const warnings: string[] = []
-  if (refused) warnings.push(`${carrier} puede no aceptar este envío: supera sus máximos.`)
-  if (maybe) warnings.push(`Puede superar las medidas de ${carrier}: depende de lo que mida la caja. Ese recargo no está sumado.`)
+  const warnings = refused ? [`${carrier} puede no aceptar este envío: supera sus máximos.`] : []
   return { surcharges: [...total.values()], warnings }
 }

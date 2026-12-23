@@ -1,4 +1,4 @@
-import { PACKAGE_LIMITS, type PackageSize, packageSurcharges, type Surcharge } from './limits'
+import { compactBox, PACKAGE_LIMITS, packageSurcharges, type Sides, type Surcharge, unitsThatFit } from './limits'
 import { readWorkbook, sheetRows } from './xlsx'
 
 // Calculadora de transporte (src/apps/trans_calculator.js y las tarifas de src/data.js de la app actual).
@@ -324,6 +324,8 @@ export interface ShippingOption {
   service?: string
   /** Recargos por bulto, sin combustible. */
   surcharges?: Surcharge[]
+  /** Medidas de los bultos en metros, sin repetir (solo CTT; `height` es el total apilado, para el volumen). */
+  packageSizes?: Sides[]
   warnings?: string[]
   /** El transportista no tiene tarifa para este destino (el precio sale 0). */
   noTariff: boolean
@@ -430,16 +432,30 @@ function calculateCtt(prices: ZonePrices, input: ShippingInput, cz: CityZone): S
   const { dims, units } = input
   const { width, height, depth, weight } = dims
   const tile = width === 1.06 && depth === 1.06
+  const limits = PACKAGE_LIMITS.CTT
+  const unit: Sides = [width * 100, height * 100, depth * 100]
+  // Las del catálogo o, si juntas se pasan de medidas y por separado no, menos
+  const catalog = input.unitsPerPackage && input.unitsPerPackage > 0 ? input.unitsPerPackage : units
+  const perPackage = tile || catalog < 1 ? catalog : unitsThatFit(limits, unit, units, catalog)
   const bags = tile ? packagingOptions(height, units).find((o) => o.type === 'Saca') : undefined
-  const unitsPerPackage = bags?.unitsPerPackage ?? splitUnits(units, input.unitsPerPackage ?? units)
+  const unitsPerPackage = bags?.unitsPerPackage ?? splitUnits(units, perPackage)
   const packaging: Packaging = { type: 'Bulto', count: unitsPerPackage.length, unitsPerPackage }
 
-  const cm = (n: number): [number, number, number] => [width * 100, height * n * 100, depth * 100]
-  const packages = unitsPerPackage.map((n): PackageSize => {
-    if (n === 1 || tile) return { sides: cm(n), weight: n * weight }
-    return { sides: n > 1 ? cm(1) : [0, 0, 0], stacked: cm(Math.max(n, 1)), weight: n * weight }
-  })
-  const { surcharges, warnings } = packageSurcharges(PACKAGE_LIMITS.CTT, 'CTT', packages)
+  // Medidas de cada bulto: las planchas van apiladas; el resto, de la forma más compacta. Una unidad en varios bultos: no se sabe
+  const sizes = new Map<number, Sides | null>()
+  for (const n of unitsPerPackage) {
+    if (!sizes.has(n)) sizes.set(n, tile ? [unit[0], unit[1] * n, unit[2]] : n < 1 ? null : compactBox(limits, unit, n).sides)
+  }
+  const { surcharges, warnings } = packageSurcharges(
+    limits,
+    'CTT',
+    unitsPerPackage.map((n) => ({ sides: sizes.get(n)!, weight: n * weight })),
+  )
+  // Nota solo si la estimación ha contado: se han hecho más bultos que los del catálogo o hay recargo en un bulto de varias unidades
+  const boxed = [...sizes].filter(([n, sides]) => !tile && n > 1 && sides && compactBox(limits, unit, n).price > 0)
+  const split = !tile && unitsPerPackage.length > splitUnits(units, catalog).length
+  if (split || boxed.length) warnings.push('Bultos estimados juntando las unidades de la forma más compacta: el recargo puede cambiar según cómo se empaquete.')
+  const packageSizes = [...sizes.values()].filter((x) => x !== null).map((x) => x.map((cm) => cm / 100) as Sides)
   const extra = surcharges.reduce((t, s) => t + s.price, 0)
 
   const volFactor = 167
@@ -478,6 +494,7 @@ function calculateCtt(prices: ZonePrices, input: ShippingInput, cz: CityZone): S
       fuelFactor,
       finalPrice: price * fuelFactor + extra,
       surcharges,
+      packageSizes,
       warnings,
       noTariff: !zones.length || !steps.length,
     }

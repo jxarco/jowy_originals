@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { calculateShipping, cityZone, mainOption, parseTariffWorkbook, type ShippingInput, type Tariffs, tariffZoneLabel, destinationZoneLabel } from './calculator'
 import { REPO_ROOT } from './golden/helpers'
-import { PACKAGE_LIMITS, packageSurcharges, type PackageSize } from './limits'
+import { compactBox, PACKAGE_LIMITS, packageSurcharges, type PackageSize, unitsThatFit } from './limits'
 
 const CTT = parseTariffWorkbook('CTT', readFileSync(path.join(REPO_ROOT, 'app/data/ctt.xlsx')))
 const tariffs = { CBL: {}, SEUR: {}, SALVAT: {}, CTT } as Tariffs
@@ -87,6 +87,19 @@ describe('CTT: precio', () => {
     expect(quote(4, { dims: { width: 1.06, height: 0.02, depth: 1.06, weight: 4 }, units: 12, unitsPerPackage: 5 })[0]!.packaging.unitsPerPackage).toEqual([10, 2])
   })
 
+  it('si juntas no caben, reparte en más bultos y lo avisa', () => {
+    const big = { width: 0.5, height: 1.4, depth: 0.5, weight: 2.8 }
+    const [o] = quote(1, { dims: big, units: 2, unitsPerPackage: 6 })
+    expect(o!.packaging.unitsPerPackage).toEqual([1, 1])
+    expect(o!.packageSizes).toEqual([[0.5, 1.4, 0.5]])
+    expect(o!.surcharges).toEqual([])
+    expect(o!.warnings).toEqual([expect.stringMatching(/Bultos estimados/)])
+    expect(o!.finalPrice).toBeCloseTo(38.87, 2)
+    // Una sola, o varias que caben: nada que estimar
+    expect(quote(1, { dims: big, units: 1, unitsPerPackage: 6 })[0]!.warnings).toEqual([])
+    expect(quote(1, { units: 6, unitsPerPackage: 6 })[0]!.warnings).toEqual([])
+  })
+
   it('los recargos se suman sin combustible', () => {
     const [o] = quote(35)
     expect(o!.surcharges).toEqual([{ label: 'Más de 30 kg por bulto', count: 1, price: 6.1 }])
@@ -114,11 +127,23 @@ describe('CTT: límites por bulto', () => {
     expect(price([160, 90, 20])).toEqual([6.1, 2.48, 4.32])
   })
 
-  it('con varias unidades por bulto avisa, sin cobrar lo que no se sabe', () => {
-    const r = of({ sides: [40, 30, 20], stacked: [40, 300, 20], weight: 5 })
-    expect(r.surcharges).toEqual([])
-    expect(r.warnings[0]).toMatch(/Puede superar las medidas/)
-    expect(of({ sides: [40, 30, 20], stacked: [40, 60, 20], weight: 5 }).warnings).toEqual([])
+  it('junta las unidades de la forma más compacta', () => {
+    const box = (unit: [number, number, number], n: number) => compactBox(PACKAGE_LIMITS.CTT, unit, n)
+    expect(box([50, 140, 50], 1)).toEqual({ sides: [50, 140, 50], price: 0 })
+    expect(box([50, 140, 50], 2).price).toBeCloseTo(6.1 + 4.32, 8)
+    expect([...box([10, 10, 10], 8).sides]).toEqual([20, 20, 20])
+    // Hueco de más si hace falta: 7 van en la caja de 8
+    expect([...box([10, 10, 10], 7).sides]).toEqual([20, 20, 20])
+  })
+
+  it('unidades por bulto: las que caben sin recargo, sin pasar de las del catálogo', () => {
+    const fit = (unit: [number, number, number], units: number, max: number) => unitsThatFit(PACKAGE_LIMITS.CTT, unit, units, max)
+    expect(fit([50, 140, 50], 2, 6)).toBe(1)
+    expect(fit([10, 10, 10], 30, 12)).toBe(12)
+    // Una suelta ya se pasa: separarlas repetiría el recargo
+    expect(fit([150, 1, 200], 5, 5)).toBe(5)
+    // 4 pagan solo el lado largo; con la quinta se pasaría también la suma
+    expect(fit([30, 7, 180], 5, 5)).toBe(4)
   })
 
   it('a partir del sexto bulto', () => {

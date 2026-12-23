@@ -626,9 +626,15 @@ function OptionBlock({
         <Item label="Destino">
           {o.city} · {destinationZoneLabel(carrier, o.zones)}
         </Item>
-        <Item label="Medidas">
-          {num(o.height)} × {num(o.width)} × {num(o.depth)} m
-        </Item>
+        {o.packageSizes ? (
+          <Item label={count > 1 ? 'Cada bulto' : 'Bulto'}>
+            {o.packageSizes.length ? o.packageSizes.map((s) => `${s.map((n) => num(n)).join(' × ')} m`).join(' y ') : 'sin medidas'}
+          </Item>
+        ) : (
+          <Item label="Medidas">
+            {num(o.height)} × {num(o.width)} × {num(o.depth)} m
+          </Item>
+        )}
         <Item label="Volumen">{num(o.totalVolume, 5)} m³</Item>
         <Item label="Peso real">{num(o.weight)} kg</Item>
         <Item label="Kg volum.">

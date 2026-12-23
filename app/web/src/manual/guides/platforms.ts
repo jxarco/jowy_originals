@@ -232,7 +232,8 @@ export const transportGuide: Guide = {
           items: [
             '**CTT** sale con sus dos servicios, **48 h** y **24 h**. Para marcar el más barato cuenta el de 48 h.',
             'En CTT, los **recargos** (bultos de más de 30 kg, bultos grandes o más de 5 bultos) salen desglosados y ya están sumados.',
-            'El aviso **Puede superar las medidas de CTT** quiere decir que depende de lo que mida la caja: ese recargo no está sumado.',
+            'En CTT, las unidades se juntan de la forma más compacta. Si no caben en las medidas de CTT, se reparten en más bultos.',
+            'La nota naranja **Bultos estimados** quiere decir que el recargo puede cambiar según cómo se empaquete de verdad.',
             'CTT no tiene tarifa todavía para Baleares, Canarias, Ceuta, Melilla ni Andorra.',
           ],
         },
