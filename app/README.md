@@ -33,6 +33,7 @@ Este documento es el manual técnico: cómo está hecha, cómo se usa cada parte
 21. [WooCommerce por el Worker](#21-woocommerce-por-el-worker-apisrcwoots)
 22. [Facturación de Cloudflare](#22-facturación-de-cloudflare-límites-y-qué-hacer-si-llega-un-aviso)
 23. [Gestión de los datos: fallos y copias de seguridad](#23-gestión-de-los-datos-fallos-y-copias-de-seguridad)
+24. [Versiones y novedades](#24-versiones-y-novedades)
 
 ---
 
@@ -165,6 +166,7 @@ El menú lateral y el buscador (Ctrl+K) salen de una sola lista: `web/src/lib/to
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
 | | Ajustes | `/ajustes` | `SettingsPage` |
 | | Datos | `/ajustes/datos`, `/ajustes/datos/:pestaña` | `DataPage` |
+| | Novedades | `/novedades` | `ReleasesPage` (§24) |
 
 - **Sin portar:** `isPorted()` decide qué se puede abrir. Una herramienta está portada si tiene página propia (`TOOL_PAGES`) o, si es una plataforma, configuración en `PLATFORM_CONFIGS`.
 - **Desplegable Mirakl:** se abre solo si estás en una de esas plataformas o si alguna tiene ficheros cargados. Si no, se queda como lo dejaste (`jowy.sidebarSubOpen`). Con la barra plegada, sus plataformas salen como iconos sueltos.
@@ -670,7 +672,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 - **`DataTable`** (`components/data-table/`): TanStack Table v8. Sus opciones imitan las de `LX.Table` de la app actual (`filter`, `facets`, `hiddenColumns`, `selectable`, `centered`, `copyColumns`, `cell`, `rowActions`). Una columna con título vacío no tiene cabecera, no se ordena y no se oculta.
 - **`PageHeader`:** título, icono, contexto y zonas para pestañas y acciones. Se adapta al ancho del contenido (container queries).
 - **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan con `<SidePanelContent>`. Se puede redimensionar. Una página puede pasarle su propio `open` y un `width` fijo (sin borde arrastrable): lo usa el índice del Manual.
-- **Buscador** (Ctrl+K / ⌘K): herramientas, Datos, Ajustes y todos los SKUs.
+- **Buscador** (Ctrl+K / ⌘K): herramientas, Datos, Ajustes, Novedades y todos los SKUs.
 - **Tema:** claro, oscuro o sistema, y color de acento (`jowy.theme`, `jowy.accent`).
 - **Avisos:** con `sonner`.
 
@@ -687,6 +689,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 | `jowy.sidebarOrder` | Orden de las categorías del menú. |
 | `jowy.reopenLast`, `jowy.lastPath` | Si se abre donde se dejó, y la última pantalla. |
 | `jowy.recentTools` | Últimas herramientas abiertas (Inicio). |
+| `jowy.seenRelease` | Última versión cuyas novedades se han visto (§24). |
 | `jowy.transportCalc` | Último cálculo de la calculadora. |
 | `jowy.transportSkus` | SKUs favoritos y recientes. |
 | `jowy.webOrdersDays` | Días de Pedidos pendientes. |
@@ -735,6 +738,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 - **API:** `GET /api/health` (sin sesión), `/api/me`, historial (§20), datos maestros (§8.9) y WooCommerce (§21). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
 - **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
+- **Antes de publicar:** cerrar la versión en `web/src/changelog.ts` si hay cambios que se noten (§24).
 - A mano, desde `app/`: `npm run deploy` (con el perfil de wrangler de la empresa, §1). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
 - Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
 
@@ -1120,3 +1124,24 @@ npx wrangler d1 export tools --remote --output ~/copia-jowy/historial.sql
 ```
 
 No lleva nombres ni direcciones, pero sí números de pedido e importes: guardarla fuera del repo. No hace falta tras cada cambio; basta de vez en cuando y siempre antes de tocar la base (migraciones o borrados).
+
+---
+
+## 24. Versiones y novedades
+
+La versión de la app y sus novedades salen de una sola lista, `web/src/changelog.ts`, la más nueva primero. No hay otro número de versión que cambiar (el `version` de los `package.json` no se usa).
+
+- **Nombres:** `Beta 1`, `Beta 2`… mientras convivan las dos apps; `1.0` cuando la nueva sustituya a la actual. Sube con cada publicación que cambie algo que se note al usarla; los arreglos internos no cuentan.
+- **Mientras se trabaja:** los cambios se apuntan en una versión sin `date`, que no se enseña. Si no la hay, se añade la primera de la lista.
+- **Al publicar:** se le pone la fecha. Eso la convierte en la versión actual y saca el aviso.
+- **Cada cambio** es `nuevo`, `mejorado` o `corregido`, con un título y una frase para quien usa la app, y si acaso la pantalla (`to`). Los que llevan `highlight` (3 como mucho) salen en el aviso.
+
+**Dónde se ve:**
+
+| Sitio | Qué enseña |
+|---|---|
+| Aviso (`components/WhatsNew.tsx`) | Tarjeta abajo a la derecha, en cualquier pantalla, hasta que se cierra o se abre Novedades. |
+| Pie del menú | La versión, con un punto si hay novedades sin leer. |
+| `/novedades` (`ReleasesPage`) | Todas las versiones. Abrirla las da por leídas. |
+
+Lo leído se guarda en cada navegador (`jowy.seenRelease`, `lib/release.ts`).

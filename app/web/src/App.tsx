@@ -11,6 +11,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { PlatformPage } from '@/pages/PlatformPage'
 import { ProductPage } from '@/pages/ProductPage'
 import { ProductsPage } from '@/pages/ProductsPage'
+import { ReleasesPage } from '@/pages/ReleasesPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { ToolPage } from '@/pages/ToolPage'
 import { TransportPage } from '@/pages/TransportPage'
@@ -42,6 +43,7 @@ export default function App() {
           {ALL_TOOLS.filter((t) => !t.path.startsWith('/plataformas/') && !TOOL_PAGES.includes(t.path)).map((t) => (
             <Route key={t.path} path={t.path} element={<ToolPage />} />
           ))}
+          <Route path="novedades" element={<ReleasesPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
           <Route path="ajustes/datos" element={<DataPage />} />
           <Route path="ajustes/datos/:tab" element={<DataPage />} />

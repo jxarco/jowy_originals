@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
-// Preferencias de uso (en este navegador): orden del menú, abrir donde se dejó y últimas herramientas abiertas.
+// Preferencias de uso (en este navegador): orden del menú, abrir donde se dejó, últimas herramientas abiertas y
+// novedades leídas.
 
 interface Pref<T> {
   get: () => T
@@ -40,6 +41,9 @@ export const sidebarOrder = createPref<string[]>('jowy.sidebarOrder', [])
 export const reopenLast = createPref<boolean>('jowy.reopenLast', true)
 
 const lastPath = createPref<string>('jowy.lastPath', '/')
+
+/** Última versión cuyas novedades se han visto (lib/release). */
+export const seenRelease = createPref<string>('jowy.seenRelease', '')
 
 /** Últimas herramientas abiertas (rutas), la más reciente primero. */
 export const recentTools = createPref<string[]>('jowy.recentTools', [])
