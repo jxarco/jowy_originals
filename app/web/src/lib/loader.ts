@@ -8,6 +8,7 @@ import {
   type PlatformId,
   prepareRows,
   readPlatformRows,
+  type Row,
 } from '@jowy/shared'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -15,7 +16,7 @@ import { readXlsxFiles } from '@/lib/files'
 import { saveOrdersHistory } from '@/lib/history'
 import { loadMaster } from '@/lib/master'
 import { TRACKING_VERIFIED } from '@/lib/tools'
-import { type FileGroup, fileSignature, useWorkspace, withAddedFiles } from '@/lib/workspace'
+import { type FileGroup, fileSignature, type LoadedFile, useWorkspace, withAddedFiles } from '@/lib/workspace'
 
 // Carga de ficheros en una plataforma, desde cualquier sitio. Antes de cargar mira de qué es cada fichero
 // (shared/detect): si parece de otra plataforma o de otro tipo, no lo carga y avisa con dos salidas:
@@ -140,31 +141,37 @@ export function useFileLoader() {
   return load
 }
 
+/**
+ * De los ficheros leídos, los que hay que añadir. Avisa y descarta los vacíos y los duplicados (las mismas filas que
+ * otro ya cargado o que otro de esta tanda). Mismo nombre con otro contenido: se sustituye, pero se avisa.
+ */
+export function newFiles(current: LoadedFile[], read: { name: string; rows: Row[] }[]): { name: string; rows: Row[] }[] {
+  const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
+  const loaded: typeof read = []
+  for (const f of read) {
+    if (!f.rows.length) {
+      toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
+      continue
+    }
+    const sig = fileSignature(f.rows)
+    const twin = seen.get(sig)
+    if (twin !== undefined) {
+      toast.warning(twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`)
+      continue
+    }
+    if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
+    seen.set(sig, f.name)
+    loaded.push(f)
+  }
+  return loaded
+}
+
 /** Lee los ficheros de un tipo, descarta duplicados y los añade a la plataforma. Devuelve los nombres de los añadidos. */
 export function useAddFiles() {
   const { peek, update } = useWorkspace()
   return async (id: PlatformId, config: PlatformConfig, group: FileGroup, files: File[]): Promise<string[]> => {
     const read = await readXlsxFiles(files, (data) => readPlatformRows(data, config, group === 'tracking' ? 'tracking' : 'orders'))
-    for (const f of read.filter((f) => f.rows.length === 0)) {
-      toast.error(`"${f.name}" no tiene filas: ¿es el fichero correcto?`)
-    }
-
-    // Duplicados: un fichero con las mismas filas que otro ya cargado (o que otro de esta tanda) no se añade.
-    // Mismo nombre con otro contenido: se sustituye, como hasta ahora, pero se avisa.
-    const current = peek(id).files[group]
-    const seen = new Map(current.map((f) => [fileSignature(f.rows), f.name]))
-    const loaded: typeof read = []
-    for (const f of read.filter((f) => f.rows.length > 0)) {
-      const sig = fileSignature(f.rows)
-      const twin = seen.get(sig)
-      if (twin !== undefined) {
-        toast.warning(twin === f.name ? `"${f.name}" ya estaba cargado.` : `"${f.name}" es igual que "${twin}": no se añade.`)
-        continue
-      }
-      if (current.some((c) => c.name === f.name)) toast.info(`"${f.name}" sustituye al fichero con el mismo nombre.`)
-      seen.set(sig, f.name)
-      loaded.push(f)
-    }
+    const loaded = newFiles(peek(id).files[group], read)
     if (!loaded.length) return []
 
     update(id, withAddedFiles(group, loaded))

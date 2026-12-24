@@ -1,0 +1,171 @@
+import { FileSpreadsheet, FolderOpen, TriangleAlert, X } from 'lucide-react'
+import { type ReactNode, useMemo } from 'react'
+import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { SidePanelContent, useSidePanel } from '@/lib/side-panel'
+import { FILE_GROUP_LABELS, type FileGroup, type PlatformStore, repeatedRows, type RowKey } from '@/lib/workspace'
+
+// Ficheros cargados en una herramienta (plataformas y Gestión de pedidos): resumen por grupo para la cabecera (solo
+// cuenta los marcados) y la carpeta que abre el panel derecho con la lista completa.
+
+const GROUPS = Object.keys(FILE_GROUP_LABELS) as FileGroup[]
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString('es-ES')} ${n === 1 ? one : many}`
+
+export function FilesManager({
+  store,
+  labels = FILE_GROUP_LABELS,
+  rowKey,
+  repeatedText = 'filas repetidas',
+  addButton,
+}: {
+  store: PlatformStore
+  labels?: Record<FileGroup, string>
+  /** Qué hace que dos filas sean la misma (por defecto, que sean idénticas). */
+  rowKey?: RowKey
+  repeatedText?: string
+  /** Botón pequeño de añadir ficheros, junto a la carpeta. */
+  addButton?: ReactNode
+}) {
+  const panel = useSidePanel()
+  const { files } = store.state
+  const groups = GROUPS.filter((g) => files[g].length > 0)
+  // Filas repetidas en varios ficheros marcados del mismo grupo (solo se avisa)
+  const repeated = useMemo(
+    () =>
+      Object.fromEntries(GROUPS.map((g) => [g, repeatedRows(files[g].filter((f) => f.enabled), rowKey)])) as Record<
+        FileGroup,
+        Record<string, number>
+      >,
+    [files, rowKey],
+  )
+
+  return (
+    <>
+      <div className="flex items-center justify-end gap-3">
+        <div className="space-y-0.5 text-right text-sm">
+          {groups.map((g) => {
+            const used = files[g].filter((f) => f.enabled)
+            const rows = used.reduce((n, f) => n + f.rows.length, 0)
+            return (
+              <p key={g} className="whitespace-nowrap">
+                <span className="font-medium">{labels[g]}</span>
+                <span className="text-muted-foreground">
+                  {' · '}
+                  {plural(used.length, 'archivo', 'archivos')}
+                  {used.length < files[g].length && ` de ${files[g].length}`}
+                  {' · '}
+                  {plural(rows, 'fila', 'filas')}
+                </span>
+                {Object.values(repeated[g]).some((n) => n > 0) && (
+                  <span className="text-amber-600 dark:text-amber-400" title={`Hay ${repeatedText} en varios ficheros`}>
+                    {' · '}
+                    <TriangleAlert className="inline size-3.5 align-[-2px]" /> {repeatedText}
+                  </span>
+                )}
+              </p>
+            )
+          })}
+        </div>
+        <div className="flex gap-2">
+          {addButton}
+        {groups.length > 0 && (
+        <Button
+          variant={panel.open ? 'secondary' : 'outline'}
+          size="icon"
+          aria-label="Ver ficheros"
+          aria-pressed={panel.open}
+          title="Ver ficheros"
+          onClick={() => panel.setOpen(!panel.open)}
+        >
+          <FolderOpen />
+        </Button>
+        )}
+        </div>
+      </div>
+      <SidePanelContent>
+        <FilesPanel store={store} labels={labels} repeated={repeated} repeatedText={repeatedText} onClose={() => panel.setOpen(false)} />
+      </SidePanelContent>
+    </>
+  )
+}
+
+/** Lista completa de ficheros cargados, por grupo: se pueden desmarcar (no se usan) o quitar. */
+function FilesPanel({
+  store,
+  labels,
+  repeated,
+  repeatedText,
+  onClose,
+}: {
+  store: PlatformStore
+  labels: Record<FileGroup, string>
+  repeatedText: string
+  repeated: Record<FileGroup, Record<string, number>>
+  onClose: () => void
+}) {
+  const { files } = store.state
+  const groups = GROUPS.filter((g) => files[g].length > 0)
+
+  return (
+    <>
+      <div className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
+        <FolderOpen className="size-4 text-muted-foreground" />
+        <p className="text-sm font-medium">Ficheros</p>
+        <Button variant="ghost" size="icon" className="ml-auto size-7" aria-label="Cerrar" title="Cerrar" onClick={onClose}>
+          <X />
+        </Button>
+      </div>
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
+        {groups.length === 0 && <p className="px-1 text-sm text-muted-foreground">No hay ficheros cargados.</p>}
+        {groups.map((g) => (
+          <div key={g} className="space-y-1">
+            <p className="px-1 text-xs font-medium text-muted-foreground">
+              {labels[g]} ({files[g].length})
+            </p>
+            {files[g].map((f) => (
+              <div key={f.name} className="flex items-center gap-2 rounded-md px-1 py-0.5 text-sm hover:bg-muted/50">
+                <Checkbox
+                  checked={f.enabled}
+                  onCheckedChange={() => store.toggleFile(g, f.name)}
+                  aria-label={`Usar ${f.name}`}
+                />
+                <FileSpreadsheet className="size-3.5 shrink-0 text-muted-foreground" />
+                <span
+                  className={f.enabled ? 'min-w-0 truncate' : 'min-w-0 truncate text-muted-foreground line-through'}
+                  title={f.name}
+                >
+                  {f.name}
+                </span>
+                {(repeated[g][f.name] ?? 0) > 0 && (
+                  <span
+                    className="ml-auto flex shrink-0 items-center gap-0.5 text-xs text-amber-600 dark:text-amber-400"
+                    title={`${repeated[g][f.name]} ${repeatedText}: están también en otro fichero`}
+                  >
+                    <TriangleAlert className="size-3" />
+                    {repeated[g][f.name]}
+                  </span>
+                )}
+                <span
+                  className={`${(repeated[g][f.name] ?? 0) > 0 ? '' : 'ml-auto '}shrink-0 text-xs text-muted-foreground`}
+                  title={`${f.rows.length} filas`}
+                >
+                  {f.rows.length}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-6 shrink-0"
+                  aria-label={`Quitar ${f.name}`}
+                  title="Quitar"
+                  onClick={() => store.removeFile(g, f.name)}
+                >
+                  <X className="size-3.5" />
+                </Button>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </>
+  )
+}

@@ -17,7 +17,7 @@ import { toast } from 'sonner'
 import { readXlsxFiles } from '@/lib/files'
 import { useAddFiles } from '@/lib/loader'
 import { loadMaster } from '@/lib/master'
-import { loadShipments } from '@/lib/shipments'
+import { useAddShipments } from '@/lib/shipments'
 import { enabledRows, type FileGroup, PACKER_LOOSE, useWorkspace, withAddedFiles } from '@/lib/workspace'
 
 // Carga única (Inicio): se sueltan todos los ficheros del día y cada uno va a su herramienta, sin salir de Inicio.
@@ -44,6 +44,7 @@ const platformOption = (id: PlatformId) => ({ value: id as string, label: getPla
 export function useFileDispatch() {
   const { peek, update } = useWorkspace()
   const addFiles = useAddFiles()
+  const addShipments = useAddShipments()
   const [questions, setQuestions] = useState<Question[] | null>(null)
   const answer = useRef<((values: string[]) => void) | null>(null)
   const busy = useRef(false)
@@ -166,12 +167,8 @@ export function useFileDispatch() {
       await loadGroup('tracking', targets)
     }
 
-    // 4. Tiendas web: solo cabe un listado a la vez
-    const shipment = shipments.at(-1)
-    if (shipment && (await loadShipments(shipment)) !== null) {
-      done.push('Gestión de pedidos (web)')
-      if (shipments.length > 1) toast.warning(`En Gestión de pedidos solo cabe un listado: se ha cargado "${shipment.name}".`)
-    }
+    // 4. Tiendas web
+    if (shipments.length && (await addShipments(shipments)).length) done.push('Gestión de pedidos (web)')
 
     if (done.length) toast.success('Ficheros cargados', { description: done.join('\n'), descriptionClassName: 'whitespace-pre-line', duration: 8000 })
   }

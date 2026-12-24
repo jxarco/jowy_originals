@@ -3,7 +3,7 @@ import type { MasterData } from '../master'
 import { defaultProfile } from '../profile'
 import { invoicePayload, WooClient } from './client'
 import { type WooOrder, webOrderLines, webOrderLineTsv, webTransport, wooInvoice } from './orders'
-import { shipmentOrderIds, shipmentOrderNumber, shipmentRefBase, splitShipments, trackingMessage } from './shipments'
+import { shipmentKey, shipmentOrderIds, shipmentOrderNumber, shipmentRefBase, splitShipments, trackingMessage } from './shipments'
 import { WOO_STORES, wooOrderUrl } from './stores'
 
 // Pedidos y listados inventados (sin datos personales).
@@ -105,6 +105,15 @@ describe('Seguimiento: listado de envíos', () => {
     expect(shipmentRefBase(rows[0]!)).toBe('2001')
     // "abc" no se manda a WooCommerce (la app actual mandaba NaN)
     expect(shipmentOrderIds(rows)).toEqual([5001, 7001, 1])
+  })
+
+  it('clave para buscar pedidos repetidos entre listados', () => {
+    // Mismo pedido de la misma tienda, aunque cambie el resto de la referencia o la situación
+    expect(shipmentKey({ REFERENCIA: '2001/5001', CLAVE: 'En reparto' })).toBe(shipmentKey({ REFERENCIA: '2999/5001', CLAVE: 'Entregada' }))
+    // Mismo número en otra tienda: es otro pedido
+    expect(shipmentKey({ REFERENCIA: '3001/5001' })).not.toBe(shipmentKey({ REFERENCIA: '2001/5001' }))
+    expect(shipmentKey({ REFERENCIA: '4003', NENVIO: 12 })).toBe('envio 12')
+    expect(shipmentKey({ NOMCONS: 'F' })).toBeNull()
   })
 
   it('mensaje de seguimiento con la URL del transportista', () => {

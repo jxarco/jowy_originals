@@ -255,7 +255,7 @@ Se sueltan todos los ficheros a la vez y cada uno va a su herramienta, sin salir
 
 1. **Pedidos:** manda el contenido. Si encajan varias plataformas (los Mirakl), decide el nombre del fichero con los `aliases` de `platforms.ts`. Si el nombre contradice al contenido, se pregunta.
 2. **Listados de SEUR y CTT**, después de los pedidos: a la plataforma que diga el nombre; si no dice ninguna, a todas las que tengan cargado algún pedido del listado (se cruzan por destinatario, igual que en Seguimiento: mismo límite que B6). Con `web` en el nombre, a Gestión de pedidos.
-3. **Listado de envíos de la web** (`REFERENCIA` y `NENVIO`): a Gestión de pedidos (`lib/shipments.ts`). Solo cabe uno.
+3. **Listado de envíos de la web** (`REFERENCIA` y `NENVIO`): a Gestión de pedidos (`lib/shipments.ts`), todos los que haya.
 4. **Etiquetas SEUR:** al Packer.
 5. **Lo que no se sabe:** un solo diálogo con un selector por fichero (`components/home/DispatchDialog.tsx`). Si después de cargar los pedidos queda algún listado sin destino, se pregunta aparte.
 
@@ -296,9 +296,15 @@ El transportista sale de `webTransport`:
 
 ### 7.4 Gestión de pedidos
 
-1. Se carga el listado de envíos de CBL o SEUR.
+1. Se cargan uno o varios listados de envíos de CBL o SEUR (`useAddShipments`). Van al mismo panel de ficheros que los de las plataformas (`components/FilesManager.tsx`, estado `WEB_SHIPMENTS` en `lib/workspace.tsx`): la tabla junta los que estén marcados.
 2. `splitShipments` lo reparte por tienda según la primera cifra de `REFERENCIA`. Lo que no es de ninguna tienda va a "Otros", como lista informativa.
 3. Cada envío se cruza con su pedido de WooCommerce, porque `REFERENCIA` es `xxx/NUMPEDIDO`.
+
+Al añadir o marcar un listado solo se piden a WooCommerce los pedidos que faltan; el botón de actualizar los vuelve a pedir todos. Al cambiar los listados se quita la selección de la tabla.
+
+**Repetidos:** un listado con las mismas filas que otro no se añade, y uno con el mismo nombre y otro contenido lo sustituye (los dos casos se avisan, igual que en las plataformas: `newFiles` en `lib/loader.ts`). Un pedido que está en varios listados marcados (`shipmentKey`: tienda y nº de pedido o, sin él, nº de envío) sale en todas sus filas, como en la app actual, con un aviso al cargar, en el panel y junto a su número. No se quita nada.
+
+El transporte del mensaje es uno para toda la tabla, también con varios listados.
 
 Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wcpdf_invoice_number`, `_wcpdf_invoice_date`…) y el mensaje de seguimiento. Los mensajes salen de 3 plantillas HTML por marca (`trackingMessage`), las mismas que la app actual, y se muestran aislados en un iframe sin permisos.
 

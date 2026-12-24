@@ -11,7 +11,6 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/s
 import { Toaster } from '@/components/ui/sonner'
 import { useDropContext } from '@/lib/drop'
 import { recordVisit } from '@/lib/prefs'
-import { useShipments } from '@/lib/shipments'
 import { useSidePanel } from '@/lib/side-panel'
 import { toolForPath } from '@/lib/tools'
 import { usePlatformsInUse } from '@/lib/workspace'
@@ -26,8 +25,7 @@ export function AppShell() {
   useEffect(() => recordVisit(pathname, toolForPath(pathname)?.path), [pathname])
 
   // Los ficheros cargados solo viven en esta pestaña: el navegador pregunta antes de recargar o cerrar
-  const platformsInUse = usePlatformsInUse().length > 0
-  const filesLoaded = useShipments() !== null || platformsInUse
+  const filesLoaded = usePlatformsInUse().length > 0
   useEffect(() => {
     if (!filesLoaded) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()

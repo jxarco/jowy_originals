@@ -49,6 +49,17 @@ export function shipmentOrderIds(rows: Row[]): number[] {
   return rows.map(shipmentOrderId).filter((n): n is number => n !== null)
 }
 
+/**
+ * Clave para saber si un pedido está en varios listados: tienda (primera cifra de REFERENCIA) y nº de pedido o, si no
+ * lleva, el nº de envío. null si no hay con qué compararlo.
+ */
+export function shipmentKey(row: Row): string | null {
+  const order = shipmentOrderNumber(row)
+  if (order) return `${String(row['REFERENCIA'])[0]}/${order}`
+  const shipment = String(row['NENVIO'] ?? '')
+  return shipment ? `envio ${shipment}` : null
+}
+
 /** Situaciones del envío (CLAVE) con su icono y colores (core.trackStatusColors). */
 export const SHIPMENT_STATUS = [
   'Documentada',

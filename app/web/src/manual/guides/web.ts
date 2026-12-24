@@ -39,11 +39,28 @@ export const webGuide: Guide = {
           blocks: [
             {
               type: 'p',
-              text: 'Arrastra el archivo `.xlsx` de CBL o SEUR a cualquier parte de la pantalla, o pulsa **Elegir ficheros**. También se puede soltar en **Inicio**. Solo hay un listado a la vez: al cargar otro, sustituye al anterior. Al cargarlo, la aplicación relaciona cada fila con los pedidos de WooCommerce, **sincronizando únicamente los pedidos cuyo número esté incluido en el campo de referencia**.',
+              text: 'Arrastra el archivo `.xlsx` de CBL o SEUR a cualquier parte de la pantalla, o pulsa **Elegir ficheros**. También se puede soltar en **Inicio**. Se pueden cargar varios a la vez, y la tabla los junta. Al cargarlos, la aplicación relaciona cada fila con los pedidos de WooCommerce, **sincronizando únicamente los pedidos cuyo número esté incluido en el campo de referencia**.',
             },
             {
               type: 'p',
               text: 'Si un envío no tiene número de referencia, **no se puede relacionar con su pedido** y sale en la pestaña **Otros**. En listados de más de 100 pedidos el proceso puede ir más lento, y es normal.',
+            },
+          ],
+        },
+        {
+          title: 'Varios listados a la vez',
+          blocks: [
+            {
+              type: 'p',
+              text: 'El botón de la **carpeta**, arriba a la derecha, abre la lista de archivos cargados. Al **desmarcar** uno, sus envíos dejan de salir en la tabla; al marcarlo, vuelven. La **X** lo quita del todo.',
+            },
+            {
+              type: 'list',
+              items: [
+                '**Archivo repetido:** si es igual que otro ya cargado, no se añade y sale un aviso. Si tiene el mismo nombre pero otro contenido, sustituye al anterior.',
+                '**Pedido repetido:** si un pedido está en varios listados, sale una vez por cada uno, con un triángulo naranja junto a su número. **Revísalo antes de enviar el mensaje o facturar**, para no hacerlo dos veces.',
+                'El **transporte** elegido arriba vale para toda la tabla. Si mezclas listados de CBL y de SEUR, deja marcados solo los de uno cada vez.',
+              ],
             },
           ],
         },
@@ -101,8 +118,8 @@ export const webGuide: Guide = {
             {
               type: 'action',
               icon: Upload,
-              title: 'Cargar otro listado',
-              blocks: [{ type: 'p', text: 'Sustituye el listado cargado por otro nuevo.' }],
+              title: 'Añadir listados',
+              blocks: [{ type: 'p', text: 'Añade otro listado a los que ya hay cargados.' }],
             },
             {
               type: 'action',

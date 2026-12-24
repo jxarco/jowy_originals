@@ -2,6 +2,7 @@ import {
   type Row,
   SHIPMENT_STATUS,
   SHIPMENT_TRANSPORTS,
+  shipmentKey,
   type ShipmentGroup,
   shipmentOrderIds,
   shipmentOrderNumber,
@@ -17,13 +18,14 @@ import {
   wooInvoice,
   wooOrderUrl,
 } from '@jowy/shared'
-import { Copy, ExternalLink, PackageSearch, Eye, LoaderCircle, MoreVertical, PlaneTakeoff, Plus, RefreshCw, CheckCircle, Star } from 'lucide-react'
+import { Copy, ExternalLink, PackageSearch, Eye, LoaderCircle, MoreVertical, PlaneTakeoff, Plus, RefreshCw, CheckCircle, Star, TriangleAlert } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { EmptyDrop } from '@/components/EmptyDrop'
 import { FilePickerButton } from '@/components/FilePicker'
 import { StoreLogo } from '@/components/icons/StoreLogo'
+import { FilesManager } from '@/components/FilesManager'
 import { PageHeader } from '@/components/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -42,14 +44,17 @@ import { StatusBadge } from '@/components/web/StatusBadge'
 import { WooGate, WooStatus } from '@/components/web/WooGate'
 import { useFileDrop } from '@/lib/drop'
 import { copyToClipboard } from '@/lib/files'
-import { loadShipments, useShipments } from '@/lib/shipments'
+import { useAddShipments } from '@/lib/shipments'
 import { setWooStatus } from '@/lib/woo'
+import { enabledRows, FILE_GROUP_LABELS, repeatedKeys, usePlatformState, WEB_SHIPMENTS } from '@/lib/workspace'
 
 // "Seguimiento/Facturas" (cbl_tracking_app.js): listado de envíos de CBL/SEUR repartido por marca, cruzado con los
 // pedidos de WooCommerce, y mensaje de seguimiento de cada envío, con factura, nota al cliente y cambio de estado.
+// Se pueden cargar varios listados a la vez: la tabla junta los que estén marcados en el panel de ficheros.
 
 const HEADER = ['NPEDIDO', 'ESTADO', 'NFACTURA', 'F_DOC', 'SITUACIÓN', 'F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'NOMBRE', 'POBLACION']
 const HIDDEN = ['F_SITUACION', 'REFERENCIA', 'NENVIO', 'LOCALIZADOR', 'POBLACION']
+const FILE_LABELS = { ...FILE_GROUP_LABELS, tracking: 'Listados' }
 const NOT_FOUND = 'No encontrado'
 // Cuándo se ofrece cada "Marcar como…": las mismas condiciones que la app actual (cbl_tracking_app.js)
 const STATUS_RULES: Record<WooWritableStatus, (order: WooOrder | undefined, situation: string) => boolean> = {
@@ -60,20 +65,25 @@ const STATUS_RULES: Record<WooWritableStatus, (order: WooOrder | undefined, situ
 const TABS: { id: ShipmentGroup; name: string }[] = [...WOO_STORE_IDS.map((id) => ({ id, name: WOO_STORES[id].name })), { id: 'otros', name: 'Otros' }]
 
 export function WebTrackingPage() {
-  const file = useShipments()
+  const store = usePlatformState(WEB_SHIPMENTS)
+  const addShipments = useAddShipments()
+  const files = store.state.files.tracking
   const [tab, setTab] = useState<ShipmentGroup>('jowy')
   const [transport, setTransport] = useState('CBL')
   const [newOpen, setNewOpen] = useState(false)
-  const split = useMemo(() => (file ? splitShipments(file.rows) : null), [file])
+  const split = useMemo(() => (files.length ? splitShipments(enabledRows(files) ?? []) : null), [files])
+  // Pedidos que están en más de un listado marcado: se avisa en la tabla
+  const repeated = useMemo(() => repeatedKeys(files.filter((f) => f.enabled), shipmentKey), [files])
+  const count = files.reduce((n, f) => n + (f.enabled ? f.rows.length : 0), 0)
 
-  const load = async ([file]: File[]) => {
-    const count = file ? await loadShipments(file) : null
-    if (count === null) return
-    setTab('jowy')
-    toast.success(`${count} envíos cargados de "${file!.name}".`)
+  const load = async (picked: File[]) => {
+    const added = await addShipments(picked)
+    if (!added.length) return
+    if (!files.length) setTab('jowy')
+    toast.success(`${added.reduce((n, f) => n + f.rows.length, 0)} envíos cargados de ${added.map((f) => `"${f.name}"`).join(', ')}.`)
   }
 
-  useFileDrop({ label: 'el listado de envíos', onFiles: (f) => void load(f) })
+  useFileDrop({ label: 'los listados de envíos', onFiles: (f) => void load(f) })
 
   const list = split?.groups[tab] ?? []
 
@@ -84,8 +94,19 @@ export function WebTrackingPage() {
         icon={PackageSearch}
         meta={
           <p className="text-sm text-muted-foreground">
-            {file ? `${file.name} · ${file.rows.length} envíos` : 'Carga un listado de envíos (.xlsx) de CBL o SEUR.'}
+            {files.length ? `${count} envío${count === 1 ? '' : 's'}` : 'Carga uno o varios listados de envíos (.xlsx) de CBL o SEUR.'}
           </p>
+        }
+        right={
+          files.length > 0 && (
+            <FilesManager
+              store={store}
+              labels={FILE_LABELS}
+              rowKey={shipmentKey}
+              repeatedText="pedidos repetidos"
+              addButton={<FilePickerButton iconOnly label="Añadir listados" onFiles={(f) => void load(f)} />}
+            />
+          )
         }
         center={
           split && (
@@ -121,18 +142,17 @@ export function WebTrackingPage() {
             <Button variant="outline" onClick={() => setNewOpen(true)} title="Mensaje para un pedido suelto">
               <Plus /> Nuevo pedido
             </Button>
-            {file && <FilePickerButton iconOnly label="Cargar otro listado" onFiles={(f) => void load(f)} />}
           </div>
         }
       />
 
       {!split ? (
-        <EmptyDrop label="el listado de envíos" onFiles={(f) => void load(f)} />
+        <EmptyDrop label="los listados de envíos" onFiles={(f) => void load(f)} />
       ) : tab === 'otros' ? (
-        <ShipmentsTable list={list} orders={null} />
+        <ShipmentsTable list={list} orders={null} repeated={repeated} />
       ) : (
         <WooGate key={tab} store={tab}>
-          {(client) => <StoreShipments key={`${tab}-${file?.name}`} store={tab} client={client} list={list} transport={transport} />}
+          {(client) => <StoreShipments store={tab} client={client} list={list} repeated={repeated} transport={transport} />}
         </WooGate>
       )}
 
@@ -142,29 +162,51 @@ export function WebTrackingPage() {
 }
 
 /** Pedidos del listado de una tienda (getCompOrders), con tabla y mensajes. */
-function StoreShipments({ store, client, list, transport }: { store: WooStoreId; client: WooReader; list: Row[]; transport: string }) {
-  const [reload, setReload] = useState(0)
-  const [orders, setOrders] = useState<Record<string, WooOrder> | null>(null)
+function StoreShipments({
+  store,
+  client,
+  list,
+  repeated,
+  transport,
+}: {
+  store: WooStoreId
+  client: WooReader
+  list: Row[]
+  repeated: Set<string>
+  transport: string
+}) {
+  const [orders, setOrders] = useState<Record<string, WooOrder>>({})
+  // Pedidos ya pedidos a WooCommerce (estén o no): al marcar o añadir un listado solo se piden los que faltan
+  const [asked, setAsked] = useState<ReadonlySet<number>>(new Set())
   const [error, setError] = useState<string | null>(null)
-  const [message, setMessage] = useState<number | null>(null)
+  // Mensaje abierto. Su posición solo vale para la lista con la que se abrió: si cambia, se vuelve a la tabla
+  const [open, setOpen] = useState<{ list: Row[]; index: number } | null>(null)
+  const message = open?.list === list ? open.index : null
+  const setMessage = (index: number | null) => setOpen(index === null ? null : { list, index })
+  const missing = useMemo(() => [...new Set(shipmentOrderIds(list))].filter((id) => !asked.has(id)), [list, asked])
   const doReload = () => {
-    setOrders(null)
     setError(null)
-    setReload((n) => n + 1)
+    setOrders({})
+    setAsked(new Set())
   }
 
   useEffect(() => {
+    if (!missing.length || error) return
     let alive = true
-    client.ordersByIds(shipmentOrderIds(list)).then(
-      (r) => alive && setOrders(Object.fromEntries(r.map((o) => [String(o.number), o]))),
+    client.ordersByIds(missing).then(
+      (r) => {
+        if (!alive) return
+        setOrders((prev) => ({ ...prev, ...Object.fromEntries(r.map((o) => [String(o.number), o])) }))
+        setAsked((prev) => new Set([...prev, ...missing]))
+      },
       (e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)),
     )
     return () => {
       alive = false
     }
-  }, [client, list, reload])
+  }, [client, missing, error])
 
-  if (error) {
+  if (error && missing.length) {
     return (
       <div className="flex items-center gap-3">
         <p className="text-sm text-destructive">❌ No se han podido cargar los pedidos: {error}</p>
@@ -174,7 +216,7 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
       </div>
     )
   }
-  if (!orders) {
+  if (missing.length) {
     return (
       <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <LoaderCircle className="size-4 animate-spin" /> Cargando pedidos de {WOO_STORES[store].name}…
@@ -191,7 +233,7 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
         transport={transport}
         onIndex={setMessage}
         onClose={() => setMessage(null)}
-        onOrderUpdated={(o) => setOrders((prev) => (prev ? { ...prev, [String(o.number)]: o } : prev))}
+        onOrderUpdated={(o) => setOrders((prev) => ({ ...prev, [String(o.number)]: o }))}
       />
     )
   }
@@ -199,12 +241,12 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
     <ShipmentsTable
       list={list}
       orders={orders}
+      repeated={repeated}
       store={store}
       onMessage={setMessage}
       onReload={doReload}
       onStatusChanged={(updated) =>
         setOrders((prev) => {
-          if (!prev) return prev
           const byId = new Map(updated.map((u) => [u.id, u.status]))
           return Object.fromEntries(Object.entries(prev).map(([n, o]) => [n, byId.has(o.id) ? { ...o, status: byId.get(o.id)! } : o]))
         })
@@ -216,6 +258,7 @@ function StoreShipments({ store, client, list, transport }: { store: WooStoreId;
 function ShipmentsTable({
   list,
   orders,
+  repeated,
   store,
   onMessage,
   onReload,
@@ -224,6 +267,8 @@ function ShipmentsTable({
   list: Row[]
   /** null en "Otros": sin WooCommerce. */
   orders: Record<string, WooOrder> | null
+  /** Pedidos que están en más de un listado (shipmentKey). */
+  repeated: Set<string>
   store?: WooStoreId
   onMessage?: (index: number) => void
   onReload?: () => void
@@ -235,6 +280,8 @@ function ShipmentsTable({
   const [marking, setMarking] = useState<{ status: WooWritableStatus; orders: WooOrder[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [clearSelection, setClearSelection] = useState(0)
+  // La selección va por posición: si cambian los listados, se quita para no actuar sobre otros pedidos
+  useEffect(() => setClearSelection((n) => n + 1), [list])
 
   const situationOf = (row: unknown[]) => String(row[HEADER.indexOf('SITUACIÓN')] ?? '')
   /** Marcar los seleccionados: solo los que cumplen la condición de ese estado (markSelectedOrdersAs). */
@@ -263,6 +310,11 @@ function ShipmentsTable({
       setMarking(null)
     }
   }
+
+  const repeatedOrders = useMemo(
+    () => new Set(list.filter((r) => repeated.has(shipmentKey(r) ?? '')).map(shipmentOrderNumber)),
+    [list, repeated],
+  )
 
   const { rows, indexOf } = useMemo(() => {
     const indexOf = new Map<unknown[], number>()
@@ -345,8 +397,16 @@ function ShipmentsTable({
           { column: 'SITUACIÓN', options: [...SHIPMENT_STATUS] },
           { column: 'F_DOC' },
         ]}
-        empty="No hay envíos de esta marca en el listado."
+        empty="No hay envíos de esta marca en los listados marcados."
         cell={(title, value) => {
+          if (title === 'NPEDIDO' && repeatedOrders.has(String(value))) {
+            return (
+              <span className="inline-flex items-center gap-1" title="Este pedido está en varios listados">
+                {String(value)}
+                <TriangleAlert className="size-3.5 text-amber-600 dark:text-amber-400" />
+              </span>
+            )
+          }
           if (title === 'ESTADO') {
             if (value === NOT_FOUND) return <StatusBadge status="Incidencia" title="Pedido no encontrado en WooCommerce" />
             return <StatusBadge status={String(value)} />

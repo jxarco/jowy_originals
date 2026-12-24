@@ -40,6 +40,8 @@ const initialState = (): PlatformState => ({
 
 /** Etiquetas SEUR sueltas del Packer: se guardan como una plataforma más. */
 export const PACKER_LOOSE = 'packer-seur'
+/** Listados de envíos de las tiendas web (Gestión de pedidos), en el grupo `tracking`. */
+export const WEB_SHIPMENTS = 'web-envios'
 
 type Patch = Partial<PlatformState> | ((s: PlatformState) => Partial<PlatformState>)
 
@@ -133,27 +135,35 @@ export function enabledRows(files: LoadedFile[]): Row[] | null {
   return enabled.length ? enabled.flatMap((f) => f.rows) : null
 }
 
-const rowKey = (row: Row) => JSON.stringify(row)
+/** Clave de una fila para buscar repetidas; null = no se compara. */
+export type RowKey = (row: Row) => string | null
+const sameRow: RowKey = (row) => JSON.stringify(row)
 /** Firma del contenido de un fichero: dos ficheros con la misma firma tienen exactamente las mismas filas. */
 export const fileSignature = (rows: Row[]) => JSON.stringify(rows)
 
 /**
- * Por fichero, cuántas de sus filas están también (idénticas) en otro fichero del mismo grupo.
- * Solo avisa: no se quita nada (p. ej. dos exports semanales que se solapan un día).
+ * Claves que están en más de un fichero. Solo para avisar: no se quita nada (p. ej. dos exports semanales que se
+ * solapan un día).
  */
-export function repeatedRows(files: LoadedFile[]): Record<string, number> {
+export function repeatedKeys(files: LoadedFile[], rowKey: RowKey = sameRow): Set<string> {
   const owners = new Map<string, Set<string>>()
   for (const f of files) {
     for (const r of f.rows) {
       const k = rowKey(r)
+      if (k === null) continue
       const set = owners.get(k) ?? new Set<string>()
       set.add(f.name)
       owners.set(k, set)
     }
   }
-  const out: Record<string, number> = {}
-  for (const f of files) out[f.name] = f.rows.filter((r) => owners.get(rowKey(r))!.size > 1).length
-  return out
+  return new Set([...owners].filter(([, names]) => names.size > 1).map(([k]) => k))
+}
+
+/** Por fichero, cuántas de sus filas están también en otro fichero del mismo grupo. */
+export function repeatedRows(files: LoadedFile[], rowKey: RowKey = sameRow): Record<string, number> {
+  const keys = repeatedKeys(files, rowKey)
+  const count = (rows: Row[]) => rows.filter((r) => keys.has(rowKey(r) ?? '')).length
+  return Object.fromEntries(files.map((f) => [f.name, keys.size ? count(f.rows) : 0]))
 }
 
 /** Estado de cualquier plataforma, reactivo (para pantallas que juntan varias, como el Packer SEUR). */
