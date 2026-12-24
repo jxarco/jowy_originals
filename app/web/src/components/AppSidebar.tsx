@@ -18,6 +18,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { UserMenu } from '@/components/UserMenu'
+import { SCROLL_FADE, useScrollFade } from '@/hooks/use-scroll-fade'
 import { CURRENT_RELEASE } from '@/changelog'
 import { useUnseenRelease } from '@/lib/release'
 import { FOOTER_TOOLS, isPorted, type Tool, orderedToolGroups } from '@/lib/tools'
@@ -76,6 +77,7 @@ export function AppSidebar() {
   const { pathname, key } = useLocation()
   const { state, setOpenMobile } = useSidebar()
   const unseen = useUnseenRelease()
+  const scrollFade = useScrollFade()
   const inUse = new Set(usePlatformsInUse().map((id) => `/plataformas/${id}`))
   const [subOpen, setSubOpen] = useState(readSubOpen)
   const groups = orderedToolGroups(sidebarOrder.use())
@@ -100,7 +102,8 @@ export function AppSidebar() {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      {/* Los bordes se difuminan si queda menú por ver */}
+      <SidebarContent ref={scrollFade} className={SCROLL_FADE}>
         {/* Inicio: recientes y carga de ficheros. Suelto, sin grupo */}
         <SidebarGroup className="pb-0">
           <SidebarMenu>
