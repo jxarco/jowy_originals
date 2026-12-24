@@ -115,7 +115,7 @@ export const generalGuide: Guide = {
           items: [
             'Solo pueden entrar los emails autorizados. Si no te deja, pide que añadan tu email.',
             'Durante un tiempo no se vuelve a pedir: se queda la sesión abierta en ese navegador.',
-            'Arriba en el menú de la izquierda, debajo de **Jowy Originals**, sale quién ha entrado. Al pulsarlo, **Cerrar sesión** (por ejemplo, en un ordenador que no es tuyo).',
+            'Arriba en el menú de la izquierda, debajo de **INOUT Tools**, sale quién ha entrado. Al pulsarlo, **Cerrar sesión** (por ejemplo, en un ordenador que no es tuyo).',
             'Si la sesión caduca mientras trabajas, sale un aviso: pulsa **Volver a entrar**. Los cambios sin guardar de los datos se conservan; los ficheros cargados en las plataformas hay que volver a soltarlos.',
           ],
         },

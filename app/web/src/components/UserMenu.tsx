@@ -26,11 +26,11 @@ export function UserMenu() {
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={<SidebarMenuButton size="lg" tooltip={`Jowy Originals · ${name}`} className="data-[popup-open]:bg-sidebar-accent" />}
+          render={<SidebarMenuButton size="lg" tooltip={`INOUT Tools · ${name}`} className="data-[popup-open]:bg-sidebar-accent" />}
         >
           <Avatar user={user} />
           <span className="grid min-w-0 flex-1 text-left leading-tight">
-            <span className="truncate font-semibold">Jowy Originals</span>
+            <span className="truncate font-semibold">INOUT Tools</span>
             <span className="truncate text-xs text-muted-foreground">{name}</span>
           </span>
         </DropdownMenuTrigger>

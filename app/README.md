@@ -1,4 +1,4 @@
-# Jowy Originals: herramientas internas (versión nueva)
+# INOUT Tools: herramientas internas (versión nueva)
 
 Herramientas de trabajo diario de INOUT ORIENT ATTRACTION SL (marcas **Jowy**, **HxG/HomeXGym** y **Bathby**): pedidos de las tiendas web y de los marketplaces, listados de stock, etiquetas de transporte, seguimiento, IVA y albaranes para contabilidad, calculadora de transporte, catálogo de productos, estadísticas y manual de uso.
 
@@ -763,7 +763,7 @@ Lo de la app (`web/src/lib/auth.ts`), con dos fuentes como los datos maestros:
 | `local` | Hoy y en desarrollo (por defecto) | "Usuario local", de prueba | No hay sesión: el botón sale desactivado |
 | `access` | Build de Cloudflare (`npm run build:cloudflare`: modo `cloudflare`, `web/.env.cloudflare` pone `VITE_AUTH=access`) | `/cdn-cgi/access/get-identity`: email, nombre y cómo entró (Google o código) | `/cdn-cgi/access/logout` |
 
-- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("Jowy Originals") y debajo su nombre o email; al pulsarlo, cómo entró, **Administrar webs** (el wp-admin de Jowy, HxG y Bathby en otra pestaña, como los logos de la app actual) y **Cerrar sesión**. La pantalla de Inicio es el primer ítem del menú, suelto, sin grupo.
+- **Menú de usuario** (`components/UserMenu.tsx`), en la cabecera del menú lateral: avatar con las iniciales de quien ha entrado, la marca ("INOUT Tools") y debajo su nombre o email; al pulsarlo, cómo entró, **Administrar webs** (el wp-admin de Jowy, HxG y Bathby en otra pestaña, como los logos de la app actual) y **Cerrar sesión**. La pantalla de Inicio es el primer ítem del menú, suelto, sin grupo.
 - **Sesión caducada** (`components/SessionExpired.tsx`): si Access ya no reconoce la sesión, sale un aviso que no se puede cerrar con "Volver a entrar" (recarga y lleva al login de Access). Dice que el borrador de datos se conserva y que los ficheros cargados se pierden. Se comprueba al arrancar y al volver a la pestaña tras 5 minutos o más. El cliente del Worker llamará a `reportSessionExpired()` cuando una respuesta cumpla `isSessionResponse` (401, 403 o la redirección de Access).
 - **El autor de los cambios de datos no sale de aquí:** lo pone el Worker con el email de Access (§8.9). En local sigue siendo "Este navegador".
 - En desarrollo, `__jowyExpireSession()` en la consola enseña el aviso.
