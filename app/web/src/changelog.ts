@@ -88,6 +88,28 @@ const CHANGELOG: Release[] = [
         text: 'Puesto al día. El botón de ayuda, junto al título, abre la guía de esa herramienta.',
         to: '/manual',
       },
+      {
+        type: 'corregido',
+        title: 'Mirakl: pedidos con varias líneas en IVA y albaranes',
+        text: 'En Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten y MediaMarkt, el total del pedido se contaba una vez por cada línea. Ahora se cuenta una sola vez.',
+      },
+      {
+        type: 'corregido',
+        title: 'Mirakl: packs en IVA y albaranes',
+        text: 'En esas mismas plataformas, un pack de varias unidades se declaraba por menos de lo que había pagado el cliente. Ahora sale el importe completo.',
+      },
+      {
+        type: 'corregido',
+        title: 'Temu: importes de IVA y albaranes',
+        text: 'Salían más altos de lo real, porque el precio ya era el total sin IVA y se volvía a calcular. También está corregido en la aplicación anterior.',
+        to: '/plataformas/temu',
+      },
+      {
+        type: 'corregido',
+        title: 'Listados de envíos con filas sin referencia',
+        text: 'Una fila sin referencia daba error al cargar el listado. Ahora esos envíos van a la pestaña Otros.',
+        to: '/web/seguimiento',
+      },
     ],
   },
 ]

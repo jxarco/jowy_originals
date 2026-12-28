@@ -32,6 +32,8 @@ export interface GoldenSpec {
   expectedNames?: { labels?: string; iva?: string; tracking?: string }
   /** Descuadre LAL/ALB conocido por país, mayor que el de B17 (p. ej. B34). */
   lalAlbGap?: Partial<Record<string, number>>
+  /** Total con IVA bueno por país donde la app actual declara mal: esos países no se comparan con sus ficheros. */
+  fixedGross?: Partial<Record<string, number>>
 }
 
 /** Un .txt con varios listados (TITULO, línea vacía, filas, líneas vacías...): las filas de una sección. */
@@ -103,6 +105,7 @@ export function goldenSuite(spec: GoldenSpec) {
     }
 
     const alb = spec.albaran
+    const fixed = spec.fixedGross ?? {}
     if (alb) {
       const load = () => {
         const rows = alb.inputs.flatMap(readInput)
@@ -117,7 +120,8 @@ export function goldenSuite(spec: GoldenSpec) {
         it(`IVA → ${iva}`, () => {
           const file = ivaFile(config, load())
           if (spec.expectedNames?.iva) expect(file.filename).toBe(spec.expectedNames.iva)
-          expect(sheetsOf(file.bytes)).toEqual(sheetsOf(readBytes(golden(iva))))
+          const same = (sheets: Record<string, unknown>) => Object.entries(sheets).filter(([country]) => !(country in fixed))
+          expect(same(sheetsOf(file.bytes))).toEqual(same(sheetsOf(readBytes(golden(iva)))))
         })
       }
 
@@ -129,11 +133,16 @@ export function goldenSuite(spec: GoldenSpec) {
           const files = (zip: JSZip) => Object.keys(zip.files).filter((f) => !zip.files[f]!.dir).sort()
           expect(files(actual)).toEqual(files(expected))
           for (const name of files(expected)) {
+            if (name.split('/')[0]! in fixed) continue
             const a = sheetsOf(await actual.file(name)!.async('uint8array'))
             const e = sheetsOf(await expected.file(name)!.async('uint8array'))
             expect(a, name).toEqual(e)
           }
         })
+      }
+
+      for (const [country, gross] of Object.entries(fixed)) {
+        it(`${country}: total corregido`, () => expect(load().income[country]!.gross).toBe(gross))
       }
 
       // B17: el neto del LAL y la base del ALB pueden diferir unos céntimos (igual que la app actual)

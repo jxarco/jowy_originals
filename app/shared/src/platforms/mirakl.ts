@@ -22,6 +22,7 @@ const CITY = 'Dirección de entrega: ciudad'
 const ORDER_DATE = 'Fecha de creación'
 const QUANTITY = 'Cantidad'
 const EMAIL = 'Dirección de entrega: correo electrónico'
+const SHIPPING = 'Precio del envío'
 const TRANSPORT = 'Transport'
 
 const empty = () => ''
@@ -38,8 +39,8 @@ interface MiraklOptions {
   sku: string
   /** Columna del precio. */
   price: string
-  /** El precio es el total del pedido (con IVA y envío) y se divide entre las unidades (B9). Decathlon: no. */
-  priceIsOrderTotal: boolean
+  /** El precio es el total de la línea, sin el envío, que se le suma. Decathlon: no (precio por unidad). */
+  priceIsLineTotal: boolean
   /** Las etiquetas llevan la ciudad (Decathlon) o la dejan vacía (resto). */
   cityInLabels: boolean
   /** Rellenar el email por defecto si falta (el resto sí; Decathlon no lo declara). */
@@ -85,6 +86,7 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
       price: o.price,
       orderDate: ORDER_DATE,
       quantity: QUANTITY,
+      ...(o.priceIsLineTotal ? { priceKind: 'lineGross' as const } : {}),
       ...(o.defaultEmail ? { email: EMAIL } : {}),
     },
     // Solo los pedidos "Esperando envío". Ojo: también en IVA/Albarán (B27).
@@ -98,8 +100,8 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
       row[STREET] = `${street1} ${street2}`.trim()
       const qnt = Number.parseInt(row[QUANTITY]) * row[COL.PACK_UNITS]
       row[TRANSPORT] = transportForItem(ctx.master, row[SKU], qnt)
-      // El precio es el total del pedido: se divide entre las unidades (con las del pack, B9)
-      if (o.priceIsOrderTotal) row[o.price] = Number.parseFloat(row[o.price]) / qnt
+      // Importe de la línea + su envío. No se usa el total del pedido: viene repetido en cada línea.
+      if (o.priceIsLineTotal) row[o.price] = Number.parseFloat(row[o.price]) + (Number.parseFloat(row[SHIPPING]) || 0)
     },
     orders,
     // Historial: cada línea trae su id (N.º de asiento de pedido), único en el pedido
@@ -160,7 +162,7 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
 
 const MIRAKL_COUNTRIES = ['ESPAÑA', 'PORTUGAL', 'FRANCIA'] as const
 
-/** MiraklTemplateApp: el precio es el total del pedido, sin ciudad en las etiquetas y con email por defecto. */
+/** MiraklTemplateApp: el precio es el total de la línea, sin ciudad en las etiquetas y con email por defecto. */
 const template = (id: PlatformId, title: string, carrierCode: string) =>
   miraklConfig({
     id,
@@ -168,8 +170,8 @@ const template = (id: PlatformId, title: string, carrierCode: string) =>
     carrierCode,
     countries: MIRAKL_COUNTRIES,
     sku: 'SKU de la oferta',
-    price: 'Importe total del pedido con IVA (gastos de envío incluidos)',
-    priceIsOrderTotal: true,
+    price: 'Importe',
+    priceIsLineTotal: true,
     cityInLabels: false,
     defaultEmail: true,
     stockName: title.toUpperCase(),
@@ -190,7 +192,7 @@ export const decathlon = miraklConfig({
   countries: ['ESPAÑA', 'PORTUGAL'],
   sku: 'SKU de Tienda',
   price: 'Precio por unidad',
-  priceIsOrderTotal: false,
+  priceIsLineTotal: false,
   cityInLabels: true,
   defaultEmail: false,
   stockName: 'DECATHLON',

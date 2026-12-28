@@ -82,18 +82,20 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
 
   const qntOf = (row: Row) => Number.parseInt(row[c.quantity])
   const lineNet = c.priceKind === 'lineNet'
+  /** PVP de la línea, con la columna de precio por unidad o ya como total (Mirakl). */
+  const lineGross = (row: Row) => (c.priceKind === 'lineGross' ? 1 : qntOf(row)) * Number.parseFloat(row[c.price])
   const priceWithoutIva = (row: Row) => {
     const iva = ivaOf(row[c.country])
     if (!iva) warnings.push(`Falta IVA para el país ${row[c.country]}: se usa 21%.`)
     // Temu (B21): la columna ya es el total de la línea sin IVA
     if (lineNet) return round(Number.parseFloat(row[c.price]))
-    return round((qntOf(row) * Number.parseFloat(row[c.price])) / (iva ?? 1.21))
+    return round(lineGross(row) / (iva ?? 1.21))
   }
   /** Total de la línea con IVA. */
   const linePvp = (row: Row) =>
     lineNet
       ? Number.parseFloat(row[c.price]) * (ivaOf(row[c.country]) ?? 1.21)
-      : qntOf(row) * Number.parseFloat(row[c.price])
+      : lineGross(row)
 
   // Ingresos brutos por país
   const gross: Record<string, number> = {}

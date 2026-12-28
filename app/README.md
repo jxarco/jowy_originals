@@ -195,6 +195,7 @@ Shein, TikTok, Temu, Miravia, Decathlon y los marketplaces Mirakl (Carrefour, Le
 - **Seguimiento:** la pestaña solo se activa en las que están en `TRACKING_VERIFIED` (`web/src/lib/tools.ts`): todas. MediaMarkt está activada sin golden propio (no hay datos), porque usa el mismo código que los demás Mirakl. Golden con los pedidos y los listados de SEUR y CTT del 22/12/2026 (`golden/tracking.golden.test.ts`; TikTok, en el suyo).
 - **Miravia** no genera etiquetas ni seguimiento, porque los gestiona la propia plataforma.
 - **Mirakl:** golden con un export real de cada marketplace (21/12/2026): stock, etiquetas, IVA y albaranes (`golden/mirakl.golden.test.ts`; los listados de stock, en un solo .txt por secciones: `fichero.txt#TITULO`). Los 7 comparten cabeceras, así que la detección no distingue un marketplace Mirakl de otro: al cargar un export en cualquiera de ellos no avisa.
+- **Importe en los 6 Mirakl** (`priceKind: 'lineGross'`): `Importe` + `Precio del envío` de cada línea, que es el total de la línea con IVA. **Aquí no se imita a la app actual**, que usa el total del pedido: viene repetido en cada línea y lo divide entre las unidades del pack, así que declara mal los pedidos de varias líneas y los packs. En el golden, Portugal de Planeta Huerto se compara con el total bueno (`fixedGross`) y no con el fichero de la app actual. Decathlon usa el precio por unidad.
 
 ### 5.2 Pestañas de cada plataforma
 
@@ -852,7 +853,7 @@ Cada paso que ya existe manda un **lote** con las líneas que ha tocado. Todos e
 
 `HistoryLine`: `orderId`, `lineKey`, `orderDate` (AAAA-MM-DD), `country` (ES, PT, FR, IT: `COUNTRY_CODES`), `province` (2 primeros dígitos del CP: `provinceFromZip`), `platformSku`, `sku` (interno; los packs, separados por comas), `quantity`, `amountNet`, `amountGross` y, según el paso, `status`, `shippedAt`, `carrier` y `tracking`.
 
-- **Importe (decidido):** `amountNet` es el **sin IVA del albarán**: `cantidad × PVP / IVA del país`, redondeado igual (`netAmount`, misma fórmula que "PRECIO SIN IVA" en `engine/albaran.ts`). En Temu (`priceKind: 'lineNet'`), la columna tal cual. `amountGross` es el importe tal como viene (con IVA). Si se decide otra cifra para el Dashboard, se calcula a partir de estas dos.
+- **Importe (decidido):** `amountNet` es el **sin IVA del albarán**: `cantidad × PVP / IVA del país`, redondeado igual (`netAmount`, misma fórmula que "PRECIO SIN IVA" en `engine/albaran.ts`). En Temu (`priceKind: 'lineNet'`), la columna tal cual; en los 6 Mirakl (`lineGross`), el total de la línea sin multiplicar. `amountGross` es el importe tal como viene (con IVA). Si se decide otra cifra para el Dashboard, se calcula a partir de estas dos.
 - **Clave de línea:** el id de línea de la plataforma si lo trae; si no, uno estable que calcula la web (p. ej. SKU de plataforma + posición en el pedido). Se decide plataforma a plataforma con exports reales.
 - **Canales:** los ids de plataforma (`shein`, `leroy-merlin`…), `aliexpress` (sus pedidos vienen en el export de Miravia) y `web-jowy`, `web-hxg`, `web-bathby` (`HISTORY_CHANNELS`).
 - **Comprobación** (`checkImport`): la usan la web y la API. Rechaza cualquier campo que no esté en la lista (así no se cuela un dato personal), fechas, países o cantidades no válidos, líneas repetidas y lotes de más de `MAX_IMPORT_LINES` (1.000; la web los parte).
