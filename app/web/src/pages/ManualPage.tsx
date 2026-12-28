@@ -225,7 +225,7 @@ function GuideView({ guide }: { guide: Guide }) {
         ))}
       </article>
 
-      <SidePanelContent open={indexOpen} width={INDEX_WIDTH}>
+      <SidePanelContent open={indexOpen} width={INDEX_WIDTH} onClose={toggleIndex}>
         <ManualIndex guide={guide} active={active} onGo={goTo} onClose={toggleIndex} />
       </SidePanelContent>
     </div>

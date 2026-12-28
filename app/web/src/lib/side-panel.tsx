@@ -54,10 +54,21 @@ export function useSidePanel() {
 
 /**
  * Lo que la página pinta en el panel. Sin `open`, usa el abierto/cerrado común (el de ficheros); con `width`,
- * el panel tiene ese ancho fijo mientras se ve.
+ * el panel tiene ese ancho fijo mientras se ve. En móvil el panel va encima del contenido: tocar fuera lo cierra
+ * (`onClose`; sin él, el abierto/cerrado común).
  */
-export function SidePanelContent({ children, open: own, width }: { children: ReactNode; open?: boolean; width?: number }) {
-  const { open: shared, target, setFixedWidth } = useSidePanel()
+export function SidePanelContent({
+  children,
+  open: own,
+  width,
+  onClose,
+}: {
+  children: ReactNode
+  open?: boolean
+  width?: number
+  onClose?: () => void
+}) {
+  const { open: shared, setOpen, target, setFixedWidth } = useSidePanel()
   const open = own ?? shared
   useEffect(() => {
     if (!open || width === undefined) return
@@ -65,5 +76,14 @@ export function SidePanelContent({ children, open: own, width }: { children: Rea
     return () => setFixedWidth(null)
   }, [open, width, setFixedWidth])
   if (!open || !target) return null
-  return createPortal(children, target)
+  return (
+    <>
+      {/* Capa invisible justo debajo del panel (z-40 en AppShell): el toque solo cierra, no pulsa lo que haya detrás */}
+      {createPortal(
+        <div aria-hidden className="fixed inset-0 z-30 md:hidden" onClick={onClose ?? (() => setOpen(false))} />,
+        document.body,
+      )}
+      {createPortal(children, target)}
+    </>
+  )
 }

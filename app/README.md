@@ -671,7 +671,7 @@ Los `paths` de cada guía ponen un botón "?" junto al título de esas herramien
 - **Tailwind 4, lucide e iconos de marca:** los iconos de marca de las plataformas, los mismos SVG que la app actual, están en `components/icons/brand-icons.tsx`. Los logos de las tiendas, en claro y oscuro, en `components/icons/StoreLogo.tsx`.
 - **`DataTable`** (`components/data-table/`): TanStack Table v8. Sus opciones imitan las de `LX.Table` de la app actual (`filter`, `facets`, `hiddenColumns`, `selectable`, `centered`, `copyColumns`, `cell`, `rowActions`). Una columna con título vacío no tiene cabecera, no se ordena y no se oculta.
 - **`PageHeader`:** título, icono, contexto y zonas para pestañas y acciones. Se adapta al ancho del contenido (container queries).
-- **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan con `<SidePanelContent>`. Se puede redimensionar. Una página puede pasarle su propio `open` y un `width` fijo (sin borde arrastrable): lo usa el índice del Manual.
+- **Panel derecho** (`lib/side-panel.tsx`): las páginas lo rellenan con `<SidePanelContent>`. Se puede redimensionar. Una página puede pasarle su propio `open` y un `width` fijo (sin borde arrastrable): lo usa el índice del Manual. En móvil va encima del contenido y se cierra al tocar fuera.
 - **Buscador** (Ctrl+K / ⌘K): herramientas, Datos, Ajustes, Novedades y todos los SKUs.
 - **Tema:** claro, oscuro o sistema, y color de acento (`jowy.theme`, `jowy.accent`).
 - **Avisos:** con `sonner`.
