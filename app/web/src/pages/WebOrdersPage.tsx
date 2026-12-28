@@ -51,6 +51,7 @@ export function WebOrdersPage() {
             {count === null ? 'Pedidos pendientes' : `${count} pedidos pendientes`} (últimos {days} día/s)
           </p>
         }
+        stacked
         center={
           <Tabs value={store} onValueChange={(v) => {
             setStore(v as WooStoreId)

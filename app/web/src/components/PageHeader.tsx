@@ -19,6 +19,7 @@ export function PageHeader({
   right,
   center,
   actions,
+  stacked = false,
 }: {
   title: string
   /** Icono delante del título (el de la herramienta o la marca). */
@@ -29,12 +30,14 @@ export function PageHeader({
   right?: ReactNode
   center?: ReactNode
   actions?: ReactNode
+  /** Con sitio de sobra, `center` encima de `actions` a la derecha, en vez de en medio (solo sin `right`). */
+  stacked?: boolean
 }) {
   // Botón de ayuda: abre la guía del manual de esta herramienta, si la tiene
   const help = helpLinkForPath(useLocation().pathname)
   const guide = help?.guide
   // Sin pestañas ni botones no hace falta la columna central: `right` se queda con el sitio que necesite
-  const three = Boolean(center || actions)
+  const three = Boolean(center || actions) && !stacked
   return (
     <div className="@container">
       <div className={cn('grid gap-4 @2xl:grid-cols-[1fr_auto]', three && '@5xl:grid-cols-[1fr_auto_1fr]')}>
@@ -65,8 +68,15 @@ export function PageHeader({
         )}
         {/* Fila de pestañas + botones; con sitio de sobra se deshace (contents) y cada uno va a su celda */}
         {(center || actions) && (
-          <div className="flex flex-wrap items-center gap-2 @2xl:col-span-2 @5xl:contents">
-            {center && <div className="min-w-0 @5xl:col-start-2 @5xl:row-start-1 @5xl:self-center">{center}</div>}
+          <div
+            className={cn(
+              'flex flex-wrap items-center gap-2 @2xl:col-span-2',
+              stacked
+                ? '@5xl:col-span-1 @5xl:col-start-2 @5xl:row-start-1 @5xl:flex-col @5xl:flex-nowrap @5xl:items-end'
+                : '@5xl:contents',
+            )}
+          >
+            {center && <div className={cn('min-w-0', !stacked && '@5xl:col-start-2 @5xl:row-start-1 @5xl:self-center')}>{center}</div>}
             {actions && (
               <div className="ml-auto min-w-0 @5xl:col-span-2 @5xl:col-start-2 @5xl:row-start-2 @5xl:justify-self-end">
                 {actions}
