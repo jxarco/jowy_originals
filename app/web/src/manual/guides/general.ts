@@ -157,10 +157,13 @@ export const generalGuide: Guide = {
             '**1. Lee el aviso.** Casi todos dicen qué pasa y qué hacer.',
             '**2. Comprueba el fichero:** que sea el correcto, del día correcto y tal como se descargó, sin abrirlo y guardarlo con Excel.',
             '**3. Recarga la página y vuelve a probar.** Los ficheros cargados se pierden: hay que soltarlos otra vez.',
-            '**4. Si sigue igual, avisa** a la persona que lleva la aplicación, con los datos de abajo.',
+            '**4. Si sigue igual, avisa** por email, con los datos de abajo.',
           ],
         },
-        { type: 'todo', confirm: true, text: 'Este protocolo es una propuesta: falta que la empresa lo revise y diga a quién se avisa y por dónde.' },
+        {
+          type: 'p',
+          text: '**A quién avisar:** por email a **comercialhxg@gmail.com**, con **alexroco.30@gmail.com** en copia.',
+        },
       ],
       sections: [
         {
@@ -178,7 +181,7 @@ export const generalGuide: Guide = {
             },
             {
               type: 'p',
-              text: 'Los ficheros llevan **datos de clientes**: envíalos solo a esa persona, nunca a un grupo ni a un sitio público.',
+              text: 'Los ficheros llevan **datos de clientes**: envíalos solo a esas dos personas, nunca a un grupo ni a un sitio público.',
             },
           ],
         },
