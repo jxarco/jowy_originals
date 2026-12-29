@@ -78,11 +78,10 @@ describe('Mirakl (export inventado)', () => {
     expect(a3['Dirección de entrega: correo electrónico']).toBeTruthy() // email por defecto
   })
 
-  it('Decathlon: precio por unidad sin dividir y sin email por defecto', () => {
+  it('Decathlon: precio por unidad sin dividir', () => {
     const { rows } = prepareRows(EXPORT, decathlon, master, 'pedidos')
     const a3 = rows.find((r) => r['Número de pedido'] === 'A3')!
     expect(a3['Precio por unidad']).toBe(30)
-    expect(a3['Dirección de entrega: correo electrónico']).toBeUndefined()
   })
 
   it('stock: transporte por fila y nombre de la plataforma en mayúsculas', () => {

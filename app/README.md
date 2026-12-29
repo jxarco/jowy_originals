@@ -368,7 +368,7 @@ El estado se comparte con `useMasterData()`. `useMaster()` (productos, mapa y me
 | Mapa de SKUs | SKU de plataforma vacío o repetido; SKU interno vacío; reparto que no coincide en número, con negativos o que no suma 1 (±1 %); unidades no enteras o < 1 | SKU interno que no está en los productos |
 | Mensajes | Título o texto vacío; título repetido | — |
 | Tarifas | Sin tarifa; zonas con tramos distintos de los de la zona 1; precios no numéricos; tramos que no van de menor a mayor | — |
-| Perfil | Regla de CBL sin prefijo o con máximo no válido; % de transporte fuera de [0, 1); plataforma y país con código de cliente pero sin % (o al revés); plataforma en uso sin código de agente | — |
+| Perfil | Regla de CBL sin prefijo o con máximo no válido; % de transporte fuera de [0, 1); plataforma y país con código de cliente pero sin % (o al revés); plataforma en uso sin código de agente; email por defecto no válido | — |
 
 Algunos valores de los datos reales salen como aviso y no como error porque la app los acepta: unidades por bulto de 0,5 (una unidad en 2 bultos) y peso 0 (se cobra solo por volumen).
 
@@ -536,13 +536,16 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
 | % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`, y no se deja sacar el albarán. |
 | Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
+| Email por defecto y plataformas que lo ponen solas | `shared/src/profile.ts` (`DEFAULT_EMAIL`: las 10 con etiquetas) | Etiquetas de los pedidos sin email del cliente. Se lee con `defaultEmailOf`, porque los perfiles antiguos no lo tienen. |
 | Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. |
 
 `defaultProfile()` reúne los valores iniciales. Se usan mientras no haya ninguna versión guardada. **Desde el primer guardado manda el perfil guardado**: cambiar `codes.ts` o `transport.ts` ya no cambia nada en la app, hay que editarlo en la pantalla.
 
 **Si falta algo** (código de cliente de ese año o de los 5 anteriores, código de agente o % de transporte) en un país con ventas, `buildAlbaran` lo apunta en `missing`: IVA/Albarán lo avisa, y `lalFile`, `albFile` y `albaranesZip` dan error en vez de sacar un `-1` o un LAL absurdo. El IVA sí sale, porque no usa esos datos.
 
-En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente y las reglas de CBL.
+**Email por defecto:** si el pedido no trae email, `prepareRows` pone el del perfil en las plataformas marcadas. En las no marcadas el dato queda como que falta: `LabelsMissingDialog` lo pide al exportar las etiquetas, una vez por pedido (escribirlo, usar el de por defecto o exportar sin rellenar). El Packer SEUR deja fuera la plataforma hasta entonces.
+
+En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
 
 **Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
 
@@ -1072,7 +1075,7 @@ Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener
 |---|---|
 | `products.xlsx` | Productos, mapa de SKUs y mensajes |
 | `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`, `ctt.xlsx` | Tarifas de los transportistas |
-| `perfil.json` | Códigos de cliente y agente, % de transporte, reglas de CBL y relación de columnas de SEUR. No es un Excel: se abre con el Bloc de notas. |
+| `perfil.json` | Códigos de cliente y agente, % de transporte, email por defecto, reglas de CBL y relación de columnas de SEUR. No es un Excel: se abre con el Bloc de notas. |
 
 Qué hay que saber:
 

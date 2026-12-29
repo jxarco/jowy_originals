@@ -8,6 +8,7 @@ import { miravia } from '../platforms/miravia'
 import { shein } from '../platforms/shein'
 import { temu } from '../platforms/temu'
 import { tiktok } from '../platforms/tiktok'
+import { defaultProfile } from '../profile'
 import { readFirstSheetRows } from '../xlsx'
 import { checkImport } from './import'
 import { chunkLines, historyLines, toIsoDate } from './lines'
@@ -44,7 +45,7 @@ describe('toIsoDate', () => {
 })
 
 describe('historyLines', () => {
-  const master = { products: {}, skuMap: {}, messages: [] } as unknown as Parameters<typeof prepareRows>[2]
+  const master = { products: {}, skuMap: {}, messages: [], profile: defaultProfile() } as unknown as Parameters<typeof prepareRows>[2]
   const row = (over: Record<string, unknown> = {}) => ({
     'Número del pedido': 'GSH1',
     'SKU del vendedor': 'PLAT-1',
@@ -118,7 +119,7 @@ const REAL: [PlatformConfig, string[]][] = [
   [mediamarkt, ['MIRAKL/Mediamarkt 21-09.xlsx']],
 ]
 describe('historyLines de Miravia', () => {
-  const master = { products: {}, skuMap: {}, messages: [] } as unknown as Parameters<typeof prepareRows>[2]
+  const master = { products: {}, skuMap: {}, messages: [], profile: defaultProfile() } as unknown as Parameters<typeof prepareRows>[2]
   const config = { ...miravia, preparePedidos: miravia.history!.rows }
   const row = (order: string, estado: string, over: Record<string, unknown> = {}) => ({
     'Número de pedido': order,

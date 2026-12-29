@@ -234,7 +234,7 @@ export const miraklGuide: Guide = {
           items: [
             '**Países:** Decathlon trabaja con España y Portugal. Los demás, también con Francia.',
             '**Precio:** en Decathlon, el fichero trae el precio de cada unidad. En los demás, el total del pedido con los gastos de envío, que se divide entre las unidades.',
-            '**Etiquetas:** las de Decathlon llevan la ciudad. En los demás esa columna sale vacía, y si falta el email del cliente se pone uno de la empresa.',
+            '**Etiquetas:** las de Decathlon llevan la ciudad. En los demás esa columna sale vacía.',
           ],
         },
         {

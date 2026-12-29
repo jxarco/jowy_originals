@@ -31,7 +31,7 @@ export const shein: PlatformConfig = {
     priceKind: 'lineGross',
     orderDate: 'Fecha y hora de creación de pedido',
     quantity: QUANTITY,
-    // sin email: el email por defecto no se aplica en Shein (B2)
+    email: COL.EMAIL,
   },
   preparePedidos: (rows) => combineUnits(rows, { order: COL.ORDER, sku: COL.SKU, price: PRICE }),
   onRow: (row) => {

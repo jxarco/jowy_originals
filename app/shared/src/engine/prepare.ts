@@ -1,8 +1,9 @@
 import { normalizeCountry } from '../countries'
 import { mapSku } from '../master'
 import { normalizePrice, normalizeZipCode } from '../normalize'
+import { defaultEmailOf } from '../profile'
 import type { Row } from '../xlsx'
-import { COL, DEFAULT_EMAIL, type EngineContext, type PlatformConfig } from './types'
+import { COL, type EngineContext, type PlatformConfig } from './types'
 
 // Normalización de las filas de un export (BaseApp.parseData y el principio de showAlbaranRelatedInfo).
 
@@ -23,6 +24,7 @@ export function prepareRows(
   const c = config.columns
   const ctx: EngineContext = { master, packUnits: {} }
   const warnings: string[] = []
+  const email = defaultEmailOf(master.profile)
 
   let rows = structuredClone(input)
   const prepare = mode === 'albaran' ? (config.prepareAlbaran ?? config.preparePedidos) : config.preparePedidos
@@ -59,8 +61,8 @@ export function prepareRows(
     if (r[c.price]) r[c.price] = normalizePrice(r[c.price])
 
     if (mode === 'pedidos' && c.email) {
-      const email = r[c.email]
-      if (!email || email === '') r[c.email] = DEFAULT_EMAIL
+      // Sin email: el del perfil si la plataforma lo usa; si no, undefined (falta), y se pregunta al exportar las etiquetas
+      if (!String(r[c.email] ?? '').trim()) r[c.email] = email.platforms.includes(config.id) ? email.address : undefined
     }
 
     config.onRow?.(r, ctx)

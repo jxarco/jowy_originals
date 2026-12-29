@@ -1,14 +1,15 @@
-import { type CompanyProfile, COUNTRIES, type Country, PLATFORMS, type PlatformId } from '@jowy/shared'
+import { type CompanyProfile, COUNTRIES, type Country, defaultEmailOf, isEmail, LABEL_PLATFORMS, PLATFORMS, type PlatformId } from '@jowy/shared'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { draftProfile, useDraft } from '@/lib/draft'
 import { masterSource } from '@/lib/master-data'
 import { parseDecimal, showDecimal } from './format'
 
-// Perfil de empresa: códigos de cliente y agente, % de transporte y reglas de CBL. Lo que se guarda aquí es lo que usan
+// Perfil de empresa: códigos de cliente y agente, % de transporte, email por defecto y reglas de CBL. Lo que se guarda aquí es lo que usan
 // los albaranes (LAL y ALB) y el transporte de las plataformas (en local, al guardar se descarga además perfil.json).
 
 const THIS_YEAR = new Date().getFullYear()
@@ -210,6 +211,45 @@ function CblRules({ profile }: { profile: CompanyProfile }) {
   )
 }
 
+function DefaultEmailCard({ profile }: { profile: CompanyProfile }) {
+  const email = defaultEmailOf(profile)
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Email por defecto</CardTitle>
+        <CardDescription>
+          Para las etiquetas de los pedidos que no traen el email del cliente. En las plataformas marcadas se pone solo; en las demás se pregunta al exportar las etiquetas.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <Input
+          type="email"
+          aria-label="Email por defecto"
+          aria-invalid={!isEmail(email.address)}
+          value={email.address}
+          onChange={(e) => update(profile, (d) => void (d.defaultEmail = { ...email, address: e.target.value.trim() }))}
+        />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {LABEL_PLATFORMS.map((p) => (
+            <label key={p.id} className="flex items-center gap-2 text-sm">
+              <Checkbox
+                checked={email.platforms.includes(p.id)}
+                onCheckedChange={(on) =>
+                  update(profile, (d) => {
+                    const ids = LABEL_PLATFORMS.map((x) => x.id).filter((id) => (id === p.id ? on : email.platforms.includes(id)))
+                    d.defaultEmail = { ...email, platforms: ids }
+                  })
+                }
+              />
+              {p.title}
+            </label>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
+
 export function ProfilePanel() {
   const draft = useDraft()
   const profile = draft.next?.profile
@@ -230,6 +270,7 @@ export function ProfilePanel() {
         <TransportPct key={JSON.stringify(profile.transportPct)} profile={profile} />
         <div className="space-y-4">
           <AgentCodes profile={profile} />
+          <DefaultEmailCard profile={profile} />
           <CblRules key={profile.alwaysCbl.join()} profile={profile} />
         </div>
       </div>

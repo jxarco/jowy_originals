@@ -1,6 +1,7 @@
 import { CALC_CARRIERS } from '../calculator'
 import { sharesAddUp } from '../master'
 import { PLATFORMS } from '../platforms'
+import { defaultEmailOf, isEmail } from '../profile'
 import { normTitle, SEUR_ZONES, seurColumnsOf } from './seur'
 import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 
@@ -151,6 +152,9 @@ export function validateDataset(ds: DatasetContent): Issue[] {
     }
     if (used && !agentCodes[p.id]?.trim()) issues.push({ level: 'error', area: 'profile', key: p.title, message: 'Falta el código de agente.' })
   }
+
+  if (!isEmail(defaultEmailOf(ds.profile).address))
+    issues.push({ level: 'error', area: 'profile', key: 'Email por defecto', message: 'No es un email válido.' })
 
   const seurTitles = new Set<string>()
   const seurZones = new Set<number>()

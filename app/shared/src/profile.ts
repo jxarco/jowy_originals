@@ -2,7 +2,7 @@ import { AGENT_CODES, CLIENT_CODES, TRANSPORT_COST_PCT } from './accounting/code
 import type { ClientCodeTable } from './clientCodes'
 import type { Country } from './countries'
 import { DEFAULT_SEUR_COLUMNS, type SeurColumn } from './data/seur'
-import type { PlatformId } from './platforms'
+import { PLATFORMS, type PlatformId, type PlatformInfo } from './platforms'
 import { ALWAYS_CBL, CBL_RULES } from './transport'
 
 // Perfil de empresa (README §9): los datos de contabilidad y transporte que son de la empresa. Va dentro de los datos
@@ -14,6 +14,13 @@ export interface CblRule {
   max: number
 }
 
+/** Email que se pone en las etiquetas de los pedidos que no traen el del cliente. */
+export interface DefaultEmail {
+  address: string
+  /** Plataformas que lo ponen solas al cargar los pedidos. En las demás se pregunta al exportar las etiquetas. */
+  platforms: PlatformId[]
+}
+
 export interface CompanyProfile {
   clientCodes: ClientCodeTable
   agentCodes: Partial<Record<PlatformId, string>>
@@ -22,7 +29,21 @@ export interface CompanyProfile {
   alwaysCbl: string[]
   /** Columnas del PDF de SEUR → zona (seur.ts). Falta en los perfiles guardados antes de existir: usar seurColumnsOf. */
   seurColumns?: SeurColumn[]
+  /** Falta en los perfiles guardados antes de existir: usar defaultEmailOf. */
+  defaultEmail?: DefaultEmail
 }
+
+/** Plataformas que sacan etiquetas: las únicas que usan el email del cliente. */
+export const LABEL_PLATFORMS: readonly PlatformInfo[] = PLATFORMS.filter((p) => p.carrier !== null)
+
+const DEFAULT_EMAIL: DefaultEmail = { address: 'jowycomercial@gmail.com', platforms: LABEL_PLATFORMS.map((p) => p.id) }
+
+export function defaultEmailOf(profile: CompanyProfile): DefaultEmail {
+  return profile.defaultEmail ?? DEFAULT_EMAIL
+}
+
+/** Comprobación sencilla (algo@algo.algo, sin espacios): para pillar errores al escribirlo. */
+export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 
 // ⚠️ DATOS DE BASE (LEGACY): se usan hasta que la empresa guarda sus datos en Ajustes → Datos (R2). Desde ese momento manda el
 // perfil guardado, y estos valores solo quedan en la versión "Datos iniciales de la app" del historial.
@@ -35,5 +56,6 @@ export function defaultProfile(): CompanyProfile {
     cblRules: CBL_RULES,
     alwaysCbl: ALWAYS_CBL,
     seurColumns: DEFAULT_SEUR_COLUMNS,
+    defaultEmail: DEFAULT_EMAIL,
   })
 }

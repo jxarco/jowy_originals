@@ -23,6 +23,7 @@ function edited(): DatasetContent {
   c.tariffs.SALVAT[1]![Object.keys(c.tariffs.SALVAT[1]!).pop()!] = 1234.56
   c.profile.agentCodes.shein = '777'
   c.profile.alwaysCbl.push('PRUEBA-1')
+  c.profile.defaultEmail = { address: 'otro@example.com', platforms: ['shein'] }
   return c
 }
 const zipOf = async (c: DatasetContent) => (await zipFiles('x.zip', backupFiles(products, c))).bytes as Uint8Array

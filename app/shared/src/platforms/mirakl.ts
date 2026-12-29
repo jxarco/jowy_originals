@@ -43,8 +43,6 @@ interface MiraklOptions {
   priceIsLineTotal: boolean
   /** Las etiquetas llevan la ciudad (Decathlon) o la dejan vacía (resto). */
   cityInLabels: boolean
-  /** Rellenar el email por defecto si falta (el resto sí; Decathlon no lo declara). */
-  defaultEmail: boolean
   /** Texto de la columna Plataforma del listado de stock. */
   stockName: string
 }
@@ -86,8 +84,8 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
       price: o.price,
       orderDate: ORDER_DATE,
       quantity: QUANTITY,
+      email: EMAIL,
       ...(o.priceIsLineTotal ? { priceKind: 'lineGross' as const } : {}),
-      ...(o.defaultEmail ? { email: EMAIL } : {}),
     },
     // Solo los pedidos "Esperando envío". Ojo: también en IVA/Albarán (B27).
     preparePedidos: (rows) => rows.filter((r) => r['Estado'] === 'Esperando envío'),
@@ -162,7 +160,7 @@ function miraklConfig(o: MiraklOptions): PlatformConfig {
 
 const MIRAKL_COUNTRIES = ['ESPAÑA', 'PORTUGAL', 'FRANCIA'] as const
 
-/** MiraklTemplateApp: el precio es el total de la línea, sin ciudad en las etiquetas y con email por defecto. */
+/** MiraklTemplateApp: el precio es el total de la línea, sin ciudad en las etiquetas. */
 const template = (id: PlatformId, title: string, carrierCode: string) =>
   miraklConfig({
     id,
@@ -173,7 +171,6 @@ const template = (id: PlatformId, title: string, carrierCode: string) =>
     price: 'Importe',
     priceIsLineTotal: true,
     cityInLabels: false,
-    defaultEmail: true,
     stockName: title.toUpperCase(),
   })
 
@@ -194,6 +191,5 @@ export const decathlon = miraklConfig({
   price: 'Precio por unidad',
   priceIsLineTotal: false,
   cityInLabels: true,
-  defaultEmail: false,
   stockName: 'DECATHLON',
 })

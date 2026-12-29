@@ -3,6 +3,7 @@ import {
   buildStockList,
   buildTable,
   COL,
+  defaultEmailOf,
   formatDateDMYPadded,
   labelsFile,
   type MasterData,
@@ -90,7 +91,10 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
   const applyFixes = (fixes: MissingFix[]) => {
     if (!prepared) return
     const fixed = { ...prepared, rows: structuredClone(prepared.rows) }
-    for (const f of fixes) fixed.rows[f.rowIndex]![f.column] = fixed.rows[f.rowIndex]![f.from]
+    for (const f of fixes) {
+      const row = fixed.rows[f.rowIndex]!
+      row[f.column] = 'value' in f ? f.value : row[f.from]
+    }
     exportLabels(false, fixed)
   }
 
@@ -215,6 +219,8 @@ export function PlatformWorkspace({ config, master }: { config: PlatformConfig; 
         <LabelsMissingDialog
           missing={missing}
           columns={Object.keys(prepared.rows[0] ?? {})}
+          emailColumn={config.columns.email}
+          defaultEmail={defaultEmailOf(master.profile).address}
           onIgnore={() => exportLabels(true)}
           onExport={applyFixes}
           onClose={() => setMissing(null)}

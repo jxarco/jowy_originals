@@ -24,9 +24,6 @@ export const COL = {
   PACK_UNITS: 'Pack Units',
 } as const
 
-/** Email que se pone cuando el pedido no trae (solo en las plataformas que declaran columna de email, ver B2). */
-export const DEFAULT_EMAIL = 'jowycomercial@gmail.com'
-
 /** Columnas del export de la plataforma que usa el motor. */
 export interface PlatformColumns {
   sku: string
@@ -38,7 +35,7 @@ export interface PlatformColumns {
   price: string
   orderDate: string
   quantity: string
-  /** Si no se declara, no se rellena el email por defecto (como pasa hoy en Shein). */
+  /** Email del cliente. Lo declaran todas las que sacan etiquetas; si falta, se usa el del perfil (defaultEmailOf). */
   email?: string
   /**
    * Qué es la columna `price`. Por defecto, precio por unidad CON IVA (Shein, TikTok…): la línea es

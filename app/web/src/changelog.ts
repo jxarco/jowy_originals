@@ -89,6 +89,12 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'mejorado',
+        title: 'Etiquetas: email por defecto',
+        text: 'Si un pedido no trae email, se pone el de la empresa, ahora también en Shein y Decathlon. En Ajustes → Datos se cambia el email y se elige en qué plataformas se pone solo; en las demás, se pregunta al exportar.',
+        to: '/ajustes/datos/perfil',
+      },
+      {
+        type: 'mejorado',
         title: 'Packer SEUR',
         text: 'Usa los pedidos que ya has cargado en cada plataforma: no hace falta volver a soltarlos.',
         to: '/otros/packer-seur',
