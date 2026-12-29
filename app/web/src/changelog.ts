@@ -66,8 +66,8 @@ const CHANGELOG: Release[] = [
       {
         type: 'nuevo',
         title: 'Productos y tarifas, desde la aplicación',
-        text: 'En Ajustes → Datos se cambian los productos, los SKUs, los mensajes y las tarifas, con copia de cada versión.',
-        to: '/ajustes/datos',
+        text: 'En Datos se cambian los productos, los SKUs, los mensajes y las tarifas, con copia de cada versión.',
+        to: '/datos',
       },
       {
         type: 'mejorado',
@@ -85,13 +85,13 @@ const CHANGELOG: Release[] = [
         type: 'mejorado',
         title: 'Albaranes: aviso si faltan datos',
         text: 'Si un país con ventas no tiene código de cliente, código de agente o % de transporte, lo dice y no deja sacar el albarán hasta que se rellene.',
-        to: '/ajustes/datos/perfil',
+        to: '/datos/perfil',
       },
       {
         type: 'mejorado',
         title: 'Etiquetas: email por defecto',
-        text: 'Si un pedido no trae email, se pone el de la empresa, ahora también en Shein y Decathlon. En Ajustes → Datos se cambia el email y se elige en qué plataformas se pone solo; en las demás, se pregunta al exportar.',
-        to: '/ajustes/datos/perfil',
+        text: 'Si un pedido no trae email, se pone el de la empresa, ahora también en Shein y Decathlon. En Datos se cambia el email y se elige en qué plataformas se pone solo; en las demás, se pregunta al exportar.',
+        to: '/datos/perfil',
       },
       {
         type: 'mejorado',
@@ -114,8 +114,8 @@ const CHANGELOG: Release[] = [
       {
         type: 'corregido',
         title: 'Pedidos de la web: CBL o SEUR, con las reglas de las plataformas',
-        text: 'La web usaba una versión antigua de las reglas, y el mismo producto podía salir por un transportista u otro según dónde se vendiera. Ahora son las mismas para todo y se cambian en Ajustes → Datos.',
-        to: '/ajustes/datos/perfil',
+        text: 'La web usaba una versión antigua de las reglas, y el mismo producto podía salir por un transportista u otro según dónde se vendiera. Ahora son las mismas para todo y se cambian en Datos.',
+        to: '/datos/perfil',
       },
       {
         type: 'corregido',

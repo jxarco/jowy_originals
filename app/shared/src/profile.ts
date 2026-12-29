@@ -45,7 +45,7 @@ export function defaultEmailOf(profile: CompanyProfile): DefaultEmail {
 /** Comprobación sencilla (algo@algo.algo, sin espacios): para pillar errores al escribirlo. */
 export const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
 
-// ⚠️ DATOS DE BASE (LEGACY): se usan hasta que la empresa guarda sus datos en Ajustes → Datos (R2). Desde ese momento manda el
+// ⚠️ DATOS DE BASE (LEGACY): se usan hasta que la empresa guarda sus datos en Datos (R2). Desde ese momento manda el
 // perfil guardado, y estos valores solo quedan en la versión "Datos iniciales de la app" del historial.
 /** Perfil inicial, con los valores del código. */
 export function defaultProfile(): CompanyProfile {

@@ -167,7 +167,7 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <SidebarMenu>
-          {/* Manual y Ajustes */}
+          {/* Manual, Datos y Ajustes */}
           {FOOTER_TOOLS.map((tool) => (
             <ToolItem key={tool.path} tool={tool} active={isActive(tool.path)} inUse={false} />
           ))}

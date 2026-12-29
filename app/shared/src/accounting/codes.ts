@@ -6,7 +6,7 @@ import type { PlatformId } from '../platforms'
 // (PLATFORM_TRANSPORT_COST_PCT, PLATFORM_CLIENT_CODES, PLATFORM_AGENT_CODES), con ids de plataforma explícitos.
 //
 // ⚠️ DATOS DE BASE (LEGACY): los códigos y los % de este fichero son solo el punto de partida. En cuanto la empresa guarda
-// sus datos en Ajustes → Datos (R2), manda el perfil guardado (profile.ts) y cambiar algo aquí ya no tiene efecto.
+// sus datos en Datos (R2), manda el perfil guardado (profile.ts) y cambiar algo aquí ya no tiene efecto.
 
 /** Parte del precio sin IVA que se descuenta como transporte en el LAL, por plataforma y país. */
 export const TRANSPORT_COST_PCT: Partial<Record<PlatformId, Partial<Record<Country, number>>>> = {

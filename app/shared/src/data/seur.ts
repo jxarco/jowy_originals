@@ -14,7 +14,7 @@ export interface SeurColumn {
   zone: number | null
 }
 
-// ⚠️ DATOS DE BASE (LEGACY): solo el punto de partida. En cuanto la empresa guarda sus datos en Ajustes → Datos (R2), manda la
+// ⚠️ DATOS DE BASE (LEGACY): solo el punto de partida. En cuanto la empresa guarda sus datos en Datos (R2), manda la
 // relación del perfil guardado (seurColumnsOf) y cambiar algo aquí ya no tiene efecto.
 /** Relación del PDF de 2026. Mismo orden que el PDF (dos tablas de cinco columnas). */
 export const DEFAULT_SEUR_COLUMNS: SeurColumn[] = [

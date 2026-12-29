@@ -164,8 +164,8 @@ El menú lateral y el buscador (Ctrl+K) salen de una sola lista: `web/src/lib/to
 | | Packer SEUR | `/otros/packer-seur` | `PackerPage` (§11.2) |
 | Análisis | Dashboard | `/dashboard` | `DashboardPage` (se carga aparte) |
 | Pie | Manual | `/manual`, `/manual/:guia` | `ManualPage` |
+| | Datos | `/datos`, `/datos/:pestaña` | `DataPage` |
 | | Ajustes | `/ajustes` | `SettingsPage` |
-| | Datos | `/ajustes/datos`, `/ajustes/datos/:pestaña` | `DataPage` |
 | | Novedades | `/novedades` | `ReleasesPage` (§24) |
 
 - **Sin portar:** `isPorted()` decide qué se puede abrir. Una herramienta está portada si tiene página propia (`TOOL_PAGES`) o, si es una plataforma, configuración en `PLATFORM_CONFIGS`.
@@ -235,7 +235,7 @@ El flujo:
 1. Añadir el id a `PLATFORM_IDS` y su entrada a `PLATFORMS` (`shared/src/platforms.ts`).
 2. Crear su configuración en `shared/src/platforms/` copiando la más parecida: Shein para SEUR, TikTok o Temu para CTT. Si usa el formato estándar de Mirakl, basta con una línea más en `platforms/mirakl.ts`.
 3. Registrarla en `PLATFORM_CONFIGS`.
-4. Añadir sus códigos de contabilidad en `accounting/codes.ts`: % de transporte, códigos de cliente por año y código de agente. Son solo los valores iniciales: si ya hay datos guardados en el servidor, hay que ponerlos también en Ajustes → Datos → Perfil de empresa (§9).
+4. Añadir sus códigos de contabilidad en `accounting/codes.ts`: % de transporte, códigos de cliente por año y código de agente. Son solo los valores iniciales: si ya hay datos guardados en el servidor, hay que ponerlos también en Datos → Perfil de empresa (§9).
 5. Añadir su icono en `PLATFORM_ICONS` (`web/src/lib/tools.ts`).
 6. Añadir su export real a `detect.test.ts` y, con exports reales, un test golden. Después, añadirla a `GOLDEN_VERIFIED`.
 
@@ -406,13 +406,13 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 | Qué | Dónde |
 |---|---|
 | Alta, cambio y baja de productos | Catálogo ("Nuevo producto") y ficha ("Editar"). Cambiar el SKU crea el nuevo y quita el viejo. |
-| Mapa de SKUs | Ajustes → Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
+| Mapa de SKUs | Datos → Mapa de SKUs; la ficha de producto ("En plataformas" → Añadir o editar); y el aviso de SKUs desconocidos de cada plataforma. Un SKU interno es un cambio de nombre; varios, un pack con su reparto del precio en %. |
 | Mensajes | Respuestas rápidas (§11.1). |
-| Tarifas | Ajustes → Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
-| Perfil de empresa | Ajustes → Datos → Perfil de empresa (§9). |
-| Historial | Ajustes → Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
+| Tarifas | Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
+| Perfil de empresa | Datos → Perfil de empresa (§9). |
+| Historial | Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
 
-Ajustes → Datos → Resumen enseña:
+Datos → Resumen enseña:
 
 - la versión actual y su origen;
 - el contenido (cuántos productos, mapas y mensajes hay);
@@ -545,7 +545,7 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 
 **Email por defecto:** si el pedido no trae email, `prepareRows` pone el del perfil en las plataformas marcadas. En las no marcadas el dato queda como que falta: `LabelsMissingDialog` lo pide al exportar las etiquetas, una vez por pedido (escribirlo, usar el de por defecto o exportar sin rellenar). El Packer SEUR deja fuera la plataforma hasta entonces.
 
-En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
+En Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
 
 **Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento) y de la web (Pedidos pendientes, §7.3). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
 
@@ -611,7 +611,7 @@ Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes
 - **Mensaje elegido**, a la derecha: el texto entero tal cual se pegará (saltos de línea y emojis), la imagen si tiene, y los botones **Copiar** y **Editar**.
 - **Teclado:** ↑ ↓ cambian de mensaje e Intro copia. El doble clic también copia.
 - **Tipos:** `info`, `failed`, `refund` y `out_of_stock` salen con el icono de la app actual, en castellano y con color. Otro tipo sale con su nombre y en gris.
-- **Datos:** se ven con los cambios sin guardar, como el catálogo. Es el único sitio donde se editan: Editar y Nuevo usan `MessageForm` y van al borrador, como el resto de datos (Ajustes → Datos ya no tiene pestaña de mensajes; su Resumen lleva aquí).
+- **Datos:** se ven con los cambios sin guardar, como el catálogo. Es el único sitio donde se editan: Editar y Nuevo usan `MessageForm` y van al borrador, como el resto de datos (Datos ya no tiene pestaña de mensajes; su Resumen lleva aquí).
 
 ### 11.2 Packer SEUR
 
@@ -1013,7 +1013,7 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 
 1. Mirar en *R2* → `tools-data` → *Metrics* si son operaciones (un bucle) o tamaño. Si es un bucle, el registro del Worker (*Workers & Pages* → `tools` → *Logs*) dice qué ruta se llama.
 2. **Cortar ya** (la app sigue funcionando con la copia de los datos de cada navegador o con `app/data/`; solo no se puede guardar):
-   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Ajustes → Datos → "Descargar copia".
+   - Quitar el binding: borrar `r2_buckets` de `wrangler.jsonc` y desplegar. El Worker deja de tocar R2 y la web sigue con la copia del navegador (o, en uno nuevo, con los ficheros de `app/data/` del último despliegue), sin poder guardar. **Antes**, descargar una copia: Datos → "Descargar copia".
    - O vaciar y borrar el bucket: *R2* → `tools-data` → *Settings* → *Empty bucket* y luego *Delete bucket* (hay que vaciarlo antes). Se pierden las versiones: descargar antes la copia.
 3. **Darse de baja de R2:** *Billing* → *Subscriptions* → R2 → *Cancel*, con un motivo y *Confirm*. La baja es al final del periodo de facturación y no devuelve lo ya cobrado. Si no deja cancelar, desactivar antes R2 (pasos de arriba).
 4. **Quitar el PayPal:** *Billing* → *Payment info*. Cloudflare no deja quitarlo mientras haya suscripciones activas, y lo usado en los últimos 30 días se puede cobrar todavía: esperar 30 días desde la baja.
@@ -1032,7 +1032,7 @@ Lo primero, ver qué lo genera en *Billing* → *Billable usage*. Según lo que 
 
 Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener una copia fuera de la app. El detalle técnico está en §8 y §20.
 
-> **Recomendación:** cada vez que se guarde un cambio en los datos de la empresa, descargar una copia (Ajustes → Datos → Resumen → **Descargar copia**) y guardar el ZIP en el propio PC, fuera de la app. Ver §23.3.
+> **Recomendación:** cada vez que se guarde un cambio en los datos de la empresa, descargar una copia (Datos → Resumen → **Descargar copia**) y guardar el ZIP en el propio PC, fuera de la app. Ver §23.3.
 
 ### 23.1 Dónde está cada cosa
 
@@ -1069,7 +1069,7 @@ Resumen práctico: dónde está cada dato, qué pasa si algo falla y cómo tener
 
 ### 23.3 Copia de seguridad de los datos de la empresa
 
-**Ajustes → Datos → Resumen → Descargar copia.** Baja `copia_datos_<fecha>_<hora>.zip`, siempre con todo:
+**Datos → Resumen → Descargar copia.** Baja `copia_datos_<fecha>_<hora>.zip`, siempre con todo:
 
 | Fichero | Qué lleva |
 |---|---|
@@ -1091,7 +1091,7 @@ Cuándo y cómo:
 2. Guardar el ZIP en el PC o en la carpeta compartida de la empresa, **fuera de la app** y sin borrar los anteriores.
 3. No subirlo al repo, que es público.
 
-**Copia exacta (técnica).** El ZIP no lleva el historial de versiones. Para copiar lo guardado tal cual, desde `app/` (el `id` sale en Ajustes → Datos → Resumen y en `current.json`):
+**Copia exacta (técnica).** El ZIP no lleva el historial de versiones. Para copiar lo guardado tal cual, desde `app/` (el `id` sale en Datos → Resumen y en `current.json`):
 
 ```sh
 mkdir -p ~/copia-jowy
@@ -1102,9 +1102,9 @@ npx wrangler r2 object get tools-data/inout/versions/<id>.json --remote --file ~
 
 ### 23.4 Recuperar los datos
 
-**Alguien ha guardado algo mal.** No hace falta la copia: Ajustes → Datos → **Historial** → **Volver a esta** en la versión buena. Se guarda como versión nueva y no se pierde nada.
+**Alguien ha guardado algo mal.** No hace falta la copia: Datos → **Historial** → **Volver a esta** en la versión buena. Se guarda como versión nueva y no se pierde nada.
 
-**Hay que volver a una copia descargada:** Ajustes → Datos → Resumen → **Subir copia**.
+**Hay que volver a una copia descargada:** Datos → Resumen → **Subir copia**.
 
 1. Elegir el ZIP. Si no es una copia o tiene algo mal, la app lo dice y no cambia nada.
 2. Se abre **Cambios en los datos** con las diferencias entre lo de ahora y la copia. De momento está solo en ese navegador.

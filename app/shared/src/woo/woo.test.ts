@@ -55,7 +55,7 @@ describe('Web: Pedidos', () => {
     const o = order({ number: '1' })
     const cases = [['JW-DF20', 3], ['JW-DF20', 4], ['JW-DF30', 1], ['JW-DF30', 2], ['HG-AD12', 1], ['HG-AD24', 1], ['HG-BPB02', 1], ['JW-RT15A', 1]] as const
     expect(cases.map(([sku, q]) => webTransport(master, o, sku, q))).toEqual(['SEUR', 'CBL', 'SEUR', 'CBL', 'SEUR', 'CBL', 'CBL', 'CBL'])
-    // Y siguen lo que se cambie en Ajustes → Datos
+    // Y siguen lo que se cambie en Datos
     const edited = { ...master, profile: { ...master.profile, cblRules: [{ prefix: 'HG-AD', max: 0 }] } }
     expect(webTransport(edited, o, 'HG-AD12', 1)).toBe('CBL')
     expect(webTransport(master, order({ number: '1', shipping_lines: [{ method_id: 'local_pickup' }] }), 'HG-AD12', 1)).toBe(

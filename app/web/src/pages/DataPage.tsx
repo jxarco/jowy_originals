@@ -19,7 +19,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { downloadBackup, loadBackup, useDraft } from '@/lib/draft'
 import { localSource, masterSource, reloadMasterData, useMasterData } from '@/lib/master-data'
 
-// Ajustes → Datos: de dónde salen los datos maestros, su estado, y editar lo que no se edita desde otra pantalla
+// Datos: de dónde salen los datos maestros, su estado, y editar lo que no se edita desde otra pantalla
 // (los productos se editan desde el catálogo y su ficha; los mensajes, en Respuestas rápidas).
 
 const TABS = [
@@ -45,7 +45,7 @@ export function DataPage() {
         titleExtra={<DataDot />}
         meta={<p className="text-muted-foreground">Productos, mapa de SKUs, mensajes, tarifas y perfil de empresa: los datos de la empresa que usan las herramientas.</p>}
         center={
-          <Tabs value={tab} onValueChange={(v) => navigate(v === 'resumen' ? '/ajustes/datos' : `/ajustes/datos/${v}`)}>
+          <Tabs value={tab} onValueChange={(v) => navigate(v === 'resumen' ? '/datos' : `/datos/${v}`)}>
             <TabsList className="h-auto flex-wrap">
               {TABS.map((t) => (
                 <TabsTrigger key={t.id} value={t.id}>
@@ -136,7 +136,7 @@ function Summary() {
               </Link>
             </Row>
             <Row label="SKUs de plataforma en el mapa">
-              <Link to="/ajustes/datos/mapa" className="hover:underline">
+              <Link to="/datos/mapa" className="hover:underline">
                 {ds.skuMap.length}
               </Link>
             </Row>
@@ -146,7 +146,7 @@ function Summary() {
               </Link>
             </Row>
             <Row label="Tarifas">
-              <Link to="/ajustes/datos/tarifas" className="hover:underline">
+              <Link to="/datos/tarifas" className="hover:underline">
                 CBL, SEUR, SALVAT, CTT
               </Link>
             </Row>

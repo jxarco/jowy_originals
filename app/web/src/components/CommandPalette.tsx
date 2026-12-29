@@ -1,4 +1,4 @@
-import { Database, Package, Search, Settings, Sparkles } from 'lucide-react'
+import { Package, Search, Settings, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
@@ -94,7 +94,7 @@ export function CommandPalette() {
               return (
                 <CommandGroup key={g.label} heading={g.label}>
                   {tools.map((t) => (
-                    <CommandItem key={t.path} value={`${g.label} ${t.title}`} onSelect={() => go(t.path)}>
+                    <CommandItem key={t.path} value={`${g.label} ${t.title}`} keywords={t.keywords} onSelect={() => go(t.path)}>
                       <t.icon className="size-4" />
                       {t.title}
                     </CommandItem>
@@ -103,10 +103,6 @@ export function CommandPalette() {
               )
             })}
             <CommandGroup heading="App">
-              <CommandItem value="Datos maestros productos mapa tarifas mensajes perfil" onSelect={() => go('/ajustes/datos')}>
-                <Database />
-                Datos
-              </CommandItem>
               <CommandItem value="Ajustes" onSelect={() => go('/ajustes')}>
                 <Settings />
                 Ajustes

@@ -17,7 +17,7 @@ export const transportGuide: Guide = {
         },
         {
           type: 'p',
-          text: 'El resultado sale al momento, al rellenar los datos, y la aplicación recuerda el último cálculo. Los precios salen de las tarifas guardadas en **Ajustes → Datos**.',
+          text: 'El resultado sale al momento, al rellenar los datos, y la aplicación recuerda el último cálculo. Los precios salen de las tarifas guardadas en **Datos**.',
         },
       ],
       sections: [

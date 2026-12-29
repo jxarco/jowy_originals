@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 // naranja = lo que había la última vez que este navegador conectó (puede faltar lo último), rojo = datos de base sin
 // saber si son los de la empresa (este navegador nunca ha conectado).
 
-const PATHS = ['/plataformas/', '/web/pedidos', '/otros/transporte', '/productos', '/otros/packer-seur', '/otros/respuestas', '/ajustes/datos']
+const PATHS = ['/plataformas/', '/web/pedidos', '/otros/transporte', '/productos', '/otros/packer-seur', '/otros/respuestas', '/datos']
 
 const usesMaster = (path: string) => PATHS.some((p) => path.startsWith(p))
 

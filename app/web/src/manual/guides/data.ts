@@ -11,12 +11,12 @@ export const dataGuide: Guide = {
   title: 'Datos de la empresa: productos, mapa de SKUs, mensajes y tarifas',
   paths: [
     '/productos',
-    '/ajustes/datos',
-    '/ajustes/datos/resumen',
-    '/ajustes/datos/mapa',
-    '/ajustes/datos/tarifas',
-    '/ajustes/datos/perfil',
-    '/ajustes/datos/historial',
+    '/datos',
+    '/datos/resumen',
+    '/datos/mapa',
+    '/datos/tarifas',
+    '/datos/perfil',
+    '/datos/historial',
   ],
   chapters: [
     {
@@ -38,7 +38,7 @@ export const dataGuide: Guide = {
         },
         {
           type: 'p',
-          text: 'Todo está en **Ajustes → Datos**. Los productos también se cambian desde el **catálogo** (menú Herramientas → Productos) y desde la **ficha** de cada producto.',
+          text: 'Todo está en **Datos**, abajo en el menú. Los productos también se cambian desde el **catálogo** (menú Herramientas → Productos) y desde la **ficha** de cada producto.',
         },
         {
           type: 'p',
@@ -154,7 +154,7 @@ export const dataGuide: Guide = {
             {
               type: 'list',
               items: [
-                '**Ajustes → Datos → Mapa de SKUs**: la lista entera, con **Añadir** y el lápiz de cada fila.',
+                '**Datos → Mapa de SKUs**: la lista entera, con **Añadir** y el lápiz de cada fila.',
                 '**Ficha del producto → En plataformas**: los SKUs de plataforma que apuntan a ese producto.',
                 '**Al cargar un export**: si trae SKUs que la app no conoce, sale un aviso amarillo con un botón por SKU para añadirlo al mapa ahí mismo.',
               ],
@@ -191,7 +191,7 @@ export const dataGuide: Guide = {
         {
           type: 'list',
           items: [
-            '**1. Bajar la tarifa actual** desde **Ajustes → Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` o `ctt.xlsx`). Es la que está usando la app ahora mismo.',
+            '**1. Bajar la tarifa actual** desde **Datos → Tarifas**, con el botón del fichero (`cbl.xlsx`, `seur.xlsx`, `salvat.xlsx` o `ctt.xlsx`). Es la que está usando la app ahora mismo.',
             '**2. Cambiar los precios** en ese Excel. No hay que tocar el formato: misma hoja, misma columna de kilos y las mismas columnas. En CTT hay una columna por servicio y zona, y la fila `max` es el precio de cada kg adicional. En SEUR, ver más abajo.',
             '**3. Subirla** con **Subir tarifa nueva** en la tarjeta del transportista.',
             '**4. Revisar** qué precios cambian (antes → después y en %). Si sale algo raro, como precios que bajan sin motivo, seguramente el Excel no era el bueno.',
@@ -251,7 +251,7 @@ export const dataGuide: Guide = {
       intro: [
         {
           type: 'p',
-          text: 'En **Ajustes → Datos → Historial** están todas las versiones guardadas, con fecha, quién la guardó y su nota.',
+          text: 'En **Datos → Historial** están todas las versiones guardadas, con fecha, quién la guardó y su nota.',
         },
       ],
       sections: [
@@ -284,7 +284,7 @@ export const dataGuide: Guide = {
       intro: [
         {
           type: 'p',
-          text: '**Después de cada cambio guardado, descarga una copia** y guárdala en tu ordenador, fuera de la app. Los dos botones están en **Ajustes → Datos → Resumen**.',
+          text: '**Después de cada cambio guardado, descarga una copia** y guárdala en tu ordenador, fuera de la app. Los dos botones están en **Datos → Resumen**.',
         },
         {
           type: 'action',

@@ -22,7 +22,7 @@ export function ChangesDrawer() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
 
-  // Al subir una copia (Ajustes → Datos) se abre solo, para revisarla
+  // Al subir una copia (Datos) se abre solo, para revisarla
   useEffect(() => {
     setReviewHandler((n) => {
       setNote(n)

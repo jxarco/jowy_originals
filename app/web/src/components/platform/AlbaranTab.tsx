@@ -174,8 +174,8 @@ export function AlbaranTab({
             </ul>
             <p>
               Se rellenan en{' '}
-              <Link to="/ajustes/datos/perfil" className="font-medium underline underline-offset-4">
-                Ajustes → Datos → Perfil de empresa
+              <Link to="/datos/perfil" className="font-medium underline underline-offset-4">
+                Datos → Perfil de empresa
               </Link>
               . El IVA sí se puede exportar.
             </p>

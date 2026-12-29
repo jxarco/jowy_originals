@@ -45,8 +45,8 @@ export default function App() {
           ))}
           <Route path="novedades" element={<ReleasesPage />} />
           <Route path="ajustes" element={<SettingsPage />} />
-          <Route path="ajustes/datos" element={<DataPage />} />
-          <Route path="ajustes/datos/:tab" element={<DataPage />} />
+          <Route path="datos" element={<DataPage />} />
+          <Route path="datos/:tab" element={<DataPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>

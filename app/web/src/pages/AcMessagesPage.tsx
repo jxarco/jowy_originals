@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 
 // Respuestas rápidas (antes Mensajes AC): respuestas tipo de atención al cliente (hoja MENSAJES de products.xlsx). A la izquierda, buscador,
 // filtro por tipo y lista; a la derecha, el mensaje entero listo para copiar. Se ven con los cambios sin guardar
-// (como el catálogo) y se pueden editar ahí mismo: va al borrador, igual que en Ajustes → Datos → Mensajes.
+// (como el catálogo) y se pueden editar ahí mismo: va al borrador, igual que en Datos → Mensajes.
 
 interface TypeStyle {
   label: string

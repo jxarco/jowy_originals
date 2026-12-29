@@ -165,7 +165,7 @@ export function useDraft(): DraftState {
     const next = applyOverrides(current, ov)
     const diff = diffDatasets(current, next)
     const count = diffCount(diff)
-    // Solo los problemas de lo que se ha tocado: los que ya tenían los datos se ven en Ajustes → Datos
+    // Solo los problemas de lo que se ha tocado: los que ya tenían los datos se ven en Datos
     const touched = touchedKeys(diff)
     const issues = count ? validateDataset(next).filter((i) => touched[i.area].has(i.key) || (i.area === 'tariffs' && touched.tariffs.size > 0) || (i.area === 'profile' && diff.profile.length > 0)) : []
     return { overrides: ov, next, diff, count, issues, canSave: count > 0 && !hasErrors(issues) && !data.offline }

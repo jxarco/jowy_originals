@@ -1,6 +1,3 @@
-import { Database } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { type Accent, ACCENTS, type Theme, useTheme } from '@/lib/theme'
 import { PageHeader } from '@/components/PageHeader'
 import { SidebarOrder } from '@/components/SidebarOrder'
@@ -93,16 +90,6 @@ export function SettingsPage() {
           <SidebarOrder />
         </div>
       </div>
-      <Link to="/ajustes/datos" className="block">
-        <Card className="transition-colors hover:bg-accent">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Database className="size-4" /> Datos
-            </CardTitle>
-            <CardDescription>Productos, mapa de SKUs, mensajes, tarifas y perfil de empresa: ver su estado, editarlos y su historial.</CardDescription>
-          </CardHeader>
-        </Card>
-      </Link>
     </div>
   )
 }

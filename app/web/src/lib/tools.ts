@@ -4,6 +4,7 @@ import {
   BookOpen,
   Boxes,
   Calculator,
+  Database,
   Earth,
   History,
   LayoutDashboard,
@@ -34,6 +35,8 @@ export interface Tool {
   description: string
   /** Icono de lucide o de marca (los dos aceptan className). */
   icon: ComponentType<{ className?: string }>
+  /** Otras palabras con las que sale en el buscador. */
+  keywords?: string[]
 }
 
 export interface ToolGroup {
@@ -121,6 +124,13 @@ export function orderedToolGroups(order: string[]): MenuGroup[] {
 /** Pie de la barra lateral (junto a Ajustes). */
 export const FOOTER_TOOLS: Tool[] = [
   { path: '/manual', title: 'Manual', description: 'Guías de uso de la aplicación.', icon: BookOpen },
+  {
+    path: '/datos',
+    title: 'Datos',
+    description: 'Los datos de la empresa: mapa de SKUs, tarifas y perfil, con el historial de cambios.',
+    icon: Database,
+    keywords: ['maestros', 'productos', 'mapa', 'tarifas', 'mensajes', 'perfil'],
+  },
 ]
 
 /** Grupos planos (el desplegable como grupo propio y el pie como "Más"), para el buscador. */
@@ -155,7 +165,7 @@ export const TRACKING_VERIFIED: readonly string[] = [
 ]
 
 /** Herramientas (fuera de plataformas) que ya tienen página propia. */
-export const TOOL_PAGES: readonly string[] = ['/dashboard', '/historial', '/productos', '/manual', '/otros/transporte', '/otros/respuestas', '/otros/packer-seur', '/web/pedidos', '/web/seguimiento']
+export const TOOL_PAGES: readonly string[] = ['/dashboard', '/historial', '/productos', '/manual', '/datos', '/otros/transporte', '/otros/respuestas', '/otros/packer-seur', '/web/pedidos', '/web/seguimiento']
 
 /** Herramientas ya portadas a la app nueva. Las demás salen desactivadas en el menú. */
 export function isPorted(path: string): boolean {

@@ -35,7 +35,7 @@ export function LabelsMissingDialog({
   missing: MissingField[]
   columns: string[]
   emailColumn?: string
-  /** Email por defecto de Ajustes → Datos. */
+  /** Email por defecto de Datos. */
   defaultEmail: string
   onIgnore: () => void
   onExport: (fixes: MissingFix[]) => void
