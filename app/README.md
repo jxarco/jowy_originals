@@ -618,7 +618,7 @@ Ruta `/otros/respuestas` (`pages/AcMessagesPage.tsx`; en la app actual, Mensajes
 
 ### 11.2 Packer SEUR
 
-Ruta `/otros/packer-seur` (`pages/PackerPage.tsx`, lógica en `shared/src/engine/packer.ts`). Junta en un solo fichero (`ETIQUETAS_SEUR_TODOS_<fecha>.xlsx`) las etiquetas SEUR de todas las plataformas que van por SEUR: Shein, Decathlon y los 6 Mirakl. Es el paso "un fichero de etiquetas por transportista" del flujo unificado (FEATURES fase 2).
+Ruta `/otros/packer-seur` (`pages/PackerPage.tsx`, lógica en `shared/src/engine/packer.ts`). Junta en un solo fichero (`ETIQUETAS_SEUR_TODOS_<fecha>.xlsx`) las etiquetas SEUR de todas las plataformas que van por SEUR: Shein, Decathlon y los 6 Mirakl. Es el paso "un fichero de etiquetas por transportista" del flujo unificado (docs/MEJORAS.md §8, fase 2).
 
 - **Sin volver a soltar nada:** lee los pedidos ya cargados en cada plataforma (el mismo espacio de trabajo) y saca sus etiquetas igual que su "Exportar etiquetas". Una fila por plataforma con su nº de ficheros y etiquetas, una casilla para dejarla fuera, un botón para cargar pedidos en ella y otro para quitarlos.
 - **Faltan datos:** si una plataforma tiene etiquetas con datos que faltan, se queda fuera con un aviso. Se corrigen al exportar en su pantalla (diálogo de errores) y ese fichero se suelta aquí.
