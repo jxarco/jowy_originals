@@ -37,7 +37,7 @@ describe('Web: Pedidos', () => {
           status: 'on-hold',
           shipping: { country: 'PT' },
           line_items: [
-            { sku: 'WEB-PACK', quantity: 3 },
+            { sku: 'WEB-PACK', quantity: 4 },
             { sku: 'BB-TOALLA', quantity: 1 },
           ],
         }),
@@ -45,22 +45,23 @@ describe('Web: Pedidos', () => {
       master,
     )
     expect(lines.map((l) => [l.sku, l.quantity, l.transport, l.country, l.notes, l.date])).toEqual([
-      ['JW-DF20', 3, 'CBL', 'PORTUGAL', '5001 TRANSFERENCIA', '18/12/2026'],
+      ['JW-DF20', 4, 'CBL', 'PORTUGAL', '5001 TRANSFERENCIA', '18/12/2026'],
       ['BB-TOALLA', 1, 'SEUR', 'PORTUGAL', '5001 TRANSFERENCIA', '18/12/2026'],
     ])
-    expect(webOrderLineTsv(lines[0]!)).toBe('18/12/2026\tJW-DF20\t\t3\tCBL\tWEB\tPORTUGAL\t5001 TRANSFERENCIA')
+    expect(webOrderLineTsv(lines[0]!)).toBe('18/12/2026\tJW-DF20\t\t4\tCBL\tWEB\tPORTUGAL\t5001 TRANSFERENCIA')
   })
 
-  it('regla de transporte de la web', () => {
+  it('transporte de la web: las mismas reglas que las plataformas', () => {
     const o = order({ number: '1' })
-    expect(webTransport(o, 'JW-DF20', 2)).toBe('SEUR')
-    expect(webTransport(o, 'JW-DF20', 3)).toBe('CBL')
-    expect(webTransport(o, 'JW-RT10', 1)).toBe('CBL')
-    expect(webTransport(o, 'HG-AD12', 1)).toBe('CBL')
-    expect(webTransport(order({ number: '1', shipping_lines: [{ method_id: 'local_pickup' }] }), 'HG-AD12', 1)).toBe(
+    const cases = [['JW-DF20', 3], ['JW-DF20', 4], ['JW-DF30', 1], ['JW-DF30', 2], ['HG-AD12', 1], ['HG-AD24', 1], ['HG-BPB02', 1], ['JW-RT15A', 1]] as const
+    expect(cases.map(([sku, q]) => webTransport(master, o, sku, q))).toEqual(['SEUR', 'CBL', 'SEUR', 'CBL', 'SEUR', 'CBL', 'CBL', 'CBL'])
+    // Y siguen lo que se cambie en Ajustes → Datos
+    const edited = { ...master, profile: { ...master.profile, cblRules: [{ prefix: 'HG-AD', max: 0 }] } }
+    expect(webTransport(edited, o, 'HG-AD12', 1)).toBe('CBL')
+    expect(webTransport(master, order({ number: '1', shipping_lines: [{ method_id: 'local_pickup' }] }), 'HG-AD12', 1)).toBe(
       'PENDIENTE DE RECOGIDA',
     )
-    expect(webTransport(order({ number: '1', shipping_lines: [] }), 'HG-AD12', 1)).toBe('ERROR_TRANSPORTE')
+    expect(webTransport(master, order({ number: '1', shipping_lines: [] }), 'HG-AD12', 1)).toBe('ERROR_TRANSPORTE')
   })
 
   it('factura de WP Overnight', () => {

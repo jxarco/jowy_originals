@@ -295,7 +295,7 @@ El transportista sale de `webTransport`:
 |---|---|
 | Sin líneas de envío | `ERROR_TRANSPORTE` |
 | Recogida en tienda | `PENDIENTE DE RECOGIDA` |
-| Más de 2 unidades de JW-D, o cualquier JW-RT o HG-AD | CBL |
+| Lo que digan las reglas de CBL del perfil de empresa (§9), las mismas que en las plataformas | CBL |
 | El resto | SEUR |
 
 ### 7.4 Gestión de pedidos
@@ -535,7 +535,7 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 | Códigos de cliente por plataforma, país y año | `shared/src/accounting/codes.ts` (`CLIENT_CODES`) | ALB y LAL. Si un año no tiene código, se usa el del último año anterior (`getClientCode`). |
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
 | % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`, y no se deja sacar el albarán. |
-| Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
+| Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU, en las plataformas y en la web. |
 | Email por defecto y plataformas que lo ponen solas | `shared/src/profile.ts` (`DEFAULT_EMAIL`: las 10 con etiquetas) | Etiquetas de los pedidos sin email del cliente. Se lee con `defaultEmailOf`, porque los perfiles antiguos no lo tienen. |
 | Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. |
 
@@ -547,9 +547,9 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 
 En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
 
-**Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
+**Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento) y de la web (Pedidos pendientes, §7.3). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
 
-Los golden usan el perfil tal como se guarda (pasado por JSON), y `engine/albaran.test.ts` y `transport.test.ts` comprueban que un perfil editado cambia el resultado. Los pedidos de las tiendas web tienen su propia regla de CBL, en el código (§7.3).
+Los golden usan el perfil tal como se guarda (pasado por JSON), y `engine/albaran.test.ts` y `transport.test.ts` comprueban que un perfil editado cambia el resultado.
 
 ---
 

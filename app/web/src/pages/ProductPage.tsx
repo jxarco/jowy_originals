@@ -179,8 +179,8 @@ function DataCard({ product: p }: { product: Product }) {
 
 /** Cómo lo envía la app según las reglas de transporte del perfil de empresa. */
 function transportRule(profile: CompanyProfile, sku: string): string {
-  if (profile.alwaysCbl.includes(sku)) return 'Siempre por CBL.'
   const rule = profile.cblRules.find((r) => sku.startsWith(r.prefix))
+  if (profile.alwaysCbl.includes(sku) || rule?.max === 0) return 'Siempre por CBL.'
   if (rule) return `SEUR hasta ${rule.max} ${rule.max === 1 ? 'unidad' : 'unidades'}; a partir de ${rule.max + 1}, CBL.`
   return 'Por SEUR.'
 }

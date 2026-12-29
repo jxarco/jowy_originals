@@ -5,7 +5,7 @@ import { type MasterData, mapSku } from './master'
 // ⚠️ DATOS DE BASE (LEGACY): CBL_RULES y ALWAYS_CBL son solo el punto de partida. En cuanto la empresa guarda sus datos en
 // Ajustes → Datos (R2), mandan las reglas del perfil guardado (profile.ts) y cambiar algo aquí ya no tiene efecto.
 
-/** A partir de `max` unidades de un SKU que empieza por `prefix`, va por CBL. */
+/** Con más de `max` unidades de un SKU que empieza por `prefix`, va por CBL (0 = siempre). */
 export const CBL_RULES = [
   { prefix: 'JW-DF20', max: 3 },
   { prefix: 'JW-DT20', max: 3 },
@@ -15,6 +15,7 @@ export const CBL_RULES = [
   { prefix: 'JW-DF3', max: 1 },
   { prefix: 'JW-DF4', max: 1 },
   { prefix: 'JW-DT4', max: 1 },
+  { prefix: 'JW-RT', max: 0 }, // siempre: en la app actual solo estaba en la regla de la web
 ]
 
 /** SKUs que siempre van por CBL. */

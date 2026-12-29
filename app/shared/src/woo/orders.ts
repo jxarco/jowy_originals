@@ -2,6 +2,7 @@
 
 import { normalizeCountry } from '../countries'
 import { type MasterData, mapSku } from '../master'
+import { transportForItem } from '../transport'
 import { formatDateDMY } from '../util/dates'
 export { type WooInvoice, wooInvoice } from './invoice'
 
@@ -33,15 +34,13 @@ export const WOO_PENDING_STATUSES = ['processing', 'on-hold']
 export const WEB_TRANSPORTS = ['CBL', 'SEUR', 'PENDIENTE DE RECOGIDA'] as const
 
 /**
- * Transporte de una línea en "Web: Pedidos". Regla propia de esta pantalla, distinta de la de las plataformas
- * (ver PREGUNTAS_Y_BUGS): JW-D con más de 2 unidades, JW-RT y HG-AD van por CBL; el resto por SEUR.
+ * Transporte de una línea en "Web: Pedidos". CBL o SEUR, con las mismas reglas que las plataformas (perfil de empresa).
  */
-export function webTransport(order: WooOrder, sku: string, quantity: number): string {
+export function webTransport(master: MasterData, order: WooOrder, sku: string, quantity: number): string {
   const lines = order.shipping_lines ?? []
   if (lines.length === 0) return 'ERROR_TRANSPORTE'
   if (lines[0]!.method_id === 'local_pickup') return 'PENDIENTE DE RECOGIDA'
-  if ((sku.startsWith('JW-D') && quantity > 2) || sku.startsWith('JW-RT') || sku.startsWith('HG-AD')) return 'CBL'
-  return 'SEUR'
+  return transportForItem(master, sku, quantity)
 }
 
 export interface WebOrderLine {
@@ -74,7 +73,7 @@ export function webOrderLines(orders: WooOrder[], master: MasterData): WebOrderL
         date: formatDateDMY(new Date(o.date_created)),
         sku,
         quantity: item.quantity,
-        transport: webTransport(o, sku, item.quantity),
+        transport: webTransport(master, o, sku, item.quantity),
         platform: 'WEB',
         country: normalizeCountry(o.shipping?.country ?? ''),
         notes: `${o.number}${o.status === 'on-hold' ? ' TRANSFERENCIA' : ''}`,

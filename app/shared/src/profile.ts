@@ -8,7 +8,7 @@ import { ALWAYS_CBL, CBL_RULES } from './transport'
 // Perfil de empresa (README §9): los datos de contabilidad y transporte que son de la empresa. Va dentro de los datos
 // maestros (MasterData.profile) y de ahí lo leen los albaranes (LAL y ALB) y las reglas de transporte.
 
-/** Regla de CBL: a partir de `max` unidades de un SKU que empieza por `prefix`, va por CBL. */
+/** Regla de CBL: con más de `max` unidades de un SKU que empieza por `prefix`, va por CBL (0 = siempre). */
 export interface CblRule {
   prefix: string
   max: number

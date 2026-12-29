@@ -113,6 +113,12 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'corregido',
+        title: 'Pedidos de la web: CBL o SEUR, con las reglas de las plataformas',
+        text: 'La web usaba una versión antigua de las reglas, y el mismo producto podía salir por un transportista u otro según dónde se vendiera. Ahora son las mismas para todo y se cambian en Ajustes → Datos.',
+        to: '/ajustes/datos/perfil',
+      },
+      {
+        type: 'corregido',
         title: 'Mirakl: pedidos con varias líneas en IVA y albaranes',
         text: 'En Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten y MediaMarkt, el total del pedido se contaba una vez por cada línea. Ahora se cuenta una sola vez.',
       },

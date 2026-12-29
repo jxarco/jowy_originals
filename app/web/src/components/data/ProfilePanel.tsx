@@ -175,7 +175,7 @@ function CblRules({ profile }: { profile: CompanyProfile }) {
     <Card>
       <CardHeader>
         <CardTitle>Reglas de CBL</CardTitle>
-        <CardDescription>Qué va por CBL en los pedidos de las plataformas (los de las tiendas web tienen su propia regla). A partir de más de "máximo" unidades de un SKU que empieza por el prefijo, CBL.</CardDescription>
+        <CardDescription>Qué va por CBL en los pedidos de las plataformas y de las tiendas web. A partir de más de "máximo" unidades de un SKU que empieza por el prefijo, CBL (con 0, siempre).</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
