@@ -1,5 +1,5 @@
 // Novedades de cada versión, la más nueva primero. Es el único sitio donde se pone la versión de la app: la que sale en
-// el menú es la primera con fecha.
+// la barra superior es la primera con fecha.
 // - Lo que se va haciendo se apunta en una versión sin `date` ("en preparación"), que no se enseña. Al publicar se le
 //   pone la fecha: eso cambia la versión y saca el aviso de novedades.
 // - Solo lo que se nota al usar la app, en una frase para quien la usa. Nada de datos personales (el repo es público).
@@ -26,9 +26,14 @@ export interface Release {
 }
 
 const CHANGELOG: Release[] = [
+  // En preparación: cambios a partir de lo que diga la empresa al ver la Beta 1. Sin fecha no se enseña.
+  {
+    version: 'Beta 2',
+    changes: [],
+  },
   {
     version: 'Beta 1',
-    date: '24/12/2026',
+    date: '28/12/2026',
     intro:
       'Primera versión de la aplicación nueva. La anterior sigue funcionando igual, y esto es lo principal que cambia. Es una beta: si algo no cuadra, avisa.',
     changes: [
@@ -97,6 +102,11 @@ const CHANGELOG: Release[] = [
         type: 'corregido',
         title: 'Mirakl: packs en IVA y albaranes',
         text: 'En esas mismas plataformas, un pack de varias unidades se declaraba por menos de lo que había pagado el cliente. Ahora sale el importe completo.',
+      },
+      {
+        type: 'corregido',
+        title: 'Shein y Miravia: unidades a precios distintos',
+        text: 'Si un pedido traía varias unidades del mismo SKU a precios distintos, todas se contaban al precio de la primera en el IVA y los albaranes. Ahora se suma el precio de cada una.',
       },
       {
         type: 'corregido',

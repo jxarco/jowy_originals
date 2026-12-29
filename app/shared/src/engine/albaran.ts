@@ -82,7 +82,7 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
 
   const qntOf = (row: Row) => Number.parseInt(row[c.quantity])
   const lineNet = c.priceKind === 'lineNet'
-  /** PVP de la línea, con la columna de precio por unidad o ya como total (Mirakl). */
+  /** PVP de la línea, con la columna de precio por unidad o ya como total (Mirakl, Shein y Miravia). */
   const lineGross = (row: Row) => (c.priceKind === 'lineGross' ? 1 : qntOf(row)) * Number.parseFloat(row[c.price])
   const priceWithoutIva = (row: Row) => {
     const iva = ivaOf(row[c.country])

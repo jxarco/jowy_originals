@@ -4,6 +4,7 @@ import { buildAlbaran } from '../engine/albaran'
 import { prepareRows } from '../engine/prepare'
 import { buildStockList } from '../engine/stock'
 import { loadMaster } from '../golden/helpers'
+import { historyLines } from '../history/lines'
 import type { Row } from '../xlsx'
 import { PLATFORM_CONFIGS } from './index'
 import { miravia } from './miravia'
@@ -58,7 +59,7 @@ describe('Miravia (export inventado)', () => {
     expect(first['_quantity']).toBe(2)
     expect(first['Dirección de envío']).toBe('Calle Falsa 123 2º 1ª')
     expect(first['País de envío_1']).toBe('ESPAÑA')
-    expect(first['Precio con descuento']).toBe('20.00')
+    expect(first['Precio con descuento']).toBe(40) // la suma de las dos unidades
   })
 
   it('stock: Correos Exprés y plataforma por la longitud del nº de pedido', () => {
@@ -73,6 +74,18 @@ describe('Miravia (export inventado)', () => {
     expect(prepared.rows.map((r) => r['Número de pedido']).sort()).toEqual(['1111111111111', '2222222222222'])
     const result = buildAlbaran(prepared, miravia, { date: new Date(2026, 11, 19), albNumber: 1 })
     expect(result.iva['ESPAÑA']!.length).toBe(3) // cabecera + 2 pedidos
+  })
+
+  it('IVA/Albarán e historial: unidades del mismo SKU a precios distintos se suman', () => {
+    const rows = [
+      unit({ order: MIRAVIA_ORDER, sku: 'HG-AD12', estado: 'shipped', price: '9,95 €' }),
+      unit({ order: MIRAVIA_ORDER, sku: 'HG-AD12', estado: 'shipped', price: '69,99 €' }),
+    ]
+    const prepared = prepareRows(rows, miravia, master, 'albaran')
+    const { iva, income } = buildAlbaran(prepared, miravia, { date: new Date(2026, 11, 19), albNumber: 1 })
+    expect(iva['ESPAÑA']![1]!.slice(3)).toEqual([2, 66.07, 13.87, 79.94])
+    expect(income['ESPAÑA']!.gross).toBe(79.94)
+    expect(historyLines(prepared, miravia).lines[0]).toMatchObject({ quantity: 2, amountNet: 66.07, amountGross: 79.94 })
   })
 
   it('detección por cabeceras', () => {

@@ -10,6 +10,7 @@ import { buildStockList, stockToTsv } from '../engine/stock'
 import type { PlatformConfig } from '../engine/types'
 import { formatDateDMYPadded } from '../util/dates'
 import { readPlatformRows } from '../detect'
+import type { Row } from '../xlsx'
 import { golden, hasGoldenDir, loadMaster, missingGolden, readBytes, sheetsOf } from './helpers'
 
 // Suite golden común a todas las plataformas: misma entrada que en la app actual → mismos ficheros.
@@ -34,6 +35,8 @@ export interface GoldenSpec {
   lalAlbGap?: Partial<Record<string, number>>
   /** Total con IVA bueno por país donde la app actual declara mal: esos países no se comparan con sus ficheros. */
   fixedGross?: Partial<Record<string, number>>
+  /** Cambia las filas del albarán para dar lo mismo que un fallo ya corregido de la app actual (lo bueno, en otro test). */
+  asOldApp?: (rows: Row[]) => Row[]
 }
 
 /** Un .txt con varios listados (TITULO, línea vacía, filas, líneas vacías...): las filas de una sección. */
@@ -108,7 +111,8 @@ export function goldenSuite(spec: GoldenSpec) {
     const fixed = spec.fixedGross ?? {}
     if (alb) {
       const load = () => {
-        const rows = alb.inputs.flatMap(readInput)
+        const input = alb.inputs.flatMap(readInput)
+        const rows = spec.asOldApp?.(input) ?? input
         return buildAlbaran(prepareRows(rows, config, master, 'albaran'), config, {
           date: spec.date,
           albNumber: spec.albNumber,

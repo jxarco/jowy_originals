@@ -1,6 +1,6 @@
 import { normalizeCountry } from '../countries'
 import { mapSku } from '../master'
-import { normalizeZipCode } from '../normalize'
+import { normalizePrice, normalizeZipCode } from '../normalize'
 import type { Row } from '../xlsx'
 import { COL, DEFAULT_EMAIL, type EngineContext, type PlatformConfig } from './types'
 
@@ -56,10 +56,7 @@ export function prepareRows(
       r[c.phone] = phone
     }
 
-    const ogPrice = r[c.price]
-    if (ogPrice) {
-      r[c.price] = typeof ogPrice === 'string' ? ogPrice.replace('€', '').replace(',', '.').trim() : ogPrice
-    }
+    if (r[c.price]) r[c.price] = normalizePrice(r[c.price])
 
     if (mode === 'pedidos' && c.email) {
       const email = r[c.email]

@@ -1,15 +1,17 @@
-import { combineRowsByKeys } from '../engine/combine'
+import { combineUnits } from '../engine/combine'
 import { COL, type PlatformConfig } from '../engine/types'
 import type { LineStatus } from '../history/import'
 import type { Row } from '../xlsx'
 
 // Miravia (src/apps/miravia_app.js). Sin etiquetas ni seguimiento: los envíos los gestiona Miravia (Correos Exprés).
-// Como Shein, el export trae una fila por unidad y se juntan por pedido y SKU (B1 también aplica).
+// Como Shein, el export trae una fila por unidad y se juntan por pedido y SKU, sumando sus precios.
 // Golden: solo IVA/Albarán (el export de prueba no trae pedidos pendientes, así que Pedidos y Stock salen vacíos).
 
 const ORDER = 'Número de pedido'
 const SKU = COL.SKU
 const QUANTITY = '_quantity'
+const PRICE = 'Precio con descuento'
+const UNITS = { order: ORDER, sku: SKU, price: PRICE }
 const STREET = 'Dirección de envío'
 const COUNTRY = 'País de envío_1' // el export trae dos columnas "País de envío"
 
@@ -34,23 +36,22 @@ export const miravia: PlatformConfig = {
     country: COUNTRY,
     zip: 'Código postal',
     phone: '', // la app actual no tiene columna de teléfono
-    price: 'Precio con descuento',
+    price: PRICE,
+    priceKind: 'lineGross',
     orderDate: 'Fecha de creación',
     quantity: QUANTITY,
   },
   // Pedidos: solo los "pending" (los demás ya están en marcha)
   preparePedidos: (rows) =>
-    combineRowsByKeys(
+    combineUnits(
       rows.filter((r) => r['Estado'] === 'pending'),
-      ORDER,
-      SKU,
+      UNITS,
     ),
   // IVA/Albarán: solo los enviados o entregados. Lo de la columna sin nombre (el tracking) no filtra nada (B28).
   prepareAlbaran: (rows) =>
-    combineRowsByKeys(
+    combineUnits(
       rows.filter((r) => (r['Estado'] === 'shipped' || r['Estado'] === 'delivered') && r[''] !== ''),
-      ORDER,
-      SKU,
+      UNITS,
     ),
   onRow: (row) => {
     const street1 = row['Dirección de envío'] ?? ''
@@ -84,7 +85,7 @@ export const miravia: PlatformConfig = {
   // Se junta por pedido y SKU, como en Pedidos: la línea es el SKU de plataforma (como Shein).
   history: {
     lineKey: (row) => row[COL.OLD_SKU],
-    rows: (rows) => combineRowsByKeys(rows, ORDER, SKU),
+    rows: (rows) => combineUnits(rows, UNITS),
     status: (row) => STATUS[row['Estado']] ?? 'received',
     channel: (row) => {
       const length = orderLength(row)

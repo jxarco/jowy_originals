@@ -1,9 +1,10 @@
-import { combineRowsByKeys } from '../engine/combine'
+import { combineUnits } from '../engine/combine'
 import { COL, type PlatformConfig } from '../engine/types'
 
-// Shein (src/apps/shein_app.js). El export trae una fila por unidad: se juntan por pedido y SKU (ver B1).
+// Shein (src/apps/shein_app.js). El export trae una fila por unidad: se juntan por pedido y SKU, sumando sus precios.
 
 const QUANTITY = '_quantity'
+const PRICE = 'precio de los productos básicos'
 
 const bultos = (_: unknown, row: Record<string, any>, ctx: { master: any }) => {
   const sku = row[COL.SKU]
@@ -26,12 +27,13 @@ export const shein: PlatformConfig = {
     country: 'país / región',
     zip: COL.ZIP,
     phone: COL.PHONE,
-    price: 'precio de los productos básicos',
+    price: PRICE,
+    priceKind: 'lineGross',
     orderDate: 'Fecha y hora de creación de pedido',
     quantity: QUANTITY,
     // sin email: el email por defecto no se aplica en Shein (B2)
   },
-  preparePedidos: (rows) => combineRowsByKeys(rows, COL.ORDER, COL.SKU),
+  preparePedidos: (rows) => combineUnits(rows, { order: COL.ORDER, sku: COL.SKU, price: PRICE }),
   onRow: (row) => {
     const street1 = row['dirección de usuario 1'] ?? ''
     const street2 = row['dirección de usuario 2'] ?? ''

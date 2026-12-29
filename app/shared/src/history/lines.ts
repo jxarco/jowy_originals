@@ -126,7 +126,7 @@ function amounts(kind: PlatformConfig['columns']['priceKind'], hasPrice: boolean
   if (!hasPrice) return { amountNet: null, amountGross: null }
   // Temu (B21): la columna ya es el total de la línea sin IVA
   if (kind === 'lineNet') return { amountNet: round(price), amountGross: round(price * COUNTRY_IVA[country]) }
-  // Mirakl: la columna es el total de la línea con IVA
+  // Mirakl, Shein y Miravia: la columna es el total de la línea con IVA
   const units = kind === 'lineGross' ? 1 : quantity
   return { amountNet: netAmount(units, price, country), amountGross: round(units * price) }
 }

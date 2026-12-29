@@ -24,3 +24,8 @@ export function parsePrice(value: unknown): number {
   if (str === '') return Number.NaN
   return Number(str)
 }
+
+/** Precio de un export, listo para parseFloat: sin € y con punto decimal. Lo que no es texto se deja igual. */
+export function normalizePrice(price: unknown): unknown {
+  return typeof price === 'string' ? price.replace('€', '').replace(',', '.').trim() : price
+}

@@ -43,7 +43,7 @@ export interface PlatformColumns {
   /**
    * Qué es la columna `price`. Por defecto, precio por unidad CON IVA (Shein, TikTok…): la línea es
    * cantidad × precio y el neto se saca dividiendo por el IVA. `lineNet`: ya es el total de la línea SIN IVA
-   * (Temu, B21): no se multiplica ni se divide. `lineGross`: ya es el total de la línea CON IVA (Mirakl): no se
+   * (Temu, B21): no se multiplica ni se divide. `lineGross`: ya es el total de la línea CON IVA (Mirakl, Shein y Miravia): no se
    * multiplica por la cantidad, solo se quita el IVA.
    */
   priceKind?: 'unitGross' | 'lineNet' | 'lineGross'
