@@ -20,6 +20,11 @@ const TRANSPORT = 'Transport'
 const units = (v: unknown, row: Record<string, any>, ctx: { packUnits: Record<string, number> }) =>
   Number.parseInt(v as string) * (ctx.packUnits[row[OLD_SKU]] ?? 1)
 
+const isDescriptionRow = (row: Record<string, any>) => {
+  const order = String(row[ORDER] ?? '').trim()
+  return order !== '' && !/\d/.test(order)
+}
+
 const fixed = (value: string) => () => value
 
 export const tiktok: PlatformConfig = {
@@ -39,8 +44,9 @@ export const tiktok: PlatformConfig = {
     quantity: QUANTITY,
     email: EMAIL,
   },
-  // La primera fila del export son descripciones de las columnas
-  preparePedidos: (rows) => rows.slice(1),
+  // La primera fila de cada export son descripciones de las columnas ("Platform unique order ID."). Llegan juntas las
+  // filas de todos los ficheros, así que se reconoce por el nº de pedido, que en esa fila es un texto sin cifras.
+  preparePedidos: (rows) => rows.filter((r) => !isDescriptionRow(r)),
   onRow: (row, ctx) => {
     const street1 = row[STREET] ?? ''
     const street2 = row['House Name or Number'] ?? ''
