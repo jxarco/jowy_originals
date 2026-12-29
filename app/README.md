@@ -593,7 +593,7 @@ Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.
 **CTT** (solo en esta versión; oferta del 28/9/2026):
 
 - **Dos servicios en la misma tarifa**, 48 h y 24 h (`CTT_SERVICES`). El de 48 h es el de por defecto: es el que cuenta para "Más barato" y el que sale en la ficha. `ctt.xlsx` lleva las 5 zonas de cada uno (columnas 1-5 y 6-10).
-- **Zonas saliendo de Barcelona** (`cttZone`): Provincial = Barcelona; Regional = resto de Cataluña; Peninsular+ = Asturias, Galicia, Extremadura y Andalucía; Peninsular = el resto; y Portugal. Sin tarifa: Baleares, Canarias, Ceuta, Melilla, Andorra e islas de Portugal, hasta que la empresa diga qué servicio usa.
+- **Zonas saliendo de Barcelona** (`cttZone`): Provincial = Barcelona; Regional = resto de Cataluña; Peninsular+ = Asturias, Galicia, Extremadura y Andalucía; Peninsular = el resto; y Portugal. Sin tarifa: Baleares, Canarias, Ceuta, Melilla, Andorra e islas de Portugal: la empresa no envía ahí con CTT (confirmado el 29/12/2026).
 - **Precio:** el tramo hasta 10 kg; por encima, el de 10 kg más el kg adicional **con decimales** (la oferta no dice cómo se redondea: confirmar con una factura).
 - **Bultos:** como mucho las uds. por bulto del producto (con medidas a mano, todas), juntas de la forma más compacta (`compactBox`). Si así se pasan de medidas y por separado no, se reparten en más bultos (`unitsThatFit`: los que den menos recargo por medidas). Las planchas, en sacas. No se calculan palés.
 - **Medida del bulto:** la altura total apilada (`height`) solo sirve para el volumen, como en los demás transportistas; los límites miran la de cada bulto (`packageSizes`).

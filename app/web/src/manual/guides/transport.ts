@@ -95,7 +95,7 @@ export const transportGuide: Guide = {
                 'Las unidades se juntan de la forma más compacta. Si así se pasan de medidas, se reparten en más bultos.',
                 'La nota naranja **Bultos estimados** quiere decir que el recargo puede cambiar según cómo se empaquete de verdad.',
                 'La nota **CTT puede no aceptar este envío** sale cuando se superan sus máximos de peso, medidas o número de bultos.',
-                'No tiene tarifa todavía para Baleares, Canarias, Ceuta, Melilla, Andorra ni las islas de Portugal.',
+                'Sale sin tarifa en Baleares, Canarias, Ceuta, Melilla, Andorra y las islas de Portugal, porque ahí no se envía con CTT.',
               ],
             },
             {

@@ -149,7 +149,7 @@ export const CTT_SERVICES = ['48 h', '24 h'] as const
 const CTT_REGIONAL = ['17', '25', '43']
 /** Asturias, Galicia, Extremadura y Andalucía (dicho por la empresa: la oferta solo pone "más de 800 km"). */
 const CTT_FAR = ['33', '15', '27', '32', '36', '06', '10', '04', '11', '14', '18', '21', '23', '29', '41']
-/** Baleares, Canarias, Ceuta, Melilla y Andorra: sin tarifa hasta que la empresa diga qué servicio usa. */
+/** Baleares, Canarias, Ceuta, Melilla y Andorra: sin tarifa, la empresa no envía ahí con CTT (igual que a las islas de Portugal). */
 const CTT_NONE = ['07', '35', '38', '51', '52', 'AD']
 
 /** Zona de CTT (servicio de 48 h) para un CP que ya se sabe que existe en `ZONE_RULES`. */
