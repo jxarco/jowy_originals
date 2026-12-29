@@ -196,7 +196,7 @@ export const generalGuide: Guide = {
                 '**Punto rojo junto al nombre de una plataforma:** no hay conexión con el historial. Se puede seguir trabajando: lo pendiente se guarda solo cuando vuelve. No borres los datos del navegador mientras tanto.',
                 '**SKU desconocido:** la plataforma usa un código que no está en el mapa de SKUs. Se añade desde el propio aviso.',
                 '**Un pedido sin número de seguimiento:** el nombre del destinatario no coincide con el del listado del transportista. Se escribe a mano antes de exportar.',
-                '**Fichero cargado por error:** quítalo de la plataforma y, si ya se guardó en el historial, deshaz su lote en **Historial**.',
+                '**Fichero cargado por error:** quítalo de la plataforma y, si ya se guardó en el historial, deshaz su lote en **Historial**. Si son varios, márcalos y deshazlos de una vez.',
                 '**La sesión ha caducado:** pulsa **Volver a entrar**.',
               ],
             },

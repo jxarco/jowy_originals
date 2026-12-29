@@ -1,14 +1,13 @@
 import { LoaderCircle, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
+import { errorText, LotList, SelectAll, SelectLot } from '@/components/history/lots'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Separator } from '@/components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { channelLabel } from '@/lib/dashboard'
 import { deleteImport, fmtDateTime, type ImportRow, KIND_LABEL, listImports } from '@/lib/imports'
-
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /**
  * Lotes deshechos, debajo de los activos en Historial. Sus líneas ya no están: aquí solo queda el registro, que se puede
@@ -17,7 +16,8 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; kind?: string; mine: boolean; reload: number }) {
   const [list, setList] = useState<{ filters: string; rows: ImportRow[]; more: boolean } | { filters: string; error: string } | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
-  const [deleting, setDeleting] = useState<ImportRow | null>(null)
+  const [deleting, setDeleting] = useState<ImportRow[] | null>(null)
+  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set())
   const [again, setAgain] = useState(0)
 
   // Al recargar con los mismos filtros se deja lo que había hasta que llegue lo nuevo
@@ -37,6 +37,9 @@ export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; 
 
   if (!current) return null
   if ('rows' in current && !current.rows.length) return null
+
+  // Solo cuentan los que se ven
+  const selected = 'rows' in current ? current.rows.filter((r) => checked.has(r.id)) : []
 
   const loadMore = async () => {
     if (!('rows' in current)) return
@@ -68,18 +71,30 @@ export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; 
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-4">Fecha</TableHead>
+                  <TableHead className="w-8 pl-4">
+                    <SelectAll rows={current.rows} selected={selected} onChange={setChecked} />
+                  </TableHead>
+                  <TableHead>Fecha</TableHead>
                   <TableHead className="hidden xl:table-cell">Quién</TableHead>
                   <TableHead>Canal · paso</TableHead>
                   <TableHead>Fichero</TableHead>
                   <TableHead>Deshecho</TableHead>
-                  <TableHead />
+                  <TableHead className="w-36 text-right">
+                    {selected.length > 0 && (
+                      <Button variant="destructive" size="sm" onClick={() => setDeleting(selected)}>
+                        <Trash2 /> Eliminar {selected.length}
+                      </Button>
+                    )}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {current.rows.map((row) => (
                   <TableRow key={row.id} className="text-muted-foreground">
-                    <TableCell className="pl-4 tabular-nums">{fmtDateTime(row.createdAt)}</TableCell>
+                    <TableCell className="pl-4">
+                      <SelectLot row={row} selected={checked} onChange={setChecked} />
+                    </TableCell>
+                    <TableCell className="tabular-nums">{fmtDateTime(row.createdAt)}</TableCell>
                     <TableCell className="hidden max-w-40 truncate xl:table-cell" title={row.createdBy}>
                       {row.createdBy}
                     </TableCell>
@@ -95,7 +110,7 @@ export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; 
                       {row.undoneBy}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting(row)}>
+                      <Button variant="outline" size="sm" className="text-destructive" onClick={() => setDeleting([row])}>
                         <Trash2 /> Eliminar
                       </Button>
                     </TableCell>
@@ -115,12 +130,11 @@ export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; 
       )}
       {deleting && (
         <DeleteDialog
-          row={deleting}
+          rows={deleting}
           onClose={() => setDeleting(null)}
           onDeleted={() => {
             setDeleting(null)
             setAgain((n) => n + 1)
-            toast.success('Lote eliminado.')
           }}
         />
       )}
@@ -128,37 +142,52 @@ export function UndoneLots({ channel, kind, mine, reload }: { channel?: string; 
   )
 }
 
-function DeleteDialog({ row, onClose, onDeleted }: { row: ImportRow; onClose: () => void; onDeleted: () => void }) {
-  const [busy, setBusy] = useState(false)
+/** Elimina los lotes de uno en uno. Si falla a medias, se dice cuántos se han eliminado y la lista se vuelve a leer. */
+function DeleteDialog({ rows, onClose, onDeleted }: { rows: ImportRow[]; onClose: () => void; onDeleted: () => void }) {
+  const [progress, setProgress] = useState<number | null>(null)
+  const busy = progress !== null
+  const one = rows.length === 1 ? rows[0]! : null
 
   const run = async () => {
-    setBusy(true)
+    let done = 0
     try {
-      await deleteImport(row.id)
-      onDeleted()
+      for (const row of rows) {
+        setProgress(done)
+        await deleteImport(row.id)
+        done++
+      }
+      toast.success(one ? 'Lote eliminado.' : `${done} lotes eliminados.`)
     } catch (e) {
-      toast.error(`No se ha podido eliminar: ${errorText(e)}`, { duration: Infinity })
-      setBusy(false)
+      toast.error(
+        one ? `No se ha podido eliminar: ${errorText(e)}` : `Se han eliminado ${done} de ${rows.length} lotes. El siguiente ha fallado: ${errorText(e)}`,
+        { duration: Infinity },
+      )
     }
+    onDeleted()
   }
 
   return (
     <Dialog open onOpenChange={(v) => !v && !busy && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Eliminar lote</DialogTitle>
+          <DialogTitle>{one ? 'Eliminar lote' : `Eliminar ${rows.length} lotes`}</DialogTitle>
           <DialogDescription>
-            {channelLabel(row.channel)} · {KIND_LABEL[row.kind] ?? row.kind}
-            {row.fileName ? ` · ${row.fileName}` : ''} · de {row.createdBy}, {fmtDateTime(row.createdAt)}
+            {one
+              ? `${channelLabel(one.channel)} · ${KIND_LABEL[one.kind] ?? one.kind}${one.fileName ? ` · ${one.fileName}` : ''} · de ${one.createdBy}, ${fmtDateTime(one.createdAt)}`
+              : 'Revisa la lista antes de continuar.'}
           </DialogDescription>
         </DialogHeader>
-        <p className="text-sm">Se borrará para siempre el registro de este lote. No se puede recuperar. ¿Continuar?</p>
+        {!one && <LotList rows={rows} />}
+        <p className="text-sm">
+          Se borrará para siempre el registro de {one ? 'este lote' : `estos ${rows.length} lotes`}. No se puede{one ? '' : 'n'} recuperar. ¿Continuar?
+        </p>
         <DialogFooter>
           <Button variant="outline" disabled={busy} onClick={onClose}>
             Cerrar
           </Button>
           <Button variant="destructive" disabled={busy} onClick={() => void run()}>
-            {busy && <LoaderCircle className="animate-spin" />} Eliminar
+            {busy && <LoaderCircle className="animate-spin" />}
+            {one ? 'Eliminar' : busy ? `Eliminando ${progress + 1} de ${rows.length}…` : `Eliminar ${rows.length} lotes`}
           </Button>
         </DialogFooter>
       </DialogContent>

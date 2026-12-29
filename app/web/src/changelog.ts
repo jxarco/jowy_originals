@@ -44,6 +44,13 @@ const CHANGELOG: Release[] = [
         to: '/otros/transporte',
         highlight: true,
       },
+      {
+        type: 'mejorado',
+        title: 'Historial: varios lotes a la vez',
+        text: 'Marca los lotes que quieras, o todos, para deshacerlos o eliminarlos de una vez. Antes de hacerlo se ve la lista completa.',
+        to: '/historial',
+        highlight: true,
+      },
     ],
   },
   {

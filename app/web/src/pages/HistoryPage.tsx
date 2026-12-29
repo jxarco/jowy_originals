@@ -3,12 +3,13 @@ import { ChevronDown, ChevronRight, History, LoaderCircle, RotateCcw, TriangleAl
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { BlockedNote, errorText, plural, SelectAll, SelectLot } from '@/components/history/lots'
+import { UndoDialog, type Undone } from '@/components/history/UndoDialog'
 import { UndoneLots } from '@/components/history/UndoneLots'
 import { HistoryDot } from '@/components/platform/HistoryDot'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,36 +26,19 @@ import {
   KIND_LABEL,
   LINE_STATUS_LABEL,
   listImports,
-  undoImport,
 } from '@/lib/imports'
 
 // Historial (README §20): los lotes que la app ha guardado en D1, del más nuevo al más viejo. Cada uno se puede abrir
 // para ver sus líneas y deshacer (borra las líneas que creó y devuelve a como estaban las que modificó). Los deshechos salen aparte, debajo, y ahí se pueden eliminar del todo (UndoneLots).
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
-
 const CHANNEL_OPTIONS = [{ value: 'all', label: 'Todos los canales' }, ...HISTORY_CHANNELS.map((c) => ({ value: c, label: channelLabel(c) }))]
 const KIND_OPTIONS = [{ value: 'all', label: 'Todos los pasos' }, ...Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label }))]
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-/** "Se borrarán 3 líneas nuevas y 2 volverán a como estaban" (sin partes a cero). */
-function undoSummary(created: number, restored: number): string {
-  const parts = [
-    created > 0 && `se borrará${created === 1 ? '' : 'n'} ${plural(created, 'línea nueva', 'líneas nuevas')}`,
-    restored > 0 && `${plural(restored, 'línea volverá', 'líneas volverán')} a como estaba${restored === 1 ? '' : 'n'}`,
-  ].filter(Boolean) as string[]
-  const text = parts.length ? parts.join(' y ') : 'no hay líneas que cambiar'
-  return text[0]!.toUpperCase() + text.slice(1)
-}
 
 /** AAAA-MM-DD → d/m/aaaa */
 const fmtDate = (iso: string) => {
   const [y, m, d] = iso.split('-')
   return y && m && d ? `${Number(d)}/${Number(m)}/${y}` : iso
 }
-
-const lotName = (i: ImportRow) => `${channelLabel(i.channel)} · ${KIND_LABEL[i.kind] ?? i.kind} · ${fmtDateTime(i.createdAt)}`
 
 export function HistoryPage() {
   const [params, setParams] = useSearchParams()
@@ -66,7 +50,8 @@ export function HistoryPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [open, setOpen] = useState<number | null>(null)
   const [details, setDetails] = useState<Record<number, ImportDetail | 'loading' | { error: string }>>({})
-  const [undoing, setUndoing] = useState<ImportRow | null>(null)
+  const [undoing, setUndoing] = useState<ImportRow[] | null>(null)
+  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set())
   const [reload, setReload] = useState(0)
   const [undoneReload, setUndoneReload] = useState(0)
 
@@ -76,6 +61,8 @@ export function HistoryPage() {
   const rows = current && 'rows' in current ? current.rows : null
   const more = current && 'rows' in current ? current.more : false
   const error = current && 'error' in current ? current.error : null
+  // Solo cuentan los que se ven: al cambiar los filtros, lo marcado que ya no sale no se deshace
+  const selected = (rows ?? []).filter((r) => checked.has(r.id))
   const setRows = (f: (rows: ImportRow[]) => ImportRow[]) =>
     setList((l) => (l && 'rows' in l ? { ...l, rows: f(l.rows) } : l))
 
@@ -122,21 +109,18 @@ export function HistoryPage() {
     if (!details[id] || (typeof details[id] === 'object' && 'error' in details[id])) void loadDetail(id)
   }
 
-  const askUndo = (row: ImportRow) => {
-    setUndoing(row)
-    // Siempre fresco: lo que diga el diálogo tiene que ser lo que va a pasar
-    void loadDetail(row.id)
-  }
-
-  const onUndone = (row: ImportRow, r: { deleted: number; restored: number }) => {
-    // Pasa a la lista de deshechos. Si era el último de los cargados y quedan más, se vuelve a leer
-    if (rows?.length === 1 && more) setReload((n) => n + 1)
-    else setRows((all) => all.filter((x) => x.id !== row.id))
+  const onUndone = ({ ids, deleted, restored }: Undone) => {
+    // Pasan a la lista de deshechos. Si eran los últimos de los cargados y quedan más, se vuelve a leer
+    if (more && rows?.every((x) => ids.includes(x.id))) setReload((n) => n + 1)
+    else setRows((all) => all.filter((x) => !ids.includes(x.id)))
     setUndoneReload((n) => n + 1)
-    // Las líneas de este lote y de los anteriores han cambiado
+    // Las líneas de estos lotes y de los anteriores han cambiado
     setDetails({})
     setOpen(null)
-    toast.success(`Lote deshecho: ${plural(r.deleted, 'línea borrada', 'líneas borradas')}, ${plural(r.restored, 'restaurada', 'restauradas')}.`)
+    const what = ids.length === 1 ? 'Lote deshecho' : `${ids.length} lotes deshechos`
+    toast.success(
+      `${what}: ${plural(deleted, 'línea borrada', 'líneas borradas')}${ids.length === 1 ? `, ${plural(restored, 'restaurada', 'restauradas')}` : ''}.`,
+    )
   }
 
   return (
@@ -196,13 +180,23 @@ export function HistoryPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-8 pl-4">
+                  <SelectAll rows={rows} selected={selected} onChange={setChecked} />
+                </TableHead>
                 <TableHead className="w-8" />
                 <TableHead>Fecha</TableHead>
                 <TableHead className="hidden xl:table-cell">Quién</TableHead>
                 <TableHead>Canal · paso</TableHead>
                 <TableHead>Fichero</TableHead>
                 <TableHead className="text-right">Líneas</TableHead>
-                <TableHead className="text-right" />
+                {/* Ancho reservado: al marcar, el botón sale sin mover las columnas */}
+                <TableHead className="w-36 text-right">
+                  {selected.length > 0 && (
+                    <Button variant="destructive" size="sm" onClick={() => setUndoing(selected)}>
+                      <Undo2 /> Deshacer {selected.length}
+                    </Button>
+                  )}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -211,6 +205,9 @@ export function HistoryPage() {
                 return (
                   <Fragment key={row.id}>
                     <TableRow className="cursor-pointer" onClick={() => toggle(row.id)}>
+                      <TableCell className="pl-4" onClick={(e) => e.stopPropagation()}>
+                        <SelectLot row={row} selected={checked} onChange={setChecked} />
+                      </TableCell>
                       <TableCell>{isOpen ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}</TableCell>
                       <TableCell className="tabular-nums">{fmtDateTime(row.createdAt)}</TableCell>
                       <TableCell className="hidden max-w-40 truncate xl:table-cell" title={row.createdBy}>
@@ -227,14 +224,14 @@ export function HistoryPage() {
                         {row.kind === 'orders' && <span className="text-muted-foreground"> ({row.new} nueva{row.new === 1 ? '' : 's'})</span>}
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <Button variant="outline" size="sm" onClick={() => askUndo(row)}>
+                        <Button variant="outline" size="sm" onClick={() => setUndoing([row])}>
                           <Undo2 /> Deshacer
                         </Button>
                       </TableCell>
                     </TableRow>
                     {isOpen && (
                       <TableRow className="hover:bg-transparent">
-                        <TableCell />
+                        <TableCell colSpan={2} />
                         <TableCell colSpan={6} className="pb-4">
                           <LotLines detail={details[row.id]} />
                         </TableCell>
@@ -259,8 +256,7 @@ export function HistoryPage() {
 
       {undoing && (
         <UndoDialog
-          row={undoing}
-          detail={details[undoing.id]}
+          rows={undoing}
           onClose={() => setUndoing(null)}
           onShowLot={(id) => {
             setUndoing(null)
@@ -269,10 +265,7 @@ export function HistoryPage() {
               if (!details[id]) void loadDetail(id)
             }
           }}
-          onUndone={(r) => {
-            onUndone(undoing, r)
-            setUndoing(null)
-          }}
+          onUndone={onUndone}
         />
       )}
     </div>
@@ -327,92 +320,5 @@ function LotLines({ detail }: { detail: ImportDetail | 'loading' | { error: stri
         </Table>
       </div>
     </div>
-  )
-}
-
-function BlockedNote({ blockedBy, onShowLot }: { blockedBy: ImportRow[]; onShowLot?: (id: number) => void }) {
-  return (
-    <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
-      <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-      <div>
-        <p>Lotes posteriores han tocado estas líneas. Para deshacer este, antes hay que deshacer:</p>
-        <ul className="mt-1 list-disc pl-5">
-          {blockedBy.map((b) => (
-            <li key={b.id}>
-              {onShowLot ? (
-                <button type="button" className="underline underline-offset-2" onClick={() => onShowLot(b.id)}>
-                  {lotName(b)}
-                </button>
-              ) : (
-                lotName(b)
-              )}{' '}
-              <span className="text-muted-foreground">({b.createdBy})</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  )
-}
-
-function UndoDialog({
-  row,
-  detail,
-  onClose,
-  onShowLot,
-  onUndone,
-}: {
-  row: ImportRow
-  detail: ImportDetail | 'loading' | { error: string } | undefined
-  onClose: () => void
-  onShowLot: (id: number) => void
-  onUndone: (r: { deleted: number; restored: number }) => void
-}) {
-  const [busy, setBusy] = useState(false)
-  const ready = detail && detail !== 'loading' && !('error' in detail) ? detail : null
-  const blocked = !!ready?.blockedBy.length
-
-  const run = async () => {
-    setBusy(true)
-    try {
-      onUndone(await undoImport(row.id))
-    } catch (e) {
-      toast.error(`No se ha podido deshacer: ${errorText(e)}`, { duration: Infinity })
-      setBusy(false)
-    }
-  }
-
-  return (
-    <Dialog open onOpenChange={(v) => !v && !busy && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Deshacer lote</DialogTitle>
-          <DialogDescription>
-            {channelLabel(row.channel)} · {KIND_LABEL[row.kind] ?? row.kind}
-            {row.fileName ? ` · ${row.fileName}` : ''} · de {row.createdBy}, {fmtDateTime(row.createdAt)}
-          </DialogDescription>
-        </DialogHeader>
-        {!detail || detail === 'loading' ? (
-          <Skeleton className="h-12" />
-        ) : 'error' in detail ? (
-          <p className="text-sm text-destructive">No se ha podido comprobar el lote: {detail.error}</p>
-        ) : blocked ? (
-          <BlockedNote blockedBy={detail.blockedBy} onShowLot={onShowLot} />
-        ) : (
-          <p className="text-sm">
-            {undoSummary(detail.created, detail.restored)}. El lote pasa a la lista de deshechos
-            {row.fileName ? ' y el fichero se podrá volver a cargar' : ''}. ¿Continuar?
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant="outline" disabled={busy} onClick={onClose}>
-            Cerrar
-          </Button>
-          <Button variant="destructive" disabled={busy || !ready || blocked} onClick={() => void run()}>
-            {busy && <LoaderCircle className="animate-spin" />} Deshacer
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
