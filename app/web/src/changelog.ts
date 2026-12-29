@@ -29,7 +29,15 @@ const CHANGELOG: Release[] = [
   // En preparación: cambios a partir de lo que diga la empresa al ver la Beta 1. Sin fecha no se enseña.
   {
     version: 'Beta 2',
-    changes: [],
+    changes: [
+      {
+        type: 'mejorado',
+        title: 'Mensajes de la web, sin soltar el teclado',
+        text: 'Enter copia el mensaje y las flechas cambian de pedido. Los botones vuelven a estar juntos y cada uno enseña su tecla.',
+        to: '/web/seguimiento',
+        highlight: true,
+      },
+    ],
   },
   {
     version: 'Beta 1',

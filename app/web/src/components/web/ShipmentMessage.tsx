@@ -9,12 +9,13 @@ import {
   wooInvoice,
   wooOrderUrl,
 } from '@jowy/shared'
-import { ArrowLeft, ArrowRight, ArrowRightToLine, CircleAlert, Copy, ExternalLink, FilePlus, Table2 } from 'lucide-react'
-import { type ReactNode, useState } from 'react'
+import { ArrowRightToLine, CircleAlert, Copy, ExternalLink, FilePlus, Table2 } from 'lucide-react'
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Kbd } from '@/components/ui/kbd'
 import { Label } from '@/components/ui/label'
 import { copyToClipboard } from '@/lib/files'
 import { parseInvoiceNumber, todayInput } from '@/lib/woo'
@@ -37,7 +38,21 @@ export function nextWithOrder(list: Row[], from: number): number {
   return from + 1
 }
 
-/** Mensaje de seguimiento de una fila del listado (showMessages). */
+/** Donde Enter y las flechas ya hacen otra cosa: al escribir, en un desplegable o con un diálogo abierto. */
+const keysTaken = (target: EventTarget | null) =>
+  !!(target instanceof Element && target.closest('input, textarea, select, [contenteditable=true], [role=combobox], [role=tablist]')) ||
+  !!document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox]')
+
+/**
+ * Tras un clic con el ratón, el botón no se queda con el foco: si no, el Enter siguiente lo repetiría en vez de copiar.
+ * Con el teclado (detail 0) sí lo conserva.
+ */
+const mouse = (action: () => void) => (e: MouseEvent<HTMLElement>) => {
+  if (e.detail > 0) e.currentTarget.blur()
+  action()
+}
+
+/** Mensaje de seguimiento de una fila del listado (showMessages). Teclas: Enter copia, ← → cambian de mensaje. */
 export function ShipmentMessage({
   store,
   list,
@@ -59,7 +74,34 @@ export function ShipmentMessage({
   onOrderUpdated?: (order: WooOrder) => void
 }) {
   const row = list[index]
-  if (!row) {
+  const message = row ? trackingMessage(store, String(row['LOCALIZADOR'] ?? ''), transport) : null
+  const copyIt = () => message !== null && void copy(message, 'Mensaje')
+  const previous = () => index > 0 && onIndex(index - 1)
+  const next = () => index < list.length && onIndex(index + 1)
+  const nextOrder = () => index < list.length && onIndex(nextWithOrder(list, index))
+
+  // Al abrirlo, el foco pasa al mensaje: si se queda en la pestaña de la tienda, las teclas serían para ella
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => root.current?.focus({ preventScroll: true }), [])
+
+  // Sin dependencias: se vuelve a poner en cada render, siempre con el mensaje que se ve
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || keysTaken(e.target)) return
+      if (e.key === 'Enter') {
+        // Con un botón o un enlace elegido con el tabulador (p. ej. Facturar), Enter es para él
+        if (e.repeat || e.shiftKey || (e.target instanceof Element && e.target.closest('button, a'))) return
+        copyIt()
+      } else if (e.key === 'ArrowLeft' && !e.shiftKey) previous()
+      else if (e.key === 'ArrowRight') (e.shiftKey ? nextOrder : next)()
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  if (!row || message === null) {
     return (
       <Card>
         <CardContent className="flex items-center justify-between gap-4">
@@ -76,11 +118,10 @@ export function ShipmentMessage({
   const order = orderId !== null ? orders[String(orderId)] : undefined
   const hasOrder = orderId !== null && !!order
   const invoice = wooInvoice(order)
-  const message = trackingMessage(store, String(row['LOCALIZADOR'] ?? ''), transport)
   const name = String(row['NOMCONS'] ?? '')
 
   return (
-    <div className="space-y-4">
+    <div ref={root} tabIndex={-1} className="space-y-4 outline-none">
       <Card>
         <CardContent className="space-y-1.5">
           <div className="flex items-center gap-1">
@@ -148,23 +189,21 @@ export function ShipmentMessage({
         >
           <ExternalLink /> Abrir pedido
         </Button>
-        <Button variant="outline" onClick={() => void copy(message, 'Mensaje')}>
-          <Copy /> Copiar mensaje
+        <Button variant="outline" onClick={mouse(copyIt)}>
+          <Copy /> Copiar mensaje <Kbd>↵</Kbd>
         </Button>
-        <div className="ml-auto flex items-center gap-2">
-          <Button variant="outline" size="icon" title="Anterior" disabled={index === 0} onClick={() => onIndex(index - 1)}>
-            <ArrowLeft />
-          </Button>
-          <Button variant="outline" size="icon" title="Siguiente" onClick={() => onIndex(index + 1)}>
-            <ArrowRight />
-          </Button>
-          <Button variant="outline" size="icon" title="Siguiente (con nº de pedido)" onClick={() => onIndex(nextWithOrder(list, index))}>
-            <ArrowRightToLine />
-          </Button>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {index + 1}/{list.length}
-          </span>
-        </div>
+        <Button variant="outline" disabled={index === 0} onClick={mouse(previous)}>
+          <Kbd>←</Kbd> Anterior
+        </Button>
+        <Button variant="outline" onClick={mouse(next)}>
+          Siguiente <Kbd>→</Kbd>
+        </Button>
+        <Button variant="outline" title="Siguiente (con nº de pedido)" onClick={mouse(nextOrder)}>
+          <ArrowRightToLine /> Con nº de pedido <Kbd>⇧ →</Kbd>
+        </Button>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {index + 1}/{list.length}
+        </span>
       </div>
     </div>
   )

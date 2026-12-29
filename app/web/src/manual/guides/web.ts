@@ -94,6 +94,14 @@ export const webGuide: Guide = {
                   type: 'p',
                   text: 'Muestra los pedidos de uno en uno, con la información completa del pedido y sus datos de facturación (número y fecha de factura). Debajo aparece el mensaje de seguimiento para el cliente, que también puede copiarse a mano. Abajo están los controles para pasar de un pedido a otro. Desde aquí se factura.',
                 },
+                {
+                  type: 'list',
+                  items: [
+                    '**Enter** copia el mensaje. **←** y **→** van al pedido anterior y al siguiente, y **Mayús + →**, al siguiente con número de pedido.',
+                    'En el **número de factura**, Enter es **Facturar**: abre el resumen para revisarlo.',
+                    'Las teclas no funcionan mientras escribes en un campo o hay una ventana abierta. Si acabas de hacer clic dentro del mensaje, haz clic fuera de él.',
+                  ],
+                },
               ],
             },
             {
