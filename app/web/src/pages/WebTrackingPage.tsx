@@ -22,6 +22,7 @@ import { Copy, ExternalLink, PackageSearch, Eye, LoaderCircle, MoreVertical, Pla
 import { useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
+import { TableSkeleton } from '@/components/data-table/table-skeleton'
 import { EmptyDrop } from '@/components/EmptyDrop'
 import { FilePickerButton } from '@/components/FilePicker'
 import { StoreLogo } from '@/components/icons/StoreLogo'
@@ -151,13 +152,24 @@ export function WebTrackingPage() {
       ) : tab === 'otros' ? (
         <ShipmentsTable list={list} orders={null} repeated={repeated} />
       ) : (
-        <WooGate key={tab} store={tab}>
+        <WooGate key={tab} store={tab} loading={<ShipmentsSkeleton store={tab} count={list.length} />}>
           {(client) => <StoreShipments store={tab} client={client} list={list} repeated={repeated} transport={transport} />}
         </WooGate>
       )}
 
       <NewMessageDialog key={String(newOpen)} open={newOpen} onOpenChange={setNewOpen} defaultStore={tab === 'otros' ? 'jowy' : tab} />
     </div>
+  )
+}
+
+/** Tantas filas como envíos tiene el listado, hasta 8. */
+function ShipmentsSkeleton({ store, count }: { store: WooStoreId; count: number }) {
+  return (
+    <TableSkeleton
+      header={HEADER.filter((h) => !HIDDEN.includes(h))}
+      rows={Math.min(Math.max(count, 1), 8)}
+      label={`Cargando pedidos de ${WOO_STORES[store].name}…`}
+    />
   )
 }
 
@@ -216,13 +228,7 @@ function StoreShipments({
       </div>
     )
   }
-  if (missing.length) {
-    return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <LoaderCircle className="size-4 animate-spin" /> Cargando pedidos de {WOO_STORES[store].name}…
-      </p>
-    )
-  }
+  if (missing.length) return <ShipmentsSkeleton store={store} count={list.length} />
   if (message !== null) {
     return (
       <ShipmentMessage

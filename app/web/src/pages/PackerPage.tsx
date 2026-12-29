@@ -24,6 +24,7 @@ import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
 import { FilePickerButton } from '@/components/FilePicker'
 import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/PageSkeleton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -57,7 +58,7 @@ export function PackerPage() {
   const master = useMaster()
   return (
     <>
-      {master.status === 'loading' && <p className="text-sm text-muted-foreground">Cargando productos…</p>}
+      {master.status === 'loading' && <PageSkeleton />}
       {master.status === 'error' && <p className="text-sm text-destructive">❌ {master.error}</p>}
       {master.status === 'ready' && <Packer master={master.master} />}
     </>

@@ -1,6 +1,7 @@
 import { getPlatform, isPlatformId, PLATFORM_CONFIGS } from '@jowy/shared'
 import { useParams } from 'react-router-dom'
 import { PageHeader } from '@/components/PageHeader'
+import { PageSkeleton } from '@/components/PageSkeleton'
 import { Pending } from '@/components/Pending'
 import { PlatformWorkspace } from '@/components/platform/PlatformWorkspace'
 import { useMaster } from '@/lib/master'
@@ -22,7 +23,7 @@ export function PlatformPage() {
       </>
     )
   }
-  if (master.status === 'loading') return <p className="text-sm text-muted-foreground">Cargando productos…</p>
+  if (master.status === 'loading') return <PageSkeleton />
   if (master.status === 'error') return <p className="text-sm text-destructive">❌ {master.error}</p>
   return <PlatformWorkspace key={id} config={config} master={master.master} />
 }

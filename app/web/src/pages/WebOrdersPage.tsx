@@ -11,10 +11,11 @@ import {
   type WooStoreId,
   wooOrderUrl,
 } from '@jowy/shared'
-import { CircleDollarSign, Copy, ExternalLink, LoaderCircle, RefreshCw } from 'lucide-react'
+import { CircleDollarSign, Copy, ExternalLink, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { DataTable } from '@/components/data-table/data-table'
+import { TableSkeleton } from '@/components/data-table/table-skeleton'
 import { StoreLogo } from '@/components/icons/StoreLogo'
 import { WooCommerceIcon } from '@/components/icons/brand-icons'
 import { PageHeader } from '@/components/PageHeader'
@@ -91,10 +92,10 @@ export function WebOrdersPage() {
           </div>
         }
       />
-      {master.status === 'loading' && <p className="text-sm text-muted-foreground">Cargando productos…</p>}
+      {master.status === 'loading' && <OrdersSkeleton store={store} />}
       {master.status === 'error' && <p className="text-sm text-destructive">❌ {master.error}</p>}
       {master.status === 'ready' && (
-        <WooGate key={store} store={store}>
+        <WooGate key={store} store={store} loading={<OrdersSkeleton store={store} />}>
           {(client) => (
             <OrdersTable
               key={`${store}-${days}-${reload}`}
@@ -109,6 +110,10 @@ export function WebOrdersPage() {
       )}
     </div>
   )
+}
+
+function OrdersSkeleton({ store }: { store: WooStoreId }) {
+  return <TableSkeleton header={HEADER} filters={4} label={`Cargando pedidos de ${WOO_STORES[store].name}…`} />
 }
 
 function OrdersTable({
@@ -167,13 +172,7 @@ function OrdersTable({
     }
   }, [])
 
-  if (state.status === 'loading') {
-    return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <LoaderCircle className="size-4 animate-spin" /> Cargando pedidos…
-      </p>
-    )
-  }
+  if (state.status === 'loading') return <OrdersSkeleton store={store} />
   if (state.status === 'error') return <p className="text-sm text-destructive">❌ {state.error}</p>
 
   return (

@@ -1,5 +1,5 @@
 import { WOO_STORES, type WooReader, type WooStoreId } from '@jowy/shared'
-import { LoaderCircle, RefreshCw, TriangleAlert } from 'lucide-react'
+import { RefreshCw, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -8,8 +8,17 @@ import { connectWoo, useWoo } from '@/lib/woo'
 /**
  * Muestra `children` cuando el Worker llega a la tienda. Se conecta sola al entrar: las claves están en el Worker
  * (README §21), aquí no se piden. Si falla, el error y un botón para reintentar.
+ * `loading` es lo que se ve mientras conecta: el mismo skeleton que al cargar los pedidos, para que sea una sola espera.
  */
-export function WooGate({ store, children }: { store: WooStoreId; children: (client: WooReader) => ReactNode }) {
+export function WooGate({
+  store,
+  loading,
+  children,
+}: {
+  store: WooStoreId
+  loading: ReactNode
+  children: (client: WooReader) => ReactNode
+}) {
   const conn = useWoo(store)
 
   useEffect(() => {
@@ -21,13 +30,7 @@ export function WooGate({ store, children }: { store: WooStoreId; children: (cli
   if (conn.status === 'connected') return <>{children(conn.client)}</>
 
   const s = WOO_STORES[store]
-  if (conn.status !== 'error') {
-    return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <LoaderCircle className="size-4 animate-spin" /> Conectando con {s.name}…
-      </p>
-    )
-  }
+  if (conn.status !== 'error') return <>{loading}</>
   return (
     <Card className="mx-auto max-w-md">
       <CardHeader>

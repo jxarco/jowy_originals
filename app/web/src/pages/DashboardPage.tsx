@@ -11,15 +11,13 @@ import {
   skuFamily,
   timeSeries,
 } from '@jowy/shared'
-import { CalendarRange, FileDown, FlaskConical, LayoutDashboard, Map as MapIcon, TriangleAlert } from 'lucide-react'
+import { CalendarRange, FileDown, FlaskConical, Map as MapIcon, TriangleAlert } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BreakdownBars, KpiCards, Section, TrendChart } from '@/components/dashboard/charts'
+import { DashboardHeader, DashboardSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { ProductSheet } from '@/components/dashboard/ProductSheet'
 import { fmtMetric, fmtPct, seriesConfig } from '@/components/dashboard/format'
-import { PageHeader } from '@/components/PageHeader'
-import { HistoryDot } from '@/components/platform/HistoryDot'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Choice } from '@/components/web/Choice'
@@ -154,12 +152,7 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title="Dashboard"
-        icon={LayoutDashboard}
-        titleExtra={<HistoryDot sales />}
-        meta={<p className="text-muted-foreground">Ventas de las tiendas web y las plataformas: qué se vende, dónde y cuándo.</p>}
-      />
+      <DashboardHeader />
 
       {/* Aviso fijo mientras no haya datos reales */}
       {dashboardSource.kind === 'demo' && (
@@ -196,12 +189,7 @@ export function DashboardPage() {
           </p>
         </div>
       ) : !all ? (
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-24" />)}
-          </div>
-          <Skeleton className="h-80" />
-        </div>
+        <DashboardSkeleton />
       ) : (
         <>
           <KpiCards current={kpis(current)} previous={kpis(previous)} hide={dashboardSource.kind === 'd1' ? ['customers'] : []} />

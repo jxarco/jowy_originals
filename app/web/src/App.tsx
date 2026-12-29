@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
+import { DashboardFallback } from '@/components/dashboard/DashboardSkeleton'
 import { AcMessagesPage } from '@/pages/AcMessagesPage'
 import { PackerPage } from '@/pages/PackerPage'
 import { DataPage } from '@/pages/DataPage'
@@ -28,7 +29,7 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="dashboard" element={<Suspense><DashboardPage /></Suspense>} />
+          <Route path="dashboard" element={<Suspense fallback={<DashboardFallback />}><DashboardPage /></Suspense>} />
           <Route path="historial" element={<HistoryPage />} />
           <Route path="productos" element={<ProductsPage />} />
           <Route path="productos/:sku" element={<ProductPage />} />
