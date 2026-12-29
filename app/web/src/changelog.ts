@@ -107,6 +107,12 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'corregido',
+        title: 'Calculadora: SEUR por encima de 30 kg',
+        text: 'No usaba los precios de 40 y 60 kg de la tarifa de 2026, y SEUR casi siempre parecía más barato de lo que es. Ahora sale el precio de la tarifa.',
+        to: '/otros/transporte',
+      },
+      {
+        type: 'corregido',
         title: 'Mirakl: pedidos con varias líneas en IVA y albaranes',
         text: 'En Carrefour, Leroy Merlin, Sprinter, Planeta Huerto, Worten y MediaMarkt, el total del pedido se contaba una vez por cada línea. Ahora se cuenta una sola vez.',
       },

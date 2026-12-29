@@ -585,7 +585,7 @@ Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.
 - **Kg cobrados:** el mayor entre el peso real y el volumétrico. El factor es 200 para SEUR, 300 para Francia, 333 para Baleares y Portugal, 167 para CTT y 220 en el resto.
 - **Precio:** el tramo de la tarifa por zona, más combustible (×1,09; ×1,065 en Francia).
   - CBL desde 300 kg: €/kg.
-  - SEUR desde 30 kg: precio de 30 kg más €/kg extra.
+  - SEUR (`seurPrice`): el tramo hasta 60 kg; por encima, el de 60 kg más €/kg extra. Si los últimos tramos repiten precio (Canarias, Ceuta y Melilla), el €/kg cuenta desde el primero de ellos, 40 kg, como dice el PDF. La app actual suma el €/kg desde 30 kg, porque su fórmula es de la tarifa anterior al 12/02/2026.
 
 **CTT** (solo en esta versión; oferta del 28/9/2026):
 
@@ -601,7 +601,7 @@ Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.
 
 **Favoritos y recientes** (`jowy.transportSkus`): como mucho 10, primero los favoritos. Se marcan con la estrella. El último cálculo se recuerda en `jowy.transportCalc`.
 
-La paridad con la app actual se comprueba con `shared/src/golden/calculator.fixture.json`, generado ejecutando el cálculo de la app actual en el navegador.
+La paridad con la app actual se comprueba con `shared/src/golden/calculator.fixture.json`, generado ejecutando el cálculo de la app actual en el navegador. En SEUR por encima de 30 kg no se compara el precio, que allí está mal: tiene su propio test con los precios del PDF.
 
 ### 11.1 Respuestas rápidas
 

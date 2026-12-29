@@ -2,7 +2,8 @@ import { compactBox, PACKAGE_LIMITS, packageSurcharges, type Sides, type Surchar
 import { readWorkbook, sheetRows } from './xlsx'
 
 // Calculadora de transporte (src/apps/trans_calculator.js y las tarifas de src/data.js de la app actual).
-// Fase 1: mismo resultado que la app actual, rarezas incluidas (apuntadas en docs/PREGUNTAS_Y_BUGS.md).
+// Fase 1: mismo resultado que la app actual, rarezas incluidas (apuntadas en docs/PREGUNTAS_Y_BUGS.md), salvo SEUR por encima
+// de 30 kg: la actual no usa los tramos de 40 y 60 kg (seurPrice).
 // CTT solo está en esta versión: tiene sus propias zonas, dos servicios (48 h y 24 h) y recargos por bulto.
 
 export const CALC_CARRIERS = ['CBL', 'SEUR', 'SALVAT', 'CTT'] as const
@@ -352,6 +353,20 @@ function volumeBracket(tariffs: Tariffs, carrier: CalcCarrier, kgs: number): str
   return 'max'
 }
 
+/**
+ * SEUR: el precio del tramo y, por encima del último, ese precio + €/kg por cada kg de más. Si los últimos tramos
+ * repiten precio, el €/kg cuenta desde el primero de ellos: así viene en el PDF de 2026 ("Desde 40 kg" en Canarias, Ceuta y
+ * Melilla, con 40 y 60 kg al mismo precio; "Desde 60 kg" en el resto).
+ */
+function seurPrice(row: Record<string, number>, kgs: number): { price: number; bracket: string } {
+  const steps = Object.keys(row).map(Number).filter((n) => !Number.isNaN(n)).sort((a, b) => a - b)
+  const lastPrice = row[steps.at(-1)!]!
+  const from = steps.find((n) => row[n] === lastPrice)!
+  if (kgs > from) return { price: lastPrice + (kgs - from) * row['max']!, bracket: 'max' }
+  const step = steps.find((n) => kgs <= n)!
+  return { price: row[step]!, bracket: String(step) }
+}
+
 /** Opciones de envío para un transportista (como execute() de la app actual). null si el CP no tiene zona. */
 export function calculateShipping(tariffs: Tariffs, carrier: CalcCarrier, input: ShippingInput): ShippingOption[] | null {
   const { dims, units: q, postalCode, country } = input
@@ -377,7 +392,7 @@ export function calculateShipping(tariffs: Tariffs, carrier: CalcCarrier, input:
     const byVolume = !(fullWeight >= volumeKgs)
     const chargeableKgs = byVolume ? volumeKgs : fullWeight
 
-    const bracket = volumeBracket(tariffs, carrier, chargeableKgs)
+    let bracket = volumeBracket(tariffs, carrier, chargeableKgs)
     let price = 0
     for (const z of cz.zones) price += zonePrices[z]?.[bracket] ?? 0
 
@@ -385,11 +400,9 @@ export function calculateShipping(tariffs: Tariffs, carrier: CalcCarrier, input:
       // Desde 300 kg la tarifa es en €/kg
       if (chargeableKgs > 300) price *= chargeableKgs
     } else if (carrier === 'SEUR') {
-      // Desde 30 kg: precio de 30 kg + €/kg de la fila "max" por cada kg extra (solo la primera zona)
-      if (chargeableKgs > 30) {
-        const z = cz.zones[0]
-        price = z !== undefined ? zonePrices[z]!['30']! + (chargeableKgs - 30) * zonePrices[z]!['max']! : 0
-      }
+      // Cada destino tiene una sola zona de SEUR
+      const row = zonePrices[cz.zones[0] ?? 0]
+      if (row) ({ price, bracket } = seurPrice(row, chargeableKgs))
     }
 
     return {
