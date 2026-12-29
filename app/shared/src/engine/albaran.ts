@@ -2,6 +2,8 @@ import { MISSING_TRANSPORT_PCT } from '../accounting/codes'
 import { getClientCode } from '../clientCodes'
 import { COUNTRY_IVA, type Country } from '../countries'
 import { packComponents } from '../master'
+import type { PlatformId } from '../platforms'
+import type { CompanyProfile } from '../profile'
 import { formatDateDMY, getWeekNumber } from '../util/dates'
 import { round, toTitleCase } from '../util/format'
 import type { AoA, Row } from '../xlsx'
@@ -34,10 +36,21 @@ export interface AlbaranResult {
   /** ALB por país, listo para exportar. */
   alb: Record<string, AoA>
   income: Record<string, CountryIncome>
+  /** Datos del perfil que faltan por país (sin ellos no se deja sacar el LAL ni el ALB). Vacío = todo bien. */
+  missing: Record<string, string[]>
   warnings: string[]
 }
 
 export class AlbaranError extends Error {}
+
+/** Lo que falta en el perfil de empresa para el albarán de un país. La app antigua ponía -1 o un LAL absurdo. */
+function missingData(profile: CompanyProfile, platform: PlatformId, country: Country, year: number): string[] {
+  const missing: string[] = []
+  if (!getClientCode(profile.clientCodes, platform, country, year)?.trim()) missing.push(`el código de cliente de ${year}`)
+  if (!profile.agentCodes[platform]?.trim()) missing.push('el código de agente')
+  if (profile.transportPct[platform]?.[country] === undefined) missing.push('el % de transporte')
+  return missing
+}
 
 const IVA_HEADER = ['NÚMERO PEDIDO', 'FECHA PEDIDO', 'REF', 'CANTIDAD', 'PRECIO SIN IVA', 'IVA', 'PVP']
 
@@ -234,6 +247,7 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
   const lal: Record<string, AoA> = {}
   const alb: Record<string, AoA> = {}
   const income: Record<string, CountryIncome> = {}
+  const missing: Record<string, string[]> = {}
 
   countries.forEach((country, offset) => {
     const number = options.albNumber + offset
@@ -259,13 +273,20 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
           return spread(ALB_HEADER, m)
         }),
     ] as AoA
+    const lacks = missingData(ctx.master.profile, config.id, country, year)
+    if (lacks.length) missing[country] = lacks
     income[country] = { gross: gross[country]!, netPlusIva: netPlusIva[country]! }
   })
 
-  return { week, iva, lal, alb, income, warnings: [...new Set(warnings)] }
+  return { week, iva, lal, alb, income, missing, warnings: [...new Set(warnings)] }
 }
 
 /** Países con líneas en el LAL: son los que van al ZIP de albaranes (los demás se saltan, como en la app actual). */
 export function countriesWithAlbaran(result: AlbaranResult): string[] {
   return Object.keys(result.lal).filter((country) => (result.lal[country]?.length ?? 0) > 1)
+}
+
+/** Países con ventas a los que les falta algún dato: mientras haya uno, no se saca el ZIP de albaranes. */
+export function blockedCountries(result: AlbaranResult): string[] {
+  return countriesWithAlbaran(result).filter((country) => result.missing[country])
 }

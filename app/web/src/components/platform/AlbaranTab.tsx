@@ -2,6 +2,7 @@ import {
   type AlbaranResult,
   albaranesZip,
   albFile,
+  blockedCountries,
   buildAlbaran,
   countriesWithAlbaran,
   formatDateDMY,
@@ -11,8 +12,9 @@ import {
   type PlatformConfig,
   prepareRows,
 } from '@jowy/shared'
-import { Download, FileArchive } from 'lucide-react'
+import { CircleAlert, Download, FileArchive } from 'lucide-react'
 import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { DataTable, type DataTableProps } from '@/components/data-table/data-table'
 import { EmptyDrop } from '@/components/EmptyDrop'
@@ -92,6 +94,8 @@ export function AlbaranTab({
 
   const { result } = computed
   const zipCountries = countriesWithAlbaran(result)
+  // Sin códigos o % de transporte no se saca nada para contabilidad (el IVA no los usa)
+  const blocked = blockedCountries(result)
 
   return (
     <div className="space-y-4">
@@ -129,6 +133,7 @@ export function AlbaranTab({
             <Download /> Exportar IVA
           </Button>
           <Button
+            disabled={blocked.length > 0}
             onClick={async () => {
               if (!requireNumber()) return
               if (!zipCountries.length) return toast.error('No hay líneas de albarán.')
@@ -141,12 +146,12 @@ export function AlbaranTab({
             <DropdownMenuTrigger render={<Button variant="outline">LAL / ALB sueltos</Button>} />
             <DropdownMenuContent align="end">
               {config.countries.map((c) => (
-                <DropdownMenuItem key={`lal-${c}`} onClick={() => requireNumber() && downloadFile(lalFile(result, c))}>
+                <DropdownMenuItem key={`lal-${c}`} disabled={!!result.missing[c]} onClick={() => requireNumber() && downloadFile(lalFile(result, c))}>
                   LAL {c}
                 </DropdownMenuItem>
               ))}
               {config.countries.map((c) => (
-                <DropdownMenuItem key={`alb-${c}`} onClick={() => requireNumber() && downloadFile(albFile(result, c))}>
+                <DropdownMenuItem key={`alb-${c}`} disabled={!!result.missing[c]} onClick={() => requireNumber() && downloadFile(albFile(result, c))}>
                   ALB {c}
                 </DropdownMenuItem>
               ))}
@@ -154,6 +159,29 @@ export function AlbaranTab({
           </DropdownMenu>
         </div>
       </div>
+
+      {blocked.length > 0 && (
+        <div role="alert" className="flex items-start gap-3 rounded-lg border border-red-500/50 bg-red-500/10 px-4 py-3 text-sm">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-red-600 dark:text-red-400" />
+          <div className="space-y-1">
+            <p className="font-medium">No se pueden sacar los albaranes: faltan datos</p>
+            <ul>
+              {blocked.map((c) => (
+                <li key={c}>
+                  {c}: {result.missing[c]!.join(', ')}
+                </li>
+              ))}
+            </ul>
+            <p>
+              Se rellenan en{' '}
+              <Link to="/ajustes/datos/perfil" className="font-medium underline underline-offset-4">
+                Ajustes → Datos → Perfil de empresa
+              </Link>
+              . El IVA sí se puede exportar.
+            </p>
+          </div>
+        </div>
+      )}
 
       {result.warnings.map((w) => (
         <p key={w} className="text-sm text-amber-600">
@@ -185,7 +213,11 @@ export function AlbaranTab({
               return (
                 <section key={c} className="space-y-2">
                   <h3 className="text-sm font-medium">{c}</h3>
-                  <DataTable header={t.header} rows={t.rows} {...TABLE_OPTIONS[kind]} />
+                  {kind !== 'iva' && blocked.includes(c) ? (
+                    <p className="text-sm text-muted-foreground">Faltan datos de {c}: {result.missing[c]!.join(', ')}.</p>
+                  ) : (
+                    <DataTable header={t.header} rows={t.rows} {...TABLE_OPTIONS[kind]} />
+                  )}
                 </section>
               )
             })}

@@ -47,7 +47,7 @@ export const CLIENT_CODES: ClientCodeTable = {
   },
   'planeta-huerto': { ESPAÑA: { 2025: '503', 2026: '164' }, PORTUGAL: { 2025: '168', 2026: '168' } },
   sprinter: { ESPAÑA: { 2025: '165', 2026: '165' }, PORTUGAL: { 2025: '167', 2026: '167' } },
-  mediamarkt: { ESPAÑA: { 2026: '169' } }, // en 2025 no hay código (ver B14)
+  mediamarkt: { ESPAÑA: { 2026: '169' } }, // en 2025 no se vendía
 }
 
 /** Códigos de agente por plataforma (no dependen del año). */

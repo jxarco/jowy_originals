@@ -83,6 +83,12 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'mejorado',
+        title: 'Albaranes: aviso si faltan datos',
+        text: 'Si un país con ventas no tiene código de cliente, código de agente o % de transporte, lo dice y no deja sacar el albarán hasta que se rellene.',
+        to: '/ajustes/datos/perfil',
+      },
+      {
+        type: 'mejorado',
         title: 'Packer SEUR',
         text: 'Usa los pedidos que ya has cargado en cada plataforma: no hace falta volver a soltarlos.',
         to: '/otros/packer-seur',

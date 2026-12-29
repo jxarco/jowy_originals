@@ -2,7 +2,7 @@ import JSZip from 'jszip'
 import { formatFileDate } from '../util/dates'
 import { removeWhiteSpaces } from '../util/format'
 import { type AoA, writeSingleSheet, writeWorkbook } from '../xlsx'
-import { type AlbaranResult, countriesWithAlbaran } from './albaran'
+import { AlbaranError, type AlbaranResult, countriesWithAlbaran } from './albaran'
 import type { PlatformConfig } from './types'
 
 // Ficheros que se descargan, con los mismos nombres que la app actual.
@@ -27,11 +27,19 @@ export function ivaFile(config: PlatformConfig, result: AlbaranResult): OutputFi
   return { filename: `IVA_${removeWhiteSpaces(config.name)}_SEMANA_${result.week}.xlsx`, bytes: writeWorkbook(sheets) }
 }
 
+/** Sin los códigos o el % de transporte, el fichero saldría mal: no se genera. */
+function requireData(result: AlbaranResult, country: string) {
+  const missing = result.missing[country]
+  if (missing) throw new AlbaranError(`${country}: falta ${missing.join(', ')}.`)
+}
+
 export function lalFile(result: AlbaranResult, country: string): OutputFile {
+  requireData(result, country)
   return { filename: 'LAL.xlsx', bytes: writeSingleSheet(result.lal[country] ?? []) }
 }
 
 export function albFile(result: AlbaranResult, country: string): OutputFile {
+  requireData(result, country)
   return { filename: 'ALB.xlsx', bytes: writeSingleSheet(result.alb[country] ?? []) }
 }
 

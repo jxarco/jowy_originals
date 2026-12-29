@@ -534,11 +534,13 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 |---|---|---|
 | Códigos de cliente por plataforma, país y año | `shared/src/accounting/codes.ts` (`CLIENT_CODES`) | ALB y LAL. Si un año no tiene código, se usa el del último año anterior (`getClientCode`). |
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
-| % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`. |
+| % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`, y no se deja sacar el albarán. |
 | Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU en las plataformas. |
 | Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. |
 
 `defaultProfile()` reúne los valores iniciales. Se usan mientras no haya ninguna versión guardada. **Desde el primer guardado manda el perfil guardado**: cambiar `codes.ts` o `transport.ts` ya no cambia nada en la app, hay que editarlo en la pantalla.
+
+**Si falta algo** (código de cliente de ese año o de los 5 anteriores, código de agente o % de transporte) en un país con ventas, `buildAlbaran` lo apunta en `missing`: IVA/Albarán lo avisa, y `lalFile`, `albFile` y `albaranesZip` dan error en vez de sacar un `-1` o un LAL absurdo. El IVA sí sale, porque no usa esos datos.
 
 En Ajustes → Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente y las reglas de CBL.
 

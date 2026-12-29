@@ -49,7 +49,7 @@ export function prepareRows(
     if (ogPhone) {
       let phone = String(ogPhone).replace(/[()]/g, '')
       if (mode === 'pedidos') {
-        // Sin prefijo de España; con prefijo de Portugal si falta (solo en pedidos/etiquetas, ver B15)
+        // Sin prefijo de España; con prefijo de Portugal si falta (solo en pedidos y etiquetas: los ficheros de IVA y albarán no llevan teléfono)
         phone = phone.replace(/^\+34/, '')
         if (r[c.country] === 'PORTUGAL' && !phone.startsWith('351') && phone.length < 12) phone = `351${phone}`
       }

@@ -39,7 +39,7 @@ const albaranSection = (name: string, own: Block[]): Section => ({
         '**2. Nº albarán:** el del primer país (España). Cada uno de los demás lleva el siguiente, aunque alguno no tenga pedidos.',
         '**3. Revisa los totales** de cada país: **Bruto** y **Neto + IVA** deben ser casi iguales. Lee también los avisos, si sale alguno.',
         `**4. Exportar IVA** descarga \`IVA_${name}_SEMANA_[N].xlsx\`.`,
-        '**5. Exportar albaranes** descarga `ALBARANES.zip`, con una carpeta por país y dentro `LAL.xlsx` y `ALB.xlsx`. Con **LAL / ALB sueltos** se baja solo uno.',
+        '**5. Exportar albaranes** descarga `ALBARANES.zip`, con una carpeta por país y dentro `LAL.xlsx` y `ALB.xlsx`. Con **LAL / ALB sueltos** se baja solo uno. Si falta un código o el % de transporte de algún país con ventas, sale un aviso en rojo y no deja: se rellena en Ajustes → Datos → Perfil de empresa.',
       ],
     },
     { type: 'todo', text: 'Cada cuánto se hace, de dónde sale el número de albarán, a quién se envía y cómo se pasa a Factusol.' },
