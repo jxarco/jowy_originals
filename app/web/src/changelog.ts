@@ -1,7 +1,7 @@
 // Novedades de cada versión, la más nueva primero. Es el único sitio donde se pone la versión de la app: la que sale en
 // la barra superior es la primera con fecha.
-// - Lo que se va haciendo se apunta en una versión sin `date` ("en preparación"), que no se enseña. Al publicar se le
-//   pone la fecha: eso cambia la versión y saca el aviso de novedades.
+// - Lo que se va haciendo se apunta en la primera versión, con la fecha del último cambio: cada día que se añade algo se
+//   actualiza, y al publicar se queda la última. Una versión sin `date` no se enseña.
 // - Solo lo que se nota al usar la app, en una frase para quien la usa. Nada de datos personales (el repo es público).
 
 export type ChangeType = 'nuevo' | 'mejorado' | 'corregido'
@@ -19,16 +19,17 @@ export interface Change {
 export interface Release {
   /** Nombre visible: "Beta 1". No se repite ni se cambia una vez publicada. */
   version: string
-  /** DD/MM/AAAA en que se publicó. Sin fecha = en preparación. */
+  /** DD/MM/AAAA del último cambio. Sin fecha no se enseña. */
   date?: string
   intro?: string
   changes: Change[]
 }
 
 const CHANGELOG: Release[] = [
-  // En preparación: cambios a partir de lo que diga la empresa al ver la Beta 1. Sin fecha no se enseña.
+  // Sin publicar todavía: cambios a partir de lo que ha dicho la empresa al ver la Beta 1 (29/12/2026)
   {
     version: 'Beta 2',
+    date: '29/12/2026',
     changes: [
       {
         type: 'mejorado',
@@ -170,6 +171,6 @@ const CHANGELOG: Release[] = [
   },
 ]
 
-/** Versiones publicadas, la más nueva primero. */
+/** Versiones que se enseñan, la más nueva primero. */
 export const RELEASES = CHANGELOG.filter((r) => r.date)
 export const CURRENT_RELEASE = RELEASES[0]!

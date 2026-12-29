@@ -19,11 +19,7 @@ export function ReleasesPage() {
   useEffect(markReleaseSeen, [])
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader
-        title="Novedades"
-        icon={Sparkles}
-        meta={<p className="text-sm text-muted-foreground">Estás usando la versión {CURRENT_RELEASE.version}.</p>}
-      />
+      <PageHeader title="Novedades" icon={Sparkles} />
       {RELEASES.map((r) => (
         <Card key={r.version}>
           <CardContent className="space-y-5">
@@ -31,6 +27,11 @@ export function ReleasesPage() {
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="text-xl font-semibold">{r.version}</h2>
                 <span className="text-sm text-muted-foreground">{r.date}</span>
+                {r === CURRENT_RELEASE && (
+                  <Badge variant="outline" className="self-center">
+                    Actual
+                  </Badge>
+                )}
               </div>
               {r.intro && <p className="leading-relaxed text-muted-foreground">{r.intro}</p>}
             </div>

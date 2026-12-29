@@ -748,7 +748,7 @@ Los ficheros cargados en las plataformas no se guardan: viven en memoria.
 - **API:** `GET /api/health` (sin sesión), `/api/me`, historial (§20), datos maestros (§8.9) y WooCommerce (§21). Cualquier otra ruta de `/api` es un 404 en JSON, nunca la web.
 - **No publicar la API antes que Access:** sin Access delante, cualquiera podría llamarla. La app actual se sigue sirviendo desde GitHub Pages (raíz del repo).
 
-- **Antes de publicar:** cerrar la versión en `web/src/changelog.ts` si hay cambios que se noten (§24).
+- **Antes de publicar:** comprobar que los cambios que se noten están en `web/src/changelog.ts`, con la fecha del último (§24).
 - A mano, desde `app/`: `npm run deploy` (con el perfil de wrangler de la empresa, §1). Hace `npm run build:cloudflare` (con sesión de Access, §17.1; **no** desplegar un `npm run build` normal) y `wrangler deploy`. Wrangler va fijado como dependencia de `app/`.
 - Con el repo conectado (Workers Builds): directorio raíz `app`, build `npm run build:cloudflare`, despliegue `npx wrangler deploy`.
 
@@ -1142,8 +1142,8 @@ No lleva nombres ni direcciones, pero sí números de pedido e importes: guardar
 La versión de la app y sus novedades salen de una sola lista, `web/src/changelog.ts`, la más nueva primero. No hay otro número de versión que cambiar (el `version` de los `package.json` no se usa).
 
 - **Nombres:** `Beta 1`, `Beta 2`… mientras convivan las dos apps; `1.0` cuando la nueva sustituya a la actual. Sube con cada publicación que cambie algo que se note al usarla; los arreglos internos no cuentan.
-- **Mientras se trabaja:** los cambios se apuntan en una versión sin `date`, que no se enseña. Si no la hay, se añade la primera de la lista.
-- **Al publicar:** se le pone la fecha. Eso la convierte en la versión actual y saca el aviso.
+- **Mientras se trabaja:** los cambios se apuntan en la versión que está sin publicar, la primera de la lista, con la fecha del último cambio: cada día que se añade algo, se actualiza. Así se ve en local como quedará. Si la primera ya está publicada, se añade otra.
+- **Al publicar:** se queda la fecha del último cambio. En la app publicada pasa a ser la versión actual y sale el aviso. Una versión sin `date` no se enseña.
 - **Cada cambio** es `nuevo`, `mejorado` o `corregido`, con un título y una frase para quien usa la app, y si acaso la pantalla (`to`). Los que llevan `highlight` (3 como mucho) salen en el aviso.
 
 **Dónde se ve:**
