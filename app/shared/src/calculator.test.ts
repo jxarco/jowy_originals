@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { type CalcCarrier, type CalcCountry, type Tariffs, calculateShipping, cityZone, packagingOptions, parseTariffWorkbook } from './calculator'
+import { type CalcCarrier, type CalcCountry, type Tariffs, calculateShipping, cityZone, packagingOptions, parseTariffWorkbook, shownPrice } from './calculator'
 import { DEFAULT_SEUR_COLUMNS, parseSeurWorkbook } from './data/seur'
 import { REPO_ROOT, loadMaster } from './golden/helpers'
 
@@ -110,5 +110,14 @@ describe('calculadora: piezas', () => {
     expect(packagingOptions(0.02, 12)).toEqual([{ type: 'Saca', count: 2, unitsPerPackage: [10, 2] }])
     expect(packagingOptions(0.04, 30).map((o) => o.type)).toEqual(['Pallet', 'Saca'])
     expect(packagingOptions(0.02, 100)[0]).toEqual({ type: 'Pallet', count: 2, unitsPerPackage: [50, 50] })
+  })
+})
+
+describe('IVA y devolución', () => {
+  it('enseña el envío y su devolución, con IVA y sin él', () => {
+    expect(shownPrice(10, {})).toBe(10)
+    expect(shownPrice(10, { vat: true })).toBeCloseTo(12.1, 10)
+    expect(shownPrice(10, { isReturn: true })).toBeCloseTo(13, 10)
+    expect(shownPrice(10, { vat: true, isReturn: true })).toBeCloseTo(15.73, 10)
   })
 })

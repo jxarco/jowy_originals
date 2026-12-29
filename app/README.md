@@ -588,6 +588,7 @@ Lógica en `shared/src/calculator.ts` y página en `web/src/pages/TransportPage.
 - **Precio:** el tramo de la tarifa por zona, más combustible (×1,09; ×1,065 en Francia).
   - CBL desde 300 kg: €/kg.
   - SEUR (`seurPrice`): el tramo hasta 60 kg; por encima, el de 60 kg más €/kg extra. Si los últimos tramos repiten precio (Canarias, Ceuta y Melilla), el €/kg cuenta desde el primero de ellos, 40 kg, como dice el PDF. La app actual suma el €/kg desde 30 kg, porque su fórmula es de la tarifa anterior al 12/02/2026.
+- **IVA y devolución** (`shownPrice`): el cálculo va siempre sin IVA. La página lo enseña con o sin el 21 % (`TRANSPORT_VAT`) y, con "Ver devolución", también a ×1,30 (`RETURN_FACTOR`): solo la vuelta e igual para todos los transportistas (INOUT, 29/12/2026).
 
 **CTT** (solo en esta versión; oferta del 28/9/2026):
 

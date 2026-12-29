@@ -332,6 +332,15 @@ export interface ShippingOption {
   noTariff: boolean
 }
 
+/** Las tarifas van sin IVA. El del transporte es siempre el 21 %: lo factura el transportista a la empresa, sea cual sea el destino. */
+export const TRANSPORT_VAT = 0.21
+/** Una devolución cuesta un 30 % más que ese mismo envío, igual en todos los transportistas (INOUT, 29/12/2026). Solo la vuelta. */
+export const RETURN_FACTOR = 1.3
+
+/** Precio para enseñar, a partir del final sin IVA: el del envío o el de su devolución, con IVA o sin él. */
+export const shownPrice = (finalPrice: number, opts: { vat?: boolean; isReturn?: boolean }) =>
+  finalPrice * (opts.isReturn ? RETURN_FACTOR : 1) * (opts.vat ? 1 + TRANSPORT_VAT : 1)
+
 /** Transportistas que se comparan para un país: CBL, SEUR y CTT, y en Francia, SALVAT y SEUR. */
 export function carriersFor(country: CalcCountry): CalcCarrier[] {
   return country === 'Francia' ? ['SALVAT', 'SEUR'] : ['CBL', 'SEUR', 'CTT']

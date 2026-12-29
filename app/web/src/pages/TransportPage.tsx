@@ -11,6 +11,8 @@ import {
   cityZone,
   destinationZoneLabel,
   mainOption,
+  shownPrice,
+  TRANSPORT_VAT,
 } from '@jowy/shared'
 import { Calculator as CalculatorIcon, Check, ChevronsUpDown, Copy, IdCard, Package, Package2, ShoppingBag, TriangleAlert } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
@@ -50,6 +52,10 @@ interface CalcState {
   country: CalcCountry
   /** Mostrar el detalle (volumen, kg, tramo…) de cada opción. */
   details: boolean
+  /** Precios con IVA. */
+  vat: boolean
+  /** Enseñar también lo que cuesta la devolución. */
+  returns: boolean
 }
 
 const STORAGE_KEY = 'jowy.transportCalc'
@@ -62,6 +68,8 @@ const DEFAULT_STATE: CalcState = {
   cp: '08150',
   country: 'España',
   details: false,
+  vat: false,
+  returns: false,
 }
 
 function loadState(): CalcState {
@@ -201,9 +209,11 @@ function Calculator({
     const prices = carriers.map((c, i) => {
       const main = mainOption(results[i]!)
       if (!main) return `${c} ${results[i] ? 'sin tarifa' : 'sin zona'}`
-      return `${main.service ? `${c} ${main.service}` : c} ${EUR.format(main.finalPrice)}`
+      const price = EUR.format(shownPrice(main.finalPrice, { vat: state.vat }))
+      const back = state.returns ? ` (devolución ${EUR.format(shownPrice(main.finalPrice, { vat: state.vat, isReturn: true }))})` : ''
+      return `${main.service ? `${c} ${main.service}` : c} ${price}${back}`
     })
-    const text = [what, where, ...prices].join(' · ')
+    const text = [what, where, ...prices, state.vat ? 'IVA incluido' : 'sin IVA'].join(' · ')
     navigator.clipboard.writeText(text).then(
       () => toast.success('Resumen copiado', { description: text }),
       () => toast.error('No se pudo copiar'),
@@ -294,7 +304,17 @@ function Calculator({
               <Copy />
               Copiar resumen
             </Button>
-            <Label className="ml-auto flex items-center gap-2 text-sm font-normal">
+            <Tabs value={state.vat ? 'with' : 'without'} onValueChange={(v) => set({ vat: v === 'with' })} className="ml-auto">
+              <TabsList aria-label="IVA">
+                <TabsTrigger value="without">Sin IVA</TabsTrigger>
+                <TabsTrigger value="with">Con IVA</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Label className="flex items-center gap-2 text-sm font-normal">
+              <Switch checked={state.returns} onCheckedChange={(returns) => set({ returns })} />
+              Ver devolución
+            </Label>
+            <Label className="flex items-center gap-2 text-sm font-normal">
               <Switch checked={state.details} onCheckedChange={(details) => set({ details })} />
               Ver detalle
             </Label>
@@ -310,6 +330,8 @@ function Calculator({
                 diff={cheapest !== null && cheapest !== i && best[i] !== null ? best[i]! - best[cheapest]! : null}
                 other={cheapest !== null ? carriers[cheapest]! : carrier}
                 details={state.details}
+                vat={state.vat}
+                returns={state.returns}
               />
             ))}
           </div>
@@ -459,6 +481,8 @@ function CarrierCard({
   diff,
   other,
   details,
+  vat,
+  returns,
 }: {
   carrier: CalcCarrier
   options: ShippingOption[] | null
@@ -467,6 +491,8 @@ function CarrierCard({
   diff: number | null
   other: CalcCarrier
   details: boolean
+  vat: boolean
+  returns: boolean
 }) {
   const noTariff = options?.[0]?.noTariff
   const main = mainOption(options)
@@ -481,7 +507,7 @@ function CarrierCard({
           {diff != null && (
             <span className="text-sm text-muted-foreground">
               {diff > 0 ? '+' : ''}
-              {EUR.format(diff)} vs {other}
+              {EUR.format(shownPrice(diff, { vat }))} vs {other}
             </span>
           )}
         </div>
@@ -493,7 +519,7 @@ function CarrierCard({
             {carrier} no tiene tarifa para {options[0]!.city}.
           </p>
         ) : (
-          options.map((o) => <OptionBlock key={o.service ?? o.packaging.type} carrier={carrier} option={o} main={main!} highlight={options.length > 1 && o === main} details={details} />)
+          options.map((o) => <OptionBlock key={o.service ?? o.packaging.type} carrier={carrier} option={o} main={main!} highlight={options.length > 1 && o === main} details={details} vat={vat} returns={returns} />)
         )}
       </CardContent>
     </Card>
@@ -506,6 +532,8 @@ function OptionBlock({
   main,
   highlight,
   details,
+  vat,
+  returns,
 }: {
   carrier: CalcCarrier
   option: ShippingOption
@@ -513,10 +541,13 @@ function OptionBlock({
   main: ShippingOption
   highlight: boolean
   details: boolean
+  vat: boolean
+  returns: boolean
 }) {
-  const formatted = EUR.format(o.finalPrice)
-  const copy = () => {
-    const text = formatted.replace('€', '').trim()
+  const formatted = EUR.format(shownPrice(o.finalPrice, { vat }))
+  const formattedReturn = EUR.format(shownPrice(o.finalPrice, { vat, isReturn: true }))
+  const copy = (price: string) => {
+    const text = price.replace('€', '').trim()
     navigator.clipboard.writeText(text).then(
       () => toast.success(`${text} copiado al portapapeles`),
       () => toast.error('No se pudo copiar'),
@@ -526,12 +557,14 @@ function OptionBlock({
   const count = o.packaging.count
   const kind = o.packaging.type.toLowerCase() + (count === 1 ? '' : 's')
   const extra = o.surcharges?.reduce((t, s) => t + s.price, 0) ?? 0
-  const formula = `${EUR.format(o.price)} × ${num(o.fuelFactor)}${extra ? ` + ${EUR.format(extra)}` : ''}`
+  // Con recargos e IVA hace falta el paréntesis: el IVA va sobre todo
+  const withVat = (base: string) => (vat ? `${extra ? `(${base})` : base} × ${num(1 + TRANSPORT_VAT)} IVA` : base)
+  const formula = withVat(`${EUR.format(o.price)} × ${num(o.fuelFactor)}${extra ? ` + ${EUR.format(extra)}` : ''}`)
   const diff = o.service && o !== main ? o.finalPrice - main.finalPrice : null
   const service = o.service && (
     <span className="font-medium whitespace-nowrap">
       {o.service}
-      {diff !== null && <span className="font-normal text-muted-foreground"> ({diff >= 0 ? '+' : ''}{EUR.format(diff)})</span>}
+      {diff !== null && <span className="font-normal text-muted-foreground"> ({diff >= 0 ? '+' : ''}{EUR.format(shownPrice(diff, { vat }))})</span>}
     </span>
   )
   // Los recargos y avisos son del envío, no del servicio: se enseñan una vez, en la opción principal
@@ -543,7 +576,7 @@ function OptionBlock({
             Recargo: {s.label.toLowerCase()}
             {s.count > 1 && ` (×${s.count})`}
           </span>
-          <span className="tabular-nums">{EUR.format(s.price)}</span>
+          <span className="tabular-nums">{EUR.format(shownPrice(s.price, { vat }))}</span>
         </li>
       ))}
       {o.warnings?.map((w) => (
@@ -558,9 +591,21 @@ function OptionBlock({
 
   const icon = pallet || o.service ? <Package className="size-4 shrink-0 text-muted-foreground" /> : <ShoppingBag className="size-4 shrink-0 text-muted-foreground" />
   const copyButton = (
-    <Button variant="ghost" size="icon-sm" onClick={copy} title="Copiar precio" aria-label="Copiar precio">
+    <Button variant="ghost" size="icon-sm" onClick={() => copy(formatted)} title="Copiar precio" aria-label="Copiar precio">
       <Copy />
     </Button>
+  )
+
+  // Devolución: una línea pequeña debajo del precio, con su propio botón de copiar alineado con el de arriba
+  const returnLine = returns && (
+    <div className={cn('flex items-center justify-end text-sm text-muted-foreground', details ? 'gap-1' : 'gap-2')}>
+      <span>
+        Devolución <span className="font-medium text-foreground tabular-nums">{formattedReturn}</span>
+      </span>
+      <Button variant="ghost" size="icon-sm" onClick={() => copy(formattedReturn)} title="Copiar precio de la devolución" aria-label="Copiar precio de la devolución">
+        <Copy />
+      </Button>
+    </div>
   )
 
   // Plegado: una sola línea (el destino ya sale debajo del código postal)
@@ -582,15 +627,16 @@ function OptionBlock({
             )}
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:inline" title={`Tarifa × recargo de combustible${extra ? ' + recargos' : ''}`}>
+            <span className="hidden text-xs whitespace-nowrap text-muted-foreground tabular-nums @md:inline" title={withVat(`Tarifa × recargo de combustible${extra ? ' + recargos' : ''}`)}>
               {formula}
             </span>
-            <span className="text-xl font-semibold tabular-nums" title={`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible${extra ? ` + ${EUR.format(extra)} de recargos` : ''}`}>
+            <span className="text-xl font-semibold tabular-nums" title={withVat(`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible${extra ? ` + ${EUR.format(extra)} de recargos` : ''}`)}>
               {formatted}
             </span>
             {copyButton}
           </div>
         </div>
+        {returnLine}
         {notes}
       </div>
     )
@@ -615,12 +661,13 @@ function OptionBlock({
           <div className="text-right">
             <div className="text-2xl font-semibold tabular-nums">{formatted}</div>
             <div className="text-xs text-muted-foreground tabular-nums">
-              {EUR.format(o.price)} × {num(o.fuelFactor)} combustible{extra > 0 && ` + ${EUR.format(extra)}`}
+              {withVat(`${EUR.format(o.price)} × ${num(o.fuelFactor)} combustible${extra > 0 ? ` + ${EUR.format(extra)}` : ''}`)}
             </div>
           </div>
           {copyButton}
         </div>
       </div>
+      {returnLine}
 
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm @lg:grid-cols-[auto_1fr_auto_1fr]">
         <Item label="Destino">

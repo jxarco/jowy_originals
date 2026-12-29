@@ -37,6 +37,13 @@ const CHANGELOG: Release[] = [
         to: '/web/seguimiento',
         highlight: true,
       },
+      {
+        type: 'nuevo',
+        title: 'Calculadora: IVA y devoluciones',
+        text: 'Elige si ves los precios con IVA o sin él. Con Ver devolución sale también lo que cuesta devolver ese envío, un 30 % más.',
+        to: '/otros/transporte',
+        highlight: true,
+      },
     ],
   },
   {

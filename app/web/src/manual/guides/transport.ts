@@ -58,6 +58,8 @@ export const transportGuide: Guide = {
               type: 'list',
               items: [
                 'El precio **ya incluye el combustible** y, en CTT, los recargos.',
+                '**Sin IVA** o **Con IVA** (21 %) cambia todos los precios. Las tarifas son sin IVA.',
+                '**Ver devolución** añade debajo de cada precio lo que cuesta devolver ese envío: un **30 % más**. Es solo la vuelta, sin contar el envío de ida.',
                 'Se cobra por el **peso real** o por el **volumen**, lo que sea mayor. Por eso un producto ligero pero grande puede salir caro.',
                 'Con **Ver detalle** se ven las medidas, el volumen, los kilos que se cobran y el tramo de la tarifa.',
                 'El botón junto al precio copia el importe. **Copiar resumen** copia el producto, el destino y el precio de cada transportista en una línea.',
@@ -65,7 +67,6 @@ export const transportGuide: Guide = {
                 'En Francia, la tarifa de SALVAT llega hasta 3.000 kg. Por encima sale 0 €: **ese precio no vale**.',
               ],
             },
-            { type: 'todo', confirm: true, text: 'Si los precios de las tarifas son sin IVA. La aplicación no suma IVA al transporte.' },
           ],
         },
         {
