@@ -1,6 +1,7 @@
 import { Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
+import { CURRENT_RELEASE } from '@/changelog'
 import { MasterNotice } from '@/components/data/MasterNotice'
 import { AppSidebar } from '@/components/AppSidebar'
 import { CommandPalette } from '@/components/CommandPalette'
@@ -8,10 +9,12 @@ import { ChangesDrawer } from '@/components/data/ChangesDrawer'
 import { SessionExpired } from '@/components/SessionExpired'
 import { WhatsNew } from '@/components/WhatsNew'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { Button } from '@/components/ui/button'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { Toaster } from '@/components/ui/sonner'
 import { useDropContext } from '@/lib/drop'
 import { recordVisit } from '@/lib/prefs'
+import { useUnseenRelease } from '@/lib/release'
 import { useSidePanel } from '@/lib/side-panel'
 import { toolForPath } from '@/lib/tools'
 import { usePlatformsInUse } from '@/lib/workspace'
@@ -19,6 +22,7 @@ import { usePlatformsInUse } from '@/lib/workspace'
 export function AppShell() {
   const drop = useDropContext()
   const panel = useSidePanel()
+  const unseen = useUnseenRelease()
   const [dragLabel, setDragLabel] = useState<string | null>(null)
   const depth = useRef(0) // dragenter/dragleave se disparan también al pasar por los hijos
 
@@ -45,6 +49,17 @@ export function AppShell() {
           <SidebarTrigger className="-ml-1" />
           <div className="ml-auto flex items-center gap-2">
             <ChangesDrawer />
+            {/* Versión actual: lleva a Novedades; el punto, novedades sin leer */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="font-mono font-bold text-muted-foreground/70"
+              nativeButton={false}
+              render={<Link to="/novedades" title="Novedades" aria-label={`${CURRENT_RELEASE.version}: ver novedades${unseen ? ' (sin leer)' : ''}`} />}
+            >
+              {unseen && <span className="size-2 rounded-full bg-primary" />}
+              {CURRENT_RELEASE.version}
+            </Button>
             <CommandPalette />
             <ThemeToggle />
           </div>

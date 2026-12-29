@@ -1,4 +1,4 @@
-import { ChevronRight, House, Settings, Sparkles } from 'lucide-react'
+import { ChevronRight, House, Settings } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import {
@@ -19,8 +19,6 @@ import {
 } from '@/components/ui/sidebar'
 import { UserMenu } from '@/components/UserMenu'
 import { SCROLL_FADE, useScrollFade } from '@/hooks/use-scroll-fade'
-import { CURRENT_RELEASE } from '@/changelog'
-import { useUnseenRelease } from '@/lib/release'
 import { FOOTER_TOOLS, isPorted, type Tool, orderedToolGroups } from '@/lib/tools'
 import { sidebarOrder } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -76,7 +74,6 @@ function ToolItem({ tool, active, inUse }: { tool: Tool; active: boolean; inUse:
 export function AppSidebar() {
   const { pathname, key } = useLocation()
   const { state, setOpenMobile } = useSidebar()
-  const unseen = useUnseenRelease()
   const scrollFade = useScrollFade()
   const inUse = new Set(usePlatformsInUse().map((id) => `/plataformas/${id}`))
   const [subOpen, setSubOpen] = useState(readSubOpen)
@@ -178,21 +175,6 @@ export function AppSidebar() {
             <SidebarMenuButton render={<NavLink to="/ajustes" />} isActive={isActive('/ajustes')} tooltip="Ajustes">
               <Settings />
               <span>Ajustes</span>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-          {/* Versión de la app; el punto, novedades sin leer */}
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              render={<NavLink to="/novedades" />}
-              isActive={isActive('/novedades')}
-              tooltip={`Novedades (${CURRENT_RELEASE.version})`}
-            >
-              <span className="relative flex">
-                <Sparkles className="size-4" />
-                {unseen && <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-sidebar" />}
-              </span>
-              <span>Novedades{unseen && <span className="sr-only"> (sin leer)</span>}</span>
-              <span className="ml-auto text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">{CURRENT_RELEASE.version}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

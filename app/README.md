@@ -1143,7 +1143,7 @@ La versión de la app y sus novedades salen de una sola lista, `web/src/changelo
 | Sitio | Qué enseña |
 |---|---|
 | Aviso (`components/WhatsNew.tsx`) | Tarjeta abajo a la derecha, en cualquier pantalla, hasta que se cierra o se abre Novedades. |
-| Pie del menú | La versión, con un punto si hay novedades sin leer. |
+| Barra superior, junto al buscador (`AppShell`) | Un botón con la versión, con un punto si hay novedades sin leer: lleva a Novedades. |
 | `/novedades` (`ReleasesPage`) | Todas las versiones. Abrirla las da por leídas. |
 
 Lo leído se guarda en cada navegador (`jowy.seenRelease`, `lib/release.ts`).
