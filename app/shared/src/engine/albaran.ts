@@ -1,7 +1,7 @@
 import { MISSING_TRANSPORT_PCT } from '../accounting/codes'
 import { getClientCode } from '../clientCodes'
 import { COUNTRY_IVA, type Country } from '../countries'
-import { packComponents } from '../master'
+import { packComponents, sharesAddUp } from '../master'
 import type { PlatformId } from '../platforms'
 import type { CompanyProfile } from '../profile'
 import { formatDateDMY, getWeekNumber } from '../util/dates'
@@ -141,11 +141,15 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
   for (const row of rows) {
     const sku = row[c.sku]
     const country = row[c.country]
-    let pctCheck = 0
-    for (const component of packComponents(ctx.master, sku)) {
+    const components = packComponents(ctx.master, sku)
+    const shares = components.reduce((acc, component) => acc + component.price, 0)
+    if (!sharesAddUp(shares)) {
+      throw new AlbaranError(`Han ocurrido problemas calculando el Total bruto (reparto de precio del pack ${sku}).`)
+    }
+    for (const component of components) {
       const totalQuantity = qntOf(row) * packUnitsOf(ctx, row[c.oldSku])
-      const pct = component.price
-      pctCheck += pct
+      // Entre la suma: con 33 % + 33 % + 33 % también se reparte todo el importe
+      const pct = component.price / shares
       const sinIva = priceWithoutIva(row) * pct
       const transportPct = transportPcts[config.id]?.[country as Country] ?? MISSING_TRANSPORT_PCT
       // El % del componente se aplica dos veces (B4): se mantiene igual que la app actual
@@ -170,10 +174,6 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
       const brand = component.sku.substring(0, component.sku.indexOf('-'))
       const brandKey = `${brand}_${country}`
       transportPerBrand[brandKey] = (transportPerBrand[brandKey] ?? 0) + transport
-    }
-    // Comparación exacta (B5): se mantiene igual que la app actual
-    if (pctCheck !== 1.0) {
-      throw new AlbaranError(`Han ocurrido problemas calculando el Total bruto (reparto de precio del pack ${sku}).`)
     }
   }
 

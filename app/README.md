@@ -330,7 +330,7 @@ Un `Dataset` es un JSON con:
 |---|---|---|
 | `version` | `id` (huella del contenido), `createdAt`, `author`, `note` | — |
 | `products` | `ProductRecord[]`: sku, descripción, ancho, grosor y largo (**cm**), peso (kg), unidades por bulto, excluir | `products.xlsx`, hoja PRODUCTOS |
-| `skuMap` | `SkuMapRecord[]`: SKU de plataforma, SKUs internos (varios = pack), reparto del precio (`null` = a partes iguales), unidades | `products.xlsx`, hoja SKU MAP |
+| `skuMap` | `SkuMapRecord[]`: SKU de plataforma, SKUs internos (varios = pack), reparto del precio (`null` = a partes iguales; si no suma 1 exacto por los decimales, `sharesAddUp` admite ±0,011 y el albarán lo ajusta), unidades | `products.xlsx`, hoja SKU MAP |
 | `messages` | `MessageRecord[]`: título, texto, tipo, imagen | `products.xlsx`, hoja MENSAJES |
 | `tariffs` | Precio por transportista, zona y tramo de kg | `cbl.xlsx`, `seur.xlsx`, `salvat.xlsx`, `ctt.xlsx` |
 | `profile` | `CompanyProfile` (§9) | El código |

@@ -95,6 +95,12 @@ export function mapSku(master: MasterData, sku: string): { sku: string; quantity
   return { sku: skus[0]!, quantity: entry.quantity ?? 1 }
 }
 
+/**
+ * Si las partes de un pack suman 1 (100 %), con margen para los decimales: 1/6 seis veces, o 33 % tres veces.
+ * Es el mismo criterio al guardar el mapa de SKUs (validate.ts) y al hacer el albarán.
+ */
+export const sharesAddUp = (sum: number) => Math.abs(sum - 1) <= 0.011
+
 /** Productos de un pack con su parte del precio (como core.getIndividualSkusPerPack). */
 export function packComponents(master: MasterData, sku: string): { sku: string; price: number }[] {
   const entry = master.skuMap[sku]

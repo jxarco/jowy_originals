@@ -70,3 +70,32 @@ describe('albarán con datos que faltan en el perfil', () => {
     expect(result().missing).toEqual({})
   })
 })
+
+describe('LAL de un pack de varios productos', () => {
+  const pack = (prices: number[]) => {
+    const skus = prices.map((_, i) => `JW-P${i}`)
+    // Sin transporte, para ver solo el reparto entre los productos
+    const profile = defaultProfile()
+    profile.transportPct.shein!['ESPAÑA'] = 0
+    const master: MasterData = { products: {}, skuMap: { 'JW-T1': { skus, prices, quantity: 1 } }, acMessages: {}, profile }
+    const { lal } = buildAlbaran({ rows: [row], ctx: { master, packUnits: {} }, warnings: [] }, shein, { date: new Date(2026, 5, 15), albNumber: 1 })
+    const [header, ...lines] = lal['ESPAÑA']!
+    const products = lines.filter((l) => String(l[header!.indexOf('Artículo')]).startsWith('JW-P'))
+    return products.map((l) => l[header!.indexOf('Total')] as number)
+  }
+
+  it.each([2, 3, 6, 7, 9, 10, 11])('%d productos a partes iguales', (n) => {
+    const totals = pack(Array(n).fill(1 / n))
+    expect(totals).toHaveLength(n)
+    for (const t of totals) expect(t).toBeCloseTo(100 / n, 2) // 121 € con IVA = 100 €
+  })
+
+  it('33 % + 33 % + 33 % (lo que deja guardar Datos) reparte los 100 € enteros', () => {
+    expect(pack([0.33, 0.33, 0.33])).toEqual([33.33, 33.33, 33.33])
+  })
+
+  it('si no suma 100 % o falta una parte, sigue sin salir', () => {
+    expect(() => pack([0.5, 0.4])).toThrow('reparto de precio del pack JW-T1')
+    expect(() => pack([0.5, Number.NaN])).toThrow('reparto de precio del pack JW-T1')
+  })
+})

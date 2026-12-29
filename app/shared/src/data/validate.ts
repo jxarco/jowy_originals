@@ -1,4 +1,5 @@
 import { CALC_CARRIERS } from '../calculator'
+import { sharesAddUp } from '../master'
 import { PLATFORMS } from '../platforms'
 import { normTitle, SEUR_ZONES, seurColumnsOf } from './seur'
 import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
@@ -68,7 +69,7 @@ export function validateSkuMapEntry(r: SkuMapRecord, productSkus: ReadonlySet<st
   if (r.prices) {
     if (r.prices.length !== r.skus.length) add('error', `Hay ${r.skus.length} SKUs y ${r.prices.length} partes de precio: tienen que coincidir.`, 'prices')
     else if (r.prices.some((x) => !isNum(x) || x < 0)) add('error', 'Las partes del precio tienen que ser números desde 0.', 'prices')
-    else if (Math.abs(r.prices.reduce((a, b) => a + b, 0) - 1) > 0.011) add('error', 'Las partes del precio tienen que sumar 1 (100 %).', 'prices')
+    else if (!sharesAddUp(r.prices.reduce((a, b) => a + b, 0))) add('error', 'Las partes del precio tienen que sumar 1 (100 %).', 'prices')
   }
   if (!isNum(r.quantity) || r.quantity < 1 || !Number.isInteger(r.quantity)) add('error', 'Las unidades tienen que ser un número entero desde 1.', 'quantity')
   return out
