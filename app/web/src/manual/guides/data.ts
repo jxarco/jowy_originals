@@ -271,7 +271,7 @@ export const dataGuide: Guide = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Deshace un cambio que ha salido mal. No borra nada: crea una versión nueva con el contenido de la elegida, así que siempre se puede volver otra vez.',
+                  text: 'Deshace un cambio que ha salido mal. Pide confirmación antes. No borra nada: crea una versión nueva con el contenido de la elegida, así que siempre se puede volver otra vez.',
                 },
               ],
             },

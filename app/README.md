@@ -412,7 +412,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 | Mensajes | Respuestas rápidas (§11.1). |
 | Tarifas | Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
 | Perfil de empresa | Datos → Perfil de empresa (§9). |
-| Historial | Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" crea una versión nueva con su contenido, así que nada se pierde. |
+| Historial | Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" pide confirmación y crea una versión nueva con su contenido, así que nada se pierde. |
 
 Datos → Resumen enseña:
 

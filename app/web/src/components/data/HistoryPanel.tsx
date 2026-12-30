@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { masterSource, setCurrentDataset, useMasterData } from '@/lib/master-data'
@@ -19,6 +20,8 @@ export function HistoryPanel() {
   const currentId = data.dataset?.version.id
   const [versions, setVersions] = useState<DatasetVersion[] | null>(null)
   const [open, setOpen] = useState<{ v: DatasetVersion; ds: Dataset; prev: Dataset | null } | null>(null)
+  const [asking, setAsking] = useState<DatasetVersion | null>(null)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     let alive = true
@@ -36,12 +39,15 @@ export function HistoryPanel() {
   }
 
   const restore = async (v: DatasetVersion) => {
+    setSaving(true)
     try {
       setCurrentDataset(await masterSource.restore(v.id))
-      setOpen(null)
+      setAsking(null)
       toast.success('Hecho: los datos vuelven a esa versión (como versión nueva).')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : String(e))
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -74,13 +80,42 @@ export function HistoryPanel() {
               <Eye /> Ver
             </Button>
             {i !== currentAt && (
-              <Button variant="outline" size="sm" onClick={() => restore(v)}>
+              <Button variant="outline" size="sm" onClick={() => setAsking(v)}>
                 <RotateCcw /> Volver a esta
               </Button>
             )}
           </li>
         ))}
       </ul>
+
+      <Dialog open={!!asking} onOpenChange={(o) => !o && !saving && setAsking(null)}>
+        <DialogContent>
+          {asking && (
+            <>
+              <DialogHeader>
+                <DialogTitle>¿Volver a esta versión?</DialogTitle>
+                <DialogDescription>
+                  {masterSource.kind === 'local' ? 'Pasa a ser la actual en este navegador.' : 'Pasa a ser la actual para todos.'} Se guarda como una versión nueva y las demás siguen en el historial.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="rounded-lg border px-3 py-2 text-sm">
+                <div className="font-medium">{when(asking)}</div>
+                <div className="text-xs break-words text-muted-foreground">
+                  {asking.author ?? 'App'} · {asking.note ?? 'Sin nota'} · <span className="font-mono">{asking.id.slice(0, 8)}</span>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" disabled={saving} onClick={() => setAsking(null)}>
+                  Cancelar
+                </Button>
+                <Button disabled={saving} onClick={() => restore(asking)}>
+                  <RotateCcw /> Volver a esta
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Sheet open={!!open} onOpenChange={(o) => !o && setOpen(null)}>
         <SheetContent className="w-full sm:max-w-lg">

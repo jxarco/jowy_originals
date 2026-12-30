@@ -39,6 +39,12 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'mejorado',
+        title: 'Datos: confirmar antes de volver a una versión',
+        text: 'En el historial de Datos, Volver a esta pregunta antes de cambiar los datos de todos.',
+        to: '/datos',
+      },
+      {
+        type: 'mejorado',
         title: 'Mensajes de la web, sin soltar el teclado',
         text: 'Enter copia el mensaje y las flechas cambian de pedido. Los botones vuelven a estar juntos y cada uno enseña su tecla.',
         to: '/web/seguimiento',
