@@ -17,7 +17,7 @@ import {
 } from '@jowy/shared'
 import { useSyncExternalStore } from 'react'
 import { isSessionResponse, reportSessionExpired } from '@/lib/auth'
-import { idbGet, idbSet } from '@/lib/idb'
+import { idbDel, idbGet, idbSet } from '@/lib/idb'
 // Ficheros de app/data/ (los de la app nueva; la app actual tiene los suyos en data/). seur.xlsx va con las columnas del PDF.
 // ⚠️ DATOS DE BASE (LEGACY): estos xlsx son solo el punto de partida. En cuanto la empresa guarda sus datos en Datos,
 // en Cloudflare manda la versión de R2 (productos, mapa de SKUs, mensajes, tarifas y perfil) y cambiar un xlsx de aquí
@@ -37,6 +37,11 @@ import seurUrl from '../../../data/seur.xlsx?url'
 // Si la fuente falla (sin red, Worker caído) o tarda demasiado, se usa la última copia buena del navegador y, sin
 // ella, los datos de base. Las herramientas lo avisan (components/data/MasterNotice.tsx).
 
+const RESTORE_NOTE = 'Vuelta a la versión del '
+
+/** Si ese guardado es una vuelta atrás: una copia de otro. */
+export const isRestore = (v: DatasetVersion) => !!v.note?.startsWith(RESTORE_NOTE)
+
 export interface MasterSource {
   kind: 'local' | 'worker'
   /** Id de la versión actual, para no descargar nada si no ha cambiado. */
@@ -47,6 +52,8 @@ export interface MasterSource {
   get(id: string): Promise<Dataset | null>
   /** Vuelve a una versión anterior (guarda una versión nueva con su contenido: nada se pierde). */
   restore(id: string): Promise<Dataset>
+  /** Borra un guardado para siempre; si es el actual, pasa a serlo el anterior. `latest` = el más nuevo que se veía. */
+  remove(v: DatasetVersion, latest: DatasetVersion): Promise<void>
 }
 
 // ── Ficheros del repo ────────────────────────────────────────────────────────────────────────────────
@@ -132,7 +139,13 @@ export const localSource: MasterSource & { resetToRepo(): Promise<void>; repoCha
   async restore(id) {
     const ds = await this.get(id)
     if (!ds) throw new Error('Esa versión ya no está guardada en este navegador.')
-    return this.save(contentOf(ds), `Vuelta a la versión del ${new Date(ds.version.createdAt).toLocaleString('es-ES')}`)
+    return this.save(contentOf(ds), `${RESTORE_NOTE}${new Date(ds.version.createdAt).toLocaleString('es-ES')}`)
+  },
+  async remove(v) {
+    const rest = ((await idbGet<DatasetVersion[]>(K_VERSIONS)) ?? []).filter((x) => x.id !== v.id)
+    if ((await idbGet<string>(K_CURRENT)) === v.id) await idbSet(K_CURRENT, rest[0]?.id)
+    await idbSet(K_VERSIONS, rest)
+    await idbDel(kData(v.id))
   },
   /** Deja de usar las versiones locales: vuelve a los ficheros del repo (el historial se conserva). */
   async resetToRepo() {
@@ -154,7 +167,7 @@ export class MasterConflictError extends Error {}
 const REPLY_TIMEOUT = 10_000
 const BODY_TIMEOUT = 30_000
 
-async function masterApi<T>(path: string, payload?: unknown): Promise<{ status: number; body: T | null }> {
+async function masterApi<T>(path: string, payload?: unknown, method = 'POST'): Promise<{ status: number; body: T | null }> {
   let r: Response
   // Solo al leer: cortar un guardado a medias dejaría la duda de si se ha guardado
   const abort = new AbortController()
@@ -166,7 +179,7 @@ async function masterApi<T>(path: string, payload?: unknown): Promise<{ status: 
       credentials: 'same-origin',
       cache: 'no-store',
       redirect: 'manual',
-      ...(payload !== undefined && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
+      ...(payload !== undefined && { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }),
     })
   } catch {
     throw new Error(abort.signal.aborted ? 'El servidor de datos no responde' : 'Sin conexión con el servidor de datos')
@@ -253,7 +266,12 @@ export const workerSource: MasterSource = {
   async restore(id) {
     const ds = await this.get(id)
     if (!ds) throw new Error('Esa versión no está en el servidor.')
-    return this.save(contentOf(ds), `Vuelta a la versión del ${new Date(ds.version.createdAt).toLocaleString('es-ES')}`)
+    return this.save(contentOf(ds), `${RESTORE_NOTE}${new Date(ds.version.createdAt).toLocaleString('es-ES')}`)
+  },
+  async remove(v, latest) {
+    const { status, body } = await masterApi<{ error?: string }>(`/versions/${v.id}`, { createdAt: v.createdAt, latest: latest.createdAt }, 'DELETE')
+    if (status !== 200) throw new MasterConflictError(body?.error ?? 'No se ha borrado nada.')
+    workerVersions.delete(v.id)
   },
 }
 

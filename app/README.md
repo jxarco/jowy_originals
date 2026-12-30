@@ -343,7 +343,7 @@ Un `Dataset` es un JSON con:
 
 ### 8.2 Fuente y estado (`web/src/lib/master-data.ts`)
 
-La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get` y `restore`. Hay dos fuentes y la elige el build: `workerSource` con `VITE_MASTER=worker` (`web/.env.cloudflare` y `web/.env.api`, es decir, en Cloudflare y con `npm run dev:api`) y `localSource` en el resto (`npm run dev`).
+La app pide los datos a una `MasterSource`, que expone `currentVersion`, `load`, `save`, `history`, `get`, `restore` y `remove`. Hay dos fuentes y la elige el build: `workerSource` con `VITE_MASTER=worker` (`web/.env.cloudflare` y `web/.env.api`, es decir, en Cloudflare y con `npm run dev:api`) y `localSource` en el resto (`npm run dev`).
 
 `localSource`:
 
@@ -412,7 +412,7 @@ Solo bloquean el guardado los errores **nuevos**: los que ya tenían los datos n
 | Mensajes | Respuestas rápidas (§11.1). |
 | Tarifas | Datos → Tarifas: se sube el xlsx nuevo del transportista, con el mismo formato que el de `app/data/` (SEUR, con las columnas del PDF: §8.8). Se comprueba y se ve qué precios cambian (antes → después y %) antes de pasarlo al borrador. También se puede descargar la tarifa actual. |
 | Perfil de empresa | Datos → Perfil de empresa (§9). |
-| Historial | Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" pide confirmación y crea una versión nueva con su contenido, así que nada se pierde. |
+| Historial | Datos → Historial: las versiones, con fecha, autor, nota e id. "Ver" enseña qué cambió respecto a la anterior. "Volver a esta" pide confirmación y crea una versión nueva con su contenido, así que nada se pierde; no sale en las vueltas atrás (son copias) mientras siga la original. La papelera elimina una versión para siempre: hay que escribir los 8 primeros caracteres de su id (§8.9). |
 
 Datos → Resumen enseña:
 
@@ -477,6 +477,7 @@ En Cloudflare los datos maestros están en el bucket R2 `tools-data` (Europa occ
 | `GET /api/master/index` | Lista de guardados, el más nuevo primero. |
 | `GET /api/master/versions/:id` | Una versión entera (`Dataset`). |
 | `POST /api/master` | Guarda `{ content, note, base }`. 409 si `base` ya no es la versión actual. |
+| `DELETE /api/master/versions/:id` | Elimina un guardado: `{ createdAt, latest }`. 409 si `latest` ya no es el más nuevo o si es el único que queda. |
 
 **Quién es la verdad en cada momento:**
 
@@ -492,7 +493,7 @@ Las **tarifas** son la excepción: su forma de entrada es siempre el xlsx (§8.6
 
 | Objeto | Contenido |
 |---|---|
-| `versions/<id>.json` | Cada versión entera (`Dataset`). Nunca se modifica ni se borra. |
+| `versions/<id>.json` | Cada versión entera (`Dataset`). Nunca se modifica; solo se borra al eliminarla. |
 | `current.json` | Puntero a la versión actual: `id`, fecha y autor. |
 | `index.json` | Lista de guardados (id, fecha, autor, nota) para el Historial. Si se vuelve a un contenido anterior, ese id sale otra vez arriba con la fecha, el autor y la nota nuevos; el fichero de la versión no se toca. |
 
@@ -517,6 +518,13 @@ Leer datos maestros no usa D1.
 No se descarga ningún ZIP: el resto de personas reciben la versión nueva la próxima vez que la app compruebe `currentVersion`.
 
 **Volver atrás** (`restore`): crea una versión nueva con el contenido de la elegida. Ninguna versión se borra.
+
+**Eliminar** (`remove`): quita un guardado de `index.json` y borra su `versions/<id>.json`, sin recuperación posible y sin apuntar quién lo hizo. Lo puede hacer cualquiera.
+
+- Se identifica por id y fecha, porque un id puede salir varias veces. Si otro guardado tiene el mismo contenido, el fichero se conserva.
+- Si es el actual, `current.json` pasa al anterior. El único que quede no se puede eliminar.
+- Escribe primero la lista (condicional por etag), luego el puntero y al final borra el fichero. Si alguien ha guardado o eliminado entre medias, 409 y no se borra nada.
+- En local se quita de IndexedDB; los datos del repo no se pueden eliminar.
 
 **Qué entra y qué sale:**
 

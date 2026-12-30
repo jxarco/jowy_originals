@@ -38,6 +38,12 @@ const CHANGELOG: Release[] = [
         to: '/datos',
       },
       {
+        type: 'nuevo',
+        title: 'Datos: eliminar versiones',
+        text: 'En el historial de Datos se puede borrar una versión para siempre. Para confirmar hay que escribir su código.',
+        to: '/datos',
+      },
+      {
         type: 'mejorado',
         title: 'Datos: confirmar antes de volver a una versión',
         text: 'En el historial de Datos, Volver a esta pregunta antes de cambiar los datos de todos.',

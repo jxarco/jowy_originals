@@ -104,3 +104,37 @@ master.post('/master', async (c) => {
 
   return c.json(dataset)
 })
+
+/**
+ * Borra un guardado del historial. Cuerpo: `{ createdAt, latest }`: la fecha del guardado (un id puede salir varias
+ * veces) y la del más nuevo que veía la web. Si se borra el actual, pasa a serlo el anterior. El fichero de la versión
+ * se borra también, salvo que otro guardado tenga el mismo contenido. No se puede recuperar. Respuestas:
+ * - 200 `{ current }` la versión que queda como actual
+ * - 409 alguien ha guardado o borrado mientras tanto (no se borra nada), o es la única que queda
+ * - 404 ese guardado ya no está
+ */
+master.delete('/master/versions/:id', async (c) => {
+  const id = c.req.param('id')
+  const body = await c.req.json().catch(() => null)
+  if (!/^[0-9a-f]{16}$/.test(id) || typeof body?.createdAt !== 'string' || typeof body?.latest !== 'string') return c.json({ error: 'Datos no válidos' }, 400)
+
+  const bucket = c.env.DATA
+  const company = c.env.COMPANY_ID
+  const indexKey = key(company, 'index.json')
+  const currentKey = key(company, 'current.json')
+  const [cur, idx] = await Promise.all([readJson<VersionMeta>(bucket, currentKey), readJson<VersionMeta[]>(bucket, indexKey)])
+  const list = idx?.value ?? []
+  const at = list.findIndex((v) => v.id === id && v.createdAt === body.createdAt)
+  if (!idx || !cur || at < 0) return c.json({ error: 'Esa versión ya no está en el historial' }, 404)
+  if (list[0]!.createdAt !== body.latest) return c.json({ error: 'El historial ha cambiado mientras tanto. No se ha borrado nada.' }, 409)
+  if (list.length === 1) return c.json({ error: 'Es la única versión guardada: no se puede borrar' }, 409)
+
+  const rest = list.filter((_, i) => i !== at)
+  // Primero la lista (condicional, como al guardar), luego el puntero y, cuando ya nada lo usa, el fichero
+  const idxOk = await bucket.put(indexKey, JSON.stringify(rest), { onlyIf: { etagMatches: idx.etag } })
+  if (!idxOk) return c.json({ error: 'El historial ha cambiado mientras tanto. No se ha borrado nada.' }, 409)
+  if (at === 0) await bucket.put(currentKey, JSON.stringify(rest[0]), { onlyIf: { etagMatches: cur.etag } })
+  if (!rest.some((v) => v.id === id)) await bucket.delete(key(company, `versions/${id}.json`))
+
+  return c.json({ current: rest[0] })
+})

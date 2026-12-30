@@ -271,7 +271,18 @@ export const dataGuide: Guide = {
               blocks: [
                 {
                   type: 'p',
-                  text: 'Deshace un cambio que ha salido mal. Pide confirmación antes. No borra nada: crea una versión nueva con el contenido de la elegida, así que siempre se puede volver otra vez.',
+                  text: 'Deshace un cambio que ha salido mal. Pide confirmación antes. No borra nada: crea una versión nueva con el contenido de la elegida, así que siempre se puede volver otra vez. Las vueltas atrás no tienen este botón, porque son copias: se vuelve a la original.',
+                },
+              ],
+            },
+            {
+              type: 'action',
+              icon: Trash2,
+              title: 'Eliminar versión',
+              blocks: [
+                {
+                  type: 'p',
+                  text: 'Borra una versión **para siempre**, por ejemplo una prueba. Para confirmar hay que escribir su código de 8 caracteres. Si es la actual, pasa a serlo la anterior, para todos. La única que quede no se puede eliminar.',
                 },
               ],
             },

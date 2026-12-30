@@ -70,6 +70,66 @@ describe('datos maestros (R2)', () => {
     expect(((await (await get(env, '/current')).json()) as { note: string }).note).toBe('Vuelta')
   })
 
+  describe('borrar', () => {
+    type V = { id: string; createdAt: string }
+    const list = async (env: Env) => (await (await get(env, '/index')).json()) as V[]
+    const del = (env: Env, id: string, body: unknown) =>
+      app.request(`http://localhost/api/master/versions/${id}`, { method: 'DELETE', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }, env)
+    // Fechas distintas aunque se guarden en el mismo milisegundo
+    async function seed(env: Env, ...ns: number[]) {
+      let base: string | null = null
+      for (const n of ns) {
+        base = ((await (await save(env, { content: content(n), base })).json()) as { version: V }).version.id
+        await new Promise((r) => setTimeout(r, 2))
+      }
+      return list(env)
+    }
+
+    it('la actual: pasa a serlo la anterior y su fichero desaparece', async () => {
+      const { env, objects } = setup()
+      const [b, a] = await seed(env, 1, 2)
+      const r = await del(env, b!.id, { createdAt: b!.createdAt, latest: b!.createdAt })
+      expect(r.status).toBe(200)
+      expect(await r.json()).toEqual({ current: a })
+      expect(await list(env)).toEqual([a])
+      expect(await (await get(env, '/current')).json()).toEqual(a)
+      expect(objects.has(`inout/versions/${b!.id}.json`)).toBe(false)
+      expect(objects.has(`inout/versions/${a!.id}.json`)).toBe(true)
+    })
+
+    it('una antigua: la actual no cambia', async () => {
+      const { env, objects } = setup()
+      const [b, a] = await seed(env, 1, 2)
+      expect((await del(env, a!.id, { createdAt: a!.createdAt, latest: b!.createdAt })).status).toBe(200)
+      expect(await list(env)).toEqual([b])
+      expect(await (await get(env, '/current')).json()).toEqual(b)
+      expect(objects.has(`inout/versions/${a!.id}.json`)).toBe(false)
+    })
+
+    it('con el mismo contenido en otro guardado, solo se quita la línea', async () => {
+      const { env, objects } = setup()
+      const [again, b, a] = await seed(env, 1, 2, 1)
+      expect(again!.id).toBe(a!.id)
+      expect((await del(env, again!.id, { createdAt: again!.createdAt, latest: again!.createdAt })).status).toBe(200)
+      expect(await list(env)).toEqual([b, a])
+      expect(objects.has(`inout/versions/${a!.id}.json`)).toBe(true)
+    })
+
+    it('no borra la única, ni si alguien ha guardado mientras tanto, ni algo que no está', async () => {
+      const { env, objects } = setup()
+      const [a] = await seed(env, 1)
+      expect((await del(env, a!.id, { createdAt: a!.createdAt, latest: a!.createdAt })).status).toBe(409)
+      await save(env, { content: content(2), base: a!.id })
+      const before = new Map(objects)
+      expect((await del(env, a!.id, { createdAt: a!.createdAt, latest: a!.createdAt })).status).toBe(409)
+      const latest = (await list(env))[0]!.createdAt
+      expect((await del(env, a!.id, { createdAt: 'otra', latest })).status).toBe(404)
+      expect((await del(env, a!.id, {})).status).toBe(400)
+      expect([...objects.keys()]).toEqual([...before.keys()])
+      expect(await list(env)).toHaveLength(2)
+    })
+  })
+
   it('cada empresa tiene lo suyo', async () => {
     const { env, objects } = setup()
     await save({ ...env, COMPANY_ID: 'otra' }, { content: content(), base: null })

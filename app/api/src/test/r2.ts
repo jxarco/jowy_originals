@@ -1,4 +1,4 @@
-// R2 de mentira para los tests: un Map en memoria. Solo lo que usa la API: get (json, body, etag), head y put con
+// R2 de mentira para los tests: un Map en memoria. Solo lo que usa la API: get (json, body, etag), head, delete y put con
 // `onlyIf.etagMatches` (devuelve null si no se cumple, como R2).
 
 export function testR2(): { bucket: R2Bucket; objects: Map<string, { text: string; etag: string }> } {
@@ -26,6 +26,9 @@ export function testR2(): { bucket: R2Bucket; objects: Map<string, { text: strin
       const o = { text: value, etag: `e${++n}` }
       objects.set(key, o)
       return { key, etag: o.etag }
+    },
+    async delete(key: string) {
+      objects.delete(key)
     },
   }
   return { bucket: bucket as unknown as R2Bucket, objects }
