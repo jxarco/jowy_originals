@@ -123,6 +123,8 @@ export function validateDataset(ds: DatasetContent): Issue[] {
       }
     }
     if (carrier === 'CTT' && !brackets.includes('max')) add('Falta la fila "max" (precio de cada kg adicional).')
+    // Sin ella, la calculadora daría 0 € por encima del último tramo (el Excel de CBL de 2027 traía "Más kg")
+    if (carrier === 'CBL' && !brackets.includes('max')) add('Falta la fila "max" (€/kg por encima del último tramo). Si se llama de otra forma, como "Más kg", hay que ponerle "max".')
     const numeric = brackets.filter((b) => b !== 'max').map(Number)
     if (numeric.some(Number.isNaN)) add('Hay tramos de peso que no son números.')
     else if (numeric.some((n, i) => i > 0 && n <= numeric[i - 1]!)) add('Los tramos de peso no van de menor a mayor.')

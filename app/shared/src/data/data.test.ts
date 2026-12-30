@@ -152,6 +152,17 @@ describe('datos maestros', () => {
     expect(validateDataset(content).filter((i) => i.area === 'tariffs').map((i) => i.key)).toEqual(['CTT'])
   })
 
+  it('tarifa de CBL con "Más kg" en vez de "max": error', () => {
+    const content = structuredClone(contentOf(ds))
+    for (const z of Object.values(content.tariffs.CBL)) {
+      z['Más kg'] = z.max!
+      delete z.max
+    }
+    const issues = validateDataset(content).filter((i) => i.area === 'tariffs')
+    expect(hasErrors(issues)).toBe(true)
+    expect(issues.some((i) => i.key === 'CBL' && i.message.includes('"max"'))).toBe(true)
+  })
+
   it('tarifa rota: error', () => {
     const content = contentOf(ds)
     const broken = structuredClone(content.tariffs.SEUR)
