@@ -1,5 +1,5 @@
 import { CALC_CARRIERS, type CalcCarrier } from '../calculator'
-import { type CompanyProfile, defaultEmailOf, LABEL_PLATFORMS } from '../profile'
+import { type CompanyProfile, defaultEmailOf, LABEL_PLATFORMS, transportLinesOf } from '../profile'
 import type { DatasetContent, MessageRecord, ProductRecord, SkuMapRecord } from './dataset'
 import { seurColumnsOf } from './seur'
 
@@ -66,9 +66,12 @@ function flatten(value: unknown, prefix = '', out: Record<string, unknown> = {})
 
 /** Perfil campo a campo. Las columnas de SEUR van una por título ("SEUR: Area BCN" → "zona 1"). */
 function flattenProfile(profile: CompanyProfile): Record<string, unknown> {
-  const { seurColumns: _s, defaultEmail: _e, ...rest } = profile
+  const { seurColumns: _s, defaultEmail: _e, transportLines: _t, ...rest } = profile
   const out = flatten(rest)
   for (const c of seurColumnsOf(profile)) out[`Columna SEUR "${c.title}"`] = c.zone === null ? 'no se usa' : `zona ${c.zone}`
+  transportLinesOf(profile).forEach((l, i, all) => {
+    out[`Línea de transporte ${l.brand}-`] = `${l.code} ${l.name}${i === all.length - 1 ? ' (absorbe el redondeo)' : ''}`
+  })
   const email = defaultEmailOf(profile)
   out['Email por defecto'] = email.address
   for (const p of LABEL_PLATFORMS) out[`Email por defecto en ${p.title}`] = email.platforms.includes(p.id) ? 'sí' : 'no'

@@ -99,3 +99,29 @@ describe('LAL de un pack de varios productos', () => {
     expect(() => pack([0.5, Number.NaN])).toThrow('reparto de precio del pack JW-T1')
   })
 })
+
+describe('líneas de transporte del LAL', () => {
+  const lal = (sku: string, edit: (p: CompanyProfile) => void = () => {}) => {
+    const profile = defaultProfile()
+    edit(profile)
+    const master: MasterData = { products: {}, skuMap: {}, acMessages: {}, profile }
+    const rows = [{ ...row, [c.sku]: sku, [c.oldSku]: sku }]
+    const r = buildAlbaran({ rows, ctx: { master, packUnits: {} }, warnings: [] }, shein, { date: new Date(2026, 5, 15), albNumber: 1 })
+    const [head, ...body] = r.lal['ESPAÑA']! as unknown[][]
+    const at = (t: string) => head!.indexOf(t)
+    return { warnings: r.warnings, lines: body.map((l) => [l[at('Artículo')], l[at('Descripción')], l[at('Total')]]) }
+  }
+
+  it('mascotas (PT-) va a P03 y el LAL cuadra con la base (B34)', () => {
+    expect(lal('PT-X1')).toEqual({ warnings: [], lines: [['PT-X1', '', 69.7], ['P03', 'Transporte Pets', 30.3]] })
+  })
+
+  it('usa las líneas del perfil, y las de siempre si se guardó antes de existir', () => {
+    expect(lal('UK-X1', (p) => p.transportLines!.unshift({ brand: 'UK', code: 'P05', name: 'Transporte UK' })).lines[1]).toEqual(['P05', 'Transporte UK', 30.3])
+    expect(lal('PT-X1', (p) => delete p.transportLines).lines[1]).toEqual(['P03', 'Transporte Pets', 30.3])
+  })
+
+  it('una marca sin línea avisa', () => {
+    expect(lal('UK-X1').warnings).toEqual([expect.stringContaining('Los artículos UK- no tienen línea de transporte: el suyo se suma a P04')])
+  })
+})

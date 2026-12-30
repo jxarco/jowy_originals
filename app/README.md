@@ -537,6 +537,7 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 | Códigos de cliente por plataforma, país y año | `shared/src/accounting/codes.ts` (`CLIENT_CODES`) | ALB y LAL. Si un año no tiene código, se usa el del último año anterior (`getClientCode`). |
 | Códigos de agente por plataforma | `AGENT_CODES` | ALB. |
 | % de transporte por plataforma y país | `TRANSPORT_COST_PCT` | Lo que se descuenta como transporte en el LAL. Sin valor: `MISSING_TRANSPORT_PCT`, y no se deja sacar el albarán. |
+| Líneas de transporte: marca, código y nombre | `shared/src/profile.ts` (`DEFAULT_TRANSPORT_LINES`: P01 Jowy, P02 HxG, P03 Pets, P04 Bathby) | En qué línea del LAL va el transporte de cada marca (lo que va antes del guion del SKU). La última absorbe el redondeo. Una marca sin línea sale con un aviso. Se lee con `transportLinesOf`. La app antigua usa P03 para Fucklook. |
 | Reglas de CBL y SKUs siempre por CBL | `shared/src/transport.ts` (`CBL_RULES`, `ALWAYS_CBL`) | Qué transportista lleva cada SKU, en las plataformas y en la web. |
 | Email por defecto y plataformas que lo ponen solas | `shared/src/profile.ts` (`DEFAULT_EMAIL`: las 10 con etiquetas) | Etiquetas de los pedidos sin email del cliente. Se lee con `defaultEmailOf`, porque los perfiles antiguos no lo tienen. |
 | Columnas del PDF de SEUR → zona | `shared/src/data/seur.ts` (`DEFAULT_SEUR_COLUMNS`) | Leer la tarifa de SEUR (§8.8). Se edita en Tarifas, no en Perfil de empresa. |
@@ -547,7 +548,7 @@ Son los datos de contabilidad y transporte que son de la empresa (`CompanyProfil
 
 **Email por defecto:** si el pedido no trae email, `prepareRows` pone el del perfil en las plataformas marcadas. En las no marcadas el dato queda como que falta: `LabelsMissingDialog` lo pide al exportar las etiquetas, una vez por pedido (escribirlo, usar el de por defecto o exportar sin rellenar). El Packer SEUR deja fuera la plataforma hasta entonces.
 
-En Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
+En Datos → Perfil de empresa se pueden editar: la tabla de códigos de cliente (con "Año N+1", que copia el año anterior), los % de transporte, las líneas de transporte, los códigos de agente, el email por defecto y las reglas de CBL.
 
 **Afecta a la contabilidad:** al guardar, los códigos y los % salen en el LAL y el ALB, y las reglas de CBL cambian el transportista de los pedidos de las plataformas (stock, etiquetas y seguimiento) y de la web (Pedidos pendientes, §7.3). El fichero del IVA no usa nada del perfil. La pantalla lo avisa en naranja. En local, al guardar se descarga además `perfil.json`.
 

@@ -112,6 +112,7 @@ function parseProfile(bytes: Uint8Array): CompanyProfile {
     ['cblRules', (v) => list(v, (r) => isObject(r) && isText(r.prefix) && isNumber(r.max))],
     ['alwaysCbl', (v) => list(v, isText)],
     ['seurColumns', (v) => v === undefined || list(v, (c) => isObject(c) && isText(c.title) && (c.zone === null || isNumber(c.zone)))],
+    ['transportLines', (v) => v === undefined || list(v, (l) => isObject(l) && isText(l.brand) && isText(l.code) && isText(l.name))],
     ['defaultEmail', (v) => v === undefined || (isObject(v) && isText(v.address) && list(v.platforms, isText))],
   ]
   if (!isObject(p)) throw new Error('no es el perfil de empresa.')

@@ -8,6 +8,7 @@ import { buildLabels } from '../engine/labels'
 import { prepareRows } from '../engine/prepare'
 import { buildStockList, stockToTsv } from '../engine/stock'
 import type { PlatformConfig } from '../engine/types'
+import type { TransportLine } from '../profile'
 import { formatDateDMYPadded } from '../util/dates'
 import { readPlatformRows } from '../detect'
 import type { Row } from '../xlsx'
@@ -35,6 +36,8 @@ export interface GoldenSpec {
   lalAlbGap?: Partial<Record<string, number>>
   /** Total con IVA bueno por país donde la app actual declara mal: esos países no se comparan con sus ficheros. */
   fixedGross?: Partial<Record<string, number>>
+  /** Líneas de transporte de la app actual, cuando las del perfil ya no dan lo mismo. */
+  transportLines?: TransportLine[]
   /** Cambia las filas del albarán para dar lo mismo que un fallo ya corregido de la app actual (lo bueno, en otro test). */
   asOldApp?: (rows: Row[]) => Row[]
 }
@@ -72,7 +75,8 @@ export function goldenSuite(spec: GoldenSpec) {
       expect(missingGolden(...files)).toEqual([])
     })
 
-    const master = loadMaster()
+    const base = loadMaster()
+    const master = spec.transportLines ? { ...base, profile: { ...base.profile, transportLines: spec.transportLines } } : base
     const readInput = (name: string) => readPlatformRows(readBytes(golden(name)), config, 'orders')
 
     for (const [input, output] of spec.stock ?? []) {

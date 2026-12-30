@@ -3,7 +3,7 @@ import { getClientCode } from '../clientCodes'
 import { COUNTRY_IVA, type Country } from '../countries'
 import { packComponents, sharesAddUp } from '../master'
 import type { PlatformId } from '../platforms'
-import type { CompanyProfile } from '../profile'
+import { type CompanyProfile, transportLinesOf } from '../profile'
 import { formatDateDMY, getWeekNumber } from '../util/dates'
 import { round, toTitleCase } from '../util/format'
 import type { AoA, Row } from '../xlsx'
@@ -179,13 +179,19 @@ export function buildAlbaran(prepared: PreparedRows, config: PlatformConfig, opt
 
   const lalItems: LalItem[] = [...items.values()]
   const netPlusIva: Record<string, number> = {}
+  const lines = transportLinesOf(ctx.master.profile)
+  // Sin línea para su marca, el transporte se lo queda la última al cuadrar, y con IVA (B34)
+  for (const [key, transport] of Object.entries(transportPerBrand)) {
+    const [brand, country] = key.split('_') as [string, string]
+    if (!transport || !countries.includes(country as Country) || lines.some((l) => l.brand === brand)) continue
+    warnings.push(
+      `Los artículos ${brand ? `${brand}-` : 'sin marca en el SKU'} no tienen línea de transporte: el suyo se suma a ${lines.at(-1)!.code}. Se añade en Datos → Perfil de empresa.`,
+    )
+  }
   for (const country of countries) {
     const t = (brand: string) => transportPerBrand[`${brand}_${country}`] ?? 0
     lalItems.push(
-      { 'Artículo': 'P01', 'Descripción': 'Transporte Jowy', Cantidad: 1, Total: t('JW'), 'País': country },
-      { 'Artículo': 'P02', 'Descripción': 'Transporte HxG', Cantidad: 1, Total: t('HG'), 'País': country },
-      { 'Artículo': 'P03', 'Descripción': 'Transporte Fucklook', Cantidad: 1, Total: t('FL'), 'País': country },
-      { 'Artículo': 'P04', 'Descripción': 'Transporte Bathby', Cantidad: 1, Total: t('BY'), 'País': country },
+      ...lines.map((l) => ({ 'Artículo': l.code, 'Descripción': l.name, Cantidad: 1, Total: t(l.brand), 'País': country })),
     )
     netPlusIva[country] = round(
       lalItems.reduce((acc, it) => (it['País'] !== country ? acc : acc + it.Total), 0) * (ivaOf(country) ?? Number.NaN),

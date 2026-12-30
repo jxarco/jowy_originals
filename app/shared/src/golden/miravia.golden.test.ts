@@ -13,6 +13,12 @@ goldenSuite({
     zip: 'MIRAVIA/OUTPUT_ALBARANES_MIRAVIA.zip',
   },
   expectedNames: { iva: 'IVA_Miravia_SEMANA_52.xlsx' },
-  // B34: un artículo PT- (mascotas) no tiene línea de transporte; el P04 se queda su parte con IVA (igual que la app actual)
+  // B34: en la app actual P03 es de Fucklook y un artículo PT- (mascotas) no tiene línea; el P04 se queda su parte con IVA
+  transportLines: [
+    { brand: 'JW', code: 'P01', name: 'Transporte Jowy' },
+    { brand: 'HG', code: 'P02', name: 'Transporte HxG' },
+    { brand: 'FL', code: 'P03', name: 'Transporte Fucklook' },
+    { brand: 'BY', code: 'P04', name: 'Transporte Bathby' },
+  ],
   lalAlbGap: { 'ESPAÑA': 0.6 },
 })

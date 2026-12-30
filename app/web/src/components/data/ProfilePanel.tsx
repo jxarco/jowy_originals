@@ -1,4 +1,4 @@
-import { type CompanyProfile, COUNTRIES, type Country, defaultEmailOf, isEmail, LABEL_PLATFORMS, PLATFORMS, type PlatformId } from '@jowy/shared'
+import { type CompanyProfile, COUNTRIES, type Country, defaultEmailOf, isEmail, LABEL_PLATFORMS, PLATFORMS, type PlatformId, type TransportLine, transportLinesOf } from '@jowy/shared'
 import { Plus, TriangleAlert, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -9,7 +9,7 @@ import { draftProfile, useDraft } from '@/lib/draft'
 import { masterSource } from '@/lib/master-data'
 import { parseDecimal, showDecimal } from './format'
 
-// Perfil de empresa: códigos de cliente y agente, % de transporte, email por defecto y reglas de CBL. Lo que se guarda aquí es lo que usan
+// Perfil de empresa: códigos de cliente y agente, % y líneas de transporte, email por defecto y reglas de CBL. Lo que se guarda aquí es lo que usan
 // los albaranes (LAL y ALB) y el transporte de las plataformas (en local, al guardar se descarga además perfil.json).
 
 const THIS_YEAR = new Date().getFullYear()
@@ -142,6 +142,53 @@ function TransportPct({ profile }: { profile: CompanyProfile }) {
   )
 }
 
+function TransportLines({ profile }: { profile: CompanyProfile }) {
+  const lines = transportLinesOf(profile)
+  const change = (fn: (lines: TransportLine[]) => void) =>
+    update(profile, (d) => {
+      d.transportLines = structuredClone(lines)
+      fn(d.transportLines)
+    })
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Líneas de transporte</CardTitle>
+        <CardDescription>
+          En qué línea del LAL va el transporte de cada marca. La marca es lo que va antes del guion del SKU. La última línea se queda los céntimos del redondeo.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        {lines.map((l, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <Input
+              className="h-8 w-16 text-center font-mono"
+              aria-label="Marca"
+              placeholder="JW"
+              value={l.brand}
+              onChange={(e) => change((d) => void (d[i]!.brand = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')))}
+            />
+            <Input
+              className="h-8 w-20 text-center font-mono"
+              aria-label="Código"
+              placeholder="P01"
+              value={l.code}
+              onChange={(e) => change((d) => void (d[i]!.code = e.target.value.trim().toUpperCase()))}
+            />
+            <Input className="h-8 flex-1" aria-label="Nombre" placeholder="Transporte…" value={l.name} onChange={(e) => change((d) => void (d[i]!.name = e.target.value))} />
+            <Button variant="ghost" size="icon-sm" aria-label="Quitar línea" disabled={lines.length === 1} onClick={() => change((d) => void d.splice(i, 1))}>
+              <X />
+            </Button>
+          </div>
+        ))}
+        {/* Antes de la última, que es la que absorbe el redondeo */}
+        <Button variant="outline" size="sm" onClick={() => change((d) => void d.splice(-1, 0, { brand: '', code: '', name: '' }))}>
+          <Plus /> Línea
+        </Button>
+      </CardContent>
+    </Card>
+  )
+}
+
 function AgentCodes({ profile }: { profile: CompanyProfile }) {
   return (
     <Card>
@@ -269,6 +316,7 @@ export function ProfilePanel() {
         {/* Campos que se guardan al salir: se vuelven a montar si el valor cambia por fuera (p. ej. al descartar) */}
         <TransportPct key={JSON.stringify(profile.transportPct)} profile={profile} />
         <div className="space-y-4">
+          <TransportLines profile={profile} />
           <AgentCodes profile={profile} />
           <DefaultEmailCard profile={profile} />
           <CblRules key={profile.alwaysCbl.join()} profile={profile} />

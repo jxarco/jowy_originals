@@ -29,8 +29,14 @@ const CHANGELOG: Release[] = [
   // Sin publicar todavía: cambios a partir de lo que ha dicho la empresa al ver la Beta 1 (29/12/2026)
   {
     version: 'Beta 2',
-    date: '29/12/2026',
+    date: '30/12/2026',
     changes: [
+      {
+        type: 'corregido',
+        title: 'Albaranes: línea de transporte para mascotas',
+        text: 'El transporte de los artículos PT- va ahora en P03, Transporte Pets. Antes se sumaba al de Bathby. Las líneas se cambian en Datos, en Perfil de empresa.',
+        to: '/datos',
+      },
       {
         type: 'mejorado',
         title: 'Mensajes de la web, sin soltar el teclado',

@@ -21,6 +21,14 @@ export interface DefaultEmail {
   platforms: PlatformId[]
 }
 
+/** Línea de transporte del LAL: junta el transporte de los artículos de una marca (lo que va antes del guion del SKU). */
+export interface TransportLine {
+  brand: string
+  /** Artículo con el que sale en el LAL. */
+  code: string
+  name: string
+}
+
 export interface CompanyProfile {
   clientCodes: ClientCodeTable
   agentCodes: Partial<Record<PlatformId, string>>
@@ -29,8 +37,22 @@ export interface CompanyProfile {
   alwaysCbl: string[]
   /** Columnas del PDF de SEUR → zona (seur.ts). Falta en los perfiles guardados antes de existir: usar seurColumnsOf. */
   seurColumns?: SeurColumn[]
+  /** Falta en los perfiles guardados antes de existir: usar transportLinesOf. */
+  transportLines?: TransportLine[]
   /** Falta en los perfiles guardados antes de existir: usar defaultEmailOf. */
   defaultEmail?: DefaultEmail
+}
+
+/** La última absorbe los céntimos del redondeo. La app antigua usa P03 para Fucklook y no tiene línea para PT- (B34). */
+const DEFAULT_TRANSPORT_LINES: TransportLine[] = [
+  { brand: 'JW', code: 'P01', name: 'Transporte Jowy' },
+  { brand: 'HG', code: 'P02', name: 'Transporte HxG' },
+  { brand: 'PT', code: 'P03', name: 'Transporte Pets' },
+  { brand: 'BY', code: 'P04', name: 'Transporte Bathby' },
+]
+
+export function transportLinesOf(profile: CompanyProfile): TransportLine[] {
+  return profile.transportLines ?? DEFAULT_TRANSPORT_LINES
 }
 
 /** Plataformas que sacan etiquetas: las únicas que usan el email del cliente. */
@@ -56,6 +78,7 @@ export function defaultProfile(): CompanyProfile {
     cblRules: CBL_RULES,
     alwaysCbl: ALWAYS_CBL,
     seurColumns: DEFAULT_SEUR_COLUMNS,
+    transportLines: DEFAULT_TRANSPORT_LINES,
     defaultEmail: DEFAULT_EMAIL,
   })
 }
