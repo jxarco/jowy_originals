@@ -310,7 +310,7 @@ Al añadir o marcar un listado solo se piden a WooCommerce los pedidos que falta
 
 El transporte del mensaje es uno para toda la tabla, también con varios listados.
 
-**Teclas en el mensaje** (`ShipmentMessage`): Enter copia, ← → cambian de mensaje y Mayús + → va al siguiente con nº de pedido. No actúan al escribir en un campo, en un desplegable ni con un diálogo abierto (`keysTaken`). En el número de factura, Enter abre la confirmación de Facturar.
+**Teclas en el mensaje** (`ShipmentMessage`): ← → cambian de mensaje y Mayús + → va al siguiente con nº de pedido. No actúan al escribir en un campo, en un desplegable ni con un diálogo abierto (`keysTaken`). En el número de factura, Enter abre la confirmación de Facturar, como en la app actual.
 
 Por pedido se ven el estado, la factura (meta de WP Overnight PDF Invoices: `_wcpdf_invoice_number`, `_wcpdf_invoice_date`…) y el mensaje de seguimiento. Los mensajes salen de 3 plantillas HTML por marca (`trackingMessage`), las mismas que la app actual, y se muestran aislados en un iframe sin permisos.
 

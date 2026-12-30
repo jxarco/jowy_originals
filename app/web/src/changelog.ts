@@ -26,7 +26,7 @@ export interface Release {
 }
 
 const CHANGELOG: Release[] = [
-  // Sin publicar todavía: cambios a partir de lo que ha dicho la empresa al ver la Beta 1 (29/12/2026)
+  // Cambios a partir de lo que ha dicho la empresa al ver la Beta 1 (29/12/2026)
   {
     version: 'Beta 2',
     date: '30/12/2026',
@@ -51,8 +51,8 @@ const CHANGELOG: Release[] = [
       },
       {
         type: 'mejorado',
-        title: 'Mensajes de la web, sin soltar el teclado',
-        text: 'Enter copia el mensaje y las flechas cambian de pedido. Los botones vuelven a estar juntos y cada uno enseña su tecla.',
+        title: 'Mensajes y facturas de la web, más ágiles',
+        text: 'Al escribir el número de factura, Enter abre el resumen (antes se cerraba solo); con tabulador y Enter se factura. Las flechas cambian de pedido. Los botones vuelven a estar juntos y cada uno enseña su tecla.',
         to: '/web/seguimiento',
         highlight: true,
       },

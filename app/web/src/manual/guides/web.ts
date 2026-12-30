@@ -97,8 +97,8 @@ export const webGuide: Guide = {
                 {
                   type: 'list',
                   items: [
-                    '**Enter** copia el mensaje. **←** y **→** van al pedido anterior y al siguiente, y **Mayús + →**, al siguiente con número de pedido.',
-                    'En el **número de factura**, Enter es **Facturar**: abre el resumen para revisarlo.',
+                    '**←** y **→** van al pedido anterior y al siguiente, y **Mayús + →**, al siguiente con número de pedido.',
+                    'En el **número de factura**, Enter es **Facturar**: abre el resumen para revisarlo. Ahí, **tabulador y Enter** factura; un Enter solo lo cierra sin hacer nada. En los dos casos, **→** pasa después al siguiente.',
                     'Las teclas no funcionan mientras escribes en un campo o hay una ventana abierta. Si acabas de hacer clic dentro del mensaje, haz clic fuera de él.',
                   ],
                 },

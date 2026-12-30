@@ -10,7 +10,7 @@ import {
   wooOrderUrl,
 } from '@jowy/shared'
 import { ArrowRightToLine, CircleAlert, Copy, ExternalLink, FilePlus, Table2 } from 'lucide-react'
-import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -38,21 +38,12 @@ export function nextWithOrder(list: Row[], from: number): number {
   return from + 1
 }
 
-/** Donde Enter y las flechas ya hacen otra cosa: al escribir, en un desplegable o con un diálogo abierto. */
+/** Donde las flechas ya hacen otra cosa: al escribir, en un desplegable o con un diálogo abierto. */
 const keysTaken = (target: EventTarget | null) =>
   !!(target instanceof Element && target.closest('input, textarea, select, [contenteditable=true], [role=combobox], [role=tablist]')) ||
   !!document.querySelector('[role=dialog], [role=alertdialog], [role=menu], [role=listbox]')
 
-/**
- * Tras un clic con el ratón, el botón no se queda con el foco: si no, el Enter siguiente lo repetiría en vez de copiar.
- * Con el teclado (detail 0) sí lo conserva.
- */
-const mouse = (action: () => void) => (e: MouseEvent<HTMLElement>) => {
-  if (e.detail > 0) e.currentTarget.blur()
-  action()
-}
-
-/** Mensaje de seguimiento de una fila del listado (showMessages). Teclas: Enter copia, ← → cambian de mensaje. */
+/** Mensaje de seguimiento de una fila del listado (showMessages). Teclas: ← → cambian de mensaje. */
 export function ShipmentMessage({
   store,
   list,
@@ -84,15 +75,19 @@ export function ShipmentMessage({
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => root.current?.focus({ preventScroll: true }), [])
 
+  // Y al cerrar el resumen, se haya facturado o no: así → pasa al siguiente, y el tabulador no se va al menú
+  const [closed, setClosed] = useState(0)
+  useEffect(() => {
+    if (!closed) return
+    const t = setTimeout(() => root.current?.focus({ preventScroll: true }))
+    return () => clearTimeout(t)
+  }, [closed])
+
   // Sin dependencias: se vuelve a poner en cada render, siempre con el mensaje que se ve
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || keysTaken(e.target)) return
-      if (e.key === 'Enter') {
-        // Con un botón o un enlace elegido con el tabulador (p. ej. Facturar), Enter es para él
-        if (e.repeat || e.shiftKey || (e.target instanceof Element && e.target.closest('button, a'))) return
-        copyIt()
-      } else if (e.key === 'ArrowLeft' && !e.shiftKey) previous()
+      if (e.key === 'ArrowLeft' && !e.shiftKey) previous()
       else if (e.key === 'ArrowRight') (e.shiftKey ? nextOrder : next)()
       else return
       e.preventDefault()
@@ -168,6 +163,7 @@ export function ShipmentMessage({
                 orderId={order.id}
                 note={{ tracking: String(row['LOCALIZADOR'] ?? ''), transport }}
                 onDone={onOrderUpdated}
+                onClosed={() => setClosed((n) => n + 1)}
               />
             )}
           </CardContent>
@@ -189,16 +185,16 @@ export function ShipmentMessage({
         >
           <ExternalLink /> Abrir pedido
         </Button>
-        <Button variant="outline" onClick={mouse(copyIt)}>
-          <Copy /> Copiar mensaje <Kbd>↵</Kbd>
+        <Button variant="outline" onClick={copyIt}>
+          <Copy /> Copiar mensaje
         </Button>
-        <Button variant="outline" disabled={index === 0} onClick={mouse(previous)}>
+        <Button variant="outline" disabled={index === 0} onClick={previous}>
           <Kbd>←</Kbd> Anterior
         </Button>
-        <Button variant="outline" onClick={mouse(next)}>
+        <Button variant="outline" onClick={next}>
           Siguiente <Kbd>→</Kbd>
         </Button>
-        <Button variant="outline" title="Siguiente (con nº de pedido)" onClick={mouse(nextOrder)}>
+        <Button variant="outline" title="Siguiente (con nº de pedido)" onClick={nextOrder}>
           <ArrowRightToLine /> Con nº de pedido <Kbd>⇧ →</Kbd>
         </Button>
         <span className="text-sm text-muted-foreground tabular-nums">
@@ -209,17 +205,20 @@ export function ShipmentMessage({
   )
 }
 
-/** Número y fecha de factura y botón Facturar (con confirmación) de un pedido sin factura. */
+/** Número y fecha de factura y botón Facturar (con confirmación) de un pedido sin factura. Enter en el número es Facturar, como en la app actual. */
 function InvoiceForm({
   store,
   orderId,
   note,
   onDone,
+  onClosed,
 }: {
   store: WooStoreId
   orderId: number
   note: { tracking: string; transport: string }
   onDone?: (order: WooOrder) => void
+  /** Se ha cerrado el resumen, se haya facturado o no. */
+  onClosed: () => void
 }) {
   const [number, setNumber] = useState('')
   const [date, setDate] = useState(todayInput)
@@ -230,6 +229,10 @@ function InvoiceForm({
     else if (!date) toast.error('Elige la fecha de factura.')
     else setConfirm(n)
   }
+  const close = () => {
+    setConfirm(null)
+    onClosed()
+  }
   return (
     <>
       <Label htmlFor="invoice-number">Número de factura</Label>
@@ -239,7 +242,12 @@ function InvoiceForm({
         placeholder="000000"
         value={number}
         onChange={(e) => setNumber(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && ask()}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return
+          // Si no, la misma pulsación llega a "Cerrar", que coge el foco al abrirse el resumen, y lo cierra
+          e.preventDefault()
+          if (!e.repeat) ask()
+        }}
       />
       <Label htmlFor="invoice-date">Fecha de factura</Label>
       <Input id="invoice-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -250,7 +258,7 @@ function InvoiceForm({
       {confirm !== null && (
         <InvoiceDialog
           open
-          onOpenChange={(v) => !v && setConfirm(null)}
+          onOpenChange={(v) => !v && close()}
           store={store}
           orderId={orderId}
           number={confirm}
